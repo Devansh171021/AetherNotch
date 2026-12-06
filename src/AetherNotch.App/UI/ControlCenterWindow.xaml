@@ -3,7 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="AetherNotch Settings"
-        Width="980" Height="650" MinWidth="800" MinHeight="540"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="1020" Height="680" MinWidth="820" MinHeight="560"
         WindowStartupLocation="CenterScreen"
         Background="#FF0F1014">
     <Grid>

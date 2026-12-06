@@ -15,22 +15,51 @@ public sealed class WidgetPlacement
 
 public sealed class AppConfig
 {
+    // Core Modules
     public bool EnableDynamicIsland { get; set; } = true;
     public bool EnableCustomTaskbar { get; set; } = false;
     public bool EnableLauncher { get; set; } = true;
     public bool WidgetsLocked { get; set; } = false;
     public bool LaunchAtStartup { get; set; } = false;
 
+    // General Behavior (Fenn-parity)
+    public bool HoverToOpen { get; set; } = true;
+    public int HoverOpenDelayMs { get; set; } = 100;
+    public bool AutoCloseOnLeave { get; set; } = true;
+    public int CloseDelayMs { get; set; } = 260;
     public bool ShrinkOnMaximized { get; set; } = true;
     public bool ExpandOnDesktop { get; set; } = true;
     public bool HideOnFullscreen { get; set; } = true;
-    public string CompactNotchShape { get; set; } = "macos";
-    public string MotionStyle { get; set; } = "spring"; // smooth | spring | bouncy
+    public bool ScrollSwitchesTabs { get; set; } = true;
+    public bool ShowSystemHud { get; set; } = true;
+    public bool ShowPrivacyDots { get; set; } = true;
+    public string TargetMonitor { get; set; } = "primary"; // primary | cursor
+
+    // Appearance (Fenn-parity)
+    public string CompactNotchShape { get; set; } = "macos"; // macos | slim | trapezoid | mini
+    public string ThemePreset { get; set; } = "cozycat";
+    public bool UseWallpaperAccent { get; set; } = false;
+    public string CustomAccentHex { get; set; } = "";
     public int GlassOpacity { get; set; } = 88;
+    public int NotchCornerRadius { get; set; } = 22;
+    public int NotchPillWidth { get; set; } = 240;
+    public int NotchPillHeight { get; set; } = 34;
+    public int NotchHubWidth { get; set; } = 610;
+    public int NotchHubHeight { get; set; } = 290;
+    public int NotchTopMargin { get; set; } = 10;
+    public bool ShowBorderGlow { get; set; } = true;
+    public string VisualizerStyle { get; set; } = "bars"; // bars | pixels | wave | off
+    public string ProgressBarStyle { get; set; } = "wavy"; // wavy | straight | minimal
+    public string UiScale { get; set; } = "default"; // compact | default | large
+    public bool ObsSafeGlass { get; set; } = false;
 
-    public string ThemePreset { get; set; } = "obsidian";
-    public bool UseWallpaperAccent { get; set; } = true;
+    // Motion
+    public string MotionStyle { get; set; } = "spring"; // smooth | spring | bouncy | reduced
+    public int AnimationSpeed { get; set; } = 100; // 50..180 %
 
+    // Taskbar
+    public bool TaskbarIconsOnly { get; set; } = true;
+    public bool TaskbarAutoHide { get; set; } = true;
     public string TaskbarStyle { get; set; } = "islands";
     public string TaskbarEdge { get; set; } = "bottom";
     public double TaskbarHeight { get; set; } = 48;

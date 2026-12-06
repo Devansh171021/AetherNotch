@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using AetherNotch.App.Core;
 
 namespace AetherNotch.App.UI;
 
@@ -13,6 +14,7 @@ public partial class QuickSettingsFlyout : Window
     {
         _app = app;
         InitializeComponent();
+        Loaded += (_, _) => GlassBackdrop.ApplyToolWindowStyle(this);
         Deactivated += (_, _) => Hide();
     }
 

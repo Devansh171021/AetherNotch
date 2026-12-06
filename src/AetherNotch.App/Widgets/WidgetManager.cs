@@ -25,7 +25,6 @@ public sealed class WidgetManager : IDisposable
         };
         _slowTick.Start();
 
-        // ~18 FPS spectrum updates only when widgets are open AND audio is actively playing
         _fastTick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(55) };
         _fastTick.Tick += (_, _) =>
         {
@@ -81,7 +80,11 @@ public sealed class WidgetManager : IDisposable
         string htmlPath = Path.Combine(WidgetCatalog.WidgetsDir, id, "index.html");
         if (!File.Exists(htmlPath)) return;
 
-        var win = new WebWidgetWindow(pl, htmlPath, () => _app.Config.Save());
+        var win = new WebWidgetWindow(
+            pl,
+            htmlPath,
+            onMoved: () => _app.Config.Save(),
+            onCloseRequested: () => ToggleWidget(id));
         win.Show();
         win.SetLocked(_app.Config.WidgetsLocked);
         _open[id] = win;

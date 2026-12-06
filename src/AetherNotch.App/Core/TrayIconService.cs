@@ -15,10 +15,22 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add(new WinForms.ToolStripSeparator());
         menu.Items.Add("Exit AetherNotch", null, (_, _) => onExit());
 
+        Drawing.Icon trayIcon = Drawing.SystemIcons.Application;
+        try
+        {
+            string? exePath = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(exePath))
+            {
+                var extracted = Drawing.Icon.ExtractAssociatedIcon(exePath);
+                if (extracted != null) trayIcon = extracted;
+            }
+        }
+        catch { }
+
         _notifyIcon = new WinForms.NotifyIcon
         {
             Text = "AetherNotch — Double-click to open Control Center",
-            Icon = Drawing.SystemIcons.Application,
+            Icon = trayIcon,
             ContextMenuStrip = menu,
             Visible = true
         };

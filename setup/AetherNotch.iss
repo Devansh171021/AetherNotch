@@ -1,5 +1,5 @@
 #define MyAppName "AetherNotch"
-#define MyAppVersion "3.0.0"
+#define MyAppVersion "3.1.0"
 #define MyAppPublisher "Devansh"
 #define MyAppURL "https://github.com/Devansh171021/AetherNotch"
 #define MyAppExeName "AetherNotch.exe"
@@ -15,6 +15,8 @@ DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 OutputDir=..\installer
 OutputBaseFilename=AetherNotch-Setup
+SetupIconFile=..\src\AetherNotch.App\Assets\app.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

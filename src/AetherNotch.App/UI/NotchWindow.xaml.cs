@@ -29,6 +29,8 @@ public partial class NotchWindow : Window
     private readonly DispatcherTimer _stateTimer;
     private readonly DispatcherTimer _focusTimer;
     private readonly DispatcherTimer _bannerTimer;
+    private readonly DispatcherTimer _hoverOpenTimer;
+    private readonly DispatcherTimer _hoverCloseTimer;
     private GlobalHotkeyManager? _hotkeys;
 
     private bool _hovered;
@@ -82,10 +84,17 @@ public partial class NotchWindow : Window
 
         _bannerTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2100) };
         _bannerTimer.Tick += (_, _) => { _bannerTimer.Stop(); _bannerActive = false; EvaluateState(); };
+
+        _hoverOpenTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        _hoverOpenTimer.Tick += (_, _) => { _hoverOpenTimer.Stop(); _hovered = true; SyncVolumeFromSystem(); EvaluateState(); };
+
+        _hoverCloseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(260) };
+        _hoverCloseTimer.Tick += (_, _) => { _hoverCloseTimer.Stop(); _hovered = false; EvaluateState(); };
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        GlassBackdrop.ApplyToolWindowStyle(this);
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
         AddClipboardFormatListener(hwnd);
@@ -139,6 +148,7 @@ public partial class NotchWindow : Window
 
     private void ShowBanner(string title, string sub, Color badgeColor)
     {
+        if (!_app.Config.ShowSystemHud) return;
         BannerTitleText.Text = title;
         BannerSubText.Text = sub;
         BannerBadgeDot.Fill = new SolidColorBrush(badgeColor);
@@ -158,8 +168,29 @@ public partial class NotchWindow : Window
         _updatingVolumeUi = false;
     }
 
-    private void OnShellMouseEnter(object sender, MouseEventArgs e) { _hovered = true; SyncVolumeFromSystem(); EvaluateState(); }
-    private void OnShellMouseLeave(object sender, MouseEventArgs e) { _hovered = false; EvaluateState(); }
+    private void OnShellMouseEnter(object sender, MouseEventArgs e)
+    {
+        _hoverCloseTimer.Stop();
+        if (!_app.Config.HoverToOpen) return;
+        int delay = Math.Clamp(_app.Config.HoverOpenDelayMs, 0, 1000);
+        if (delay <= 10) { _hovered = true; SyncVolumeFromSystem(); EvaluateState(); }
+        else { _hoverOpenTimer.Interval = TimeSpan.FromMilliseconds(delay); _hoverOpenTimer.Start(); }
+    }
+
+    private void OnShellMouseLeave(object sender, MouseEventArgs e)
+    {
+        _hoverOpenTimer.Stop();
+        if (!_app.Config.AutoCloseOnLeave) return;
+        int delay = Math.Clamp(_app.Config.CloseDelayMs, 0, 1500);
+        if (delay <= 10) { _hovered = false; EvaluateState(); }
+        else { _hoverCloseTimer.Interval = TimeSpan.FromMilliseconds(delay); _hoverCloseTimer.Start(); }
+    }
+
+    public void ApplyLiveConfig()
+    {
+        _currentState = (NotchDisplayState)(-1);
+        EvaluateState();
+    }
 
     private void OnShellMouseWheel(object sender, MouseWheelEventArgs e)
     {
@@ -170,7 +201,7 @@ public partial class NotchWindow : Window
             e.Handled = true;
             return;
         }
-        if (_currentState != NotchDisplayState.ExpandedHub) return;
+        if (_currentState != NotchDisplayState.ExpandedHub || !_app.Config.ScrollSwitchesTabs) return;
 
         long now = Environment.TickCount64;
         if (now - _lastWheelSwitchTick < 180) { e.Handled = true; return; }
@@ -195,8 +226,8 @@ public partial class NotchWindow : Window
         IdleClockText.Text = now;
         HubClockText.Text = now;
 
-        bool mic = SystemServices.IsPrivacyDeviceInUse("microphone");
-        bool cam = SystemServices.IsPrivacyDeviceInUse("webcam");
+        bool mic = _app.Config.ShowPrivacyDots && SystemServices.IsPrivacyDeviceInUse("microphone");
+        bool cam = _app.Config.ShowPrivacyDots && SystemServices.IsPrivacyDeviceInUse("webcam");
         CompactRecDot.Visibility = _app.VoiceMemo.IsRecording ? Visibility.Visible : Visibility.Collapsed;
         CompactMicDot.Visibility = IdleMicDot.Visibility = HubMicDot.Visibility = mic ? Visibility.Visible : Visibility.Collapsed;
         CompactCamDot.Visibility = IdleCamDot.Visibility = HubCamDot.Visibility = cam ? Visibility.Visible : Visibility.Collapsed;
@@ -235,10 +266,10 @@ public partial class NotchWindow : Window
                 else AnimateShell(136, 22, 0, new CornerRadius(0, 0, 12, 12));
                 break;
             case NotchDisplayState.ExpandedHub:
-                AnimateShell(610, 290, 10, new CornerRadius(22));
+                AnimateShell(_app.Config.NotchHubWidth, _app.Config.NotchHubHeight, _app.Config.NotchTopMargin, new CornerRadius(_app.Config.NotchCornerRadius));
                 break;
             default:
-                AnimateShell(240, 34, 10, new CornerRadius(17));
+                AnimateShell(_app.Config.NotchPillWidth, _app.Config.NotchPillHeight, _app.Config.NotchTopMargin, new CornerRadius(Math.Min(_app.Config.NotchCornerRadius, _app.Config.NotchPillHeight / 2.0)));
                 break;
         }
     }
@@ -267,8 +298,15 @@ public partial class NotchWindow : Window
     {
         RootShell.CornerRadius = radius;
         double targetLeft = (SystemParameters.PrimaryScreenWidth - targetW) / 2.0;
-        var dur = TimeSpan.FromMilliseconds(220);
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        double speed = Math.Clamp(_app.Config.AnimationSpeed / 100.0, 0.5, 2.0);
+        bool reduced = _app.Config.MotionStyle == "reduced";
+        var dur = TimeSpan.FromMilliseconds(reduced ? 1 : Math.Round(230 / speed));
+        IEasingFunction ease = _app.Config.MotionStyle switch
+        {
+            "bouncy" => new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.42 },
+            "spring" => new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 },
+            _ => new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
         BeginAnimation(WidthProperty, new DoubleAnimation(targetW, dur) { EasingFunction = ease });
         BeginAnimation(HeightProperty, new DoubleAnimation(targetH, dur) { EasingFunction = ease });
         BeginAnimation(LeftProperty, new DoubleAnimation(targetLeft, dur) { EasingFunction = ease });

@@ -11,10 +11,16 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <AssemblyName>AetherNotch</AssemblyName>
-    <Version>3.0.0</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <Version>3.1.0</Version>
     <Authors>Devansh</Authors>
     <Description>Open-source Glass Bento Dynamic Island, Control Center, WASAPI Audio-Reactive Widgets Studio, Per-App Audio Mixer, Customizable Taskbar, and Plugin Hub</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\logo-icon.png" />
+    <Resource Include="Assets\logo-banner.png" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <PackageReference Include="NAudio" Version="2.2.1" />

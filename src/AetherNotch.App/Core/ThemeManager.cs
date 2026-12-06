@@ -9,6 +9,7 @@ public sealed class ThemeManager
 {
     public static readonly Dictionary<string, ThemePalette> Presets = new()
     {
+        ["cozycat"]   = new("Cozy Cat",  Color.FromArgb(232, 20, 17, 16),   Color.FromArgb(85, 240, 120, 48),  Color.FromRgb(252, 244, 232), Color.FromRgb(186, 168, 152), Color.FromRgb(242, 122, 46), false),
         ["obsidian"]  = new("Obsidian",  Color.FromArgb(228, 10, 12, 16),   Color.FromArgb(52, 255, 255, 255), Colors.White, Color.FromRgb(156, 163, 175), Color.FromRgb(56, 189, 248), false),
         ["graphite"]  = new("Graphite",  Color.FromArgb(230, 24, 24, 28),   Color.FromArgb(62, 255, 255, 255), Colors.White, Color.FromRgb(161, 161, 170), Color.FromRgb(96, 165, 250), false),
         ["slate"]     = new("Slate",     Color.FromArgb(230, 15, 23, 42),   Color.FromArgb(68, 148, 163, 184), Color.FromRgb(248, 250, 252), Color.FromRgb(148, 163, 184), Color.FromRgb(56, 189, 248), false),
@@ -22,10 +23,44 @@ public sealed class ThemeManager
         ["porcelain"] = new("Porcelain", Color.FromArgb(235, 242, 244, 248),Color.FromArgb(78, 17, 24, 39),    Color.FromRgb(17, 24, 39), Color.FromRgb(75, 85, 99), Color.FromRgb(37, 99, 235), true),
     };
 
-    public ThemePalette Current { get; private set; } = Presets["obsidian"];
+    public ThemePalette Current { get; private set; } = Presets["cozycat"];
     public event Action<ThemePalette>? ThemeChanged;
 
     public string AccentHex => $"#{Current.Accent.R:X2}{Current.Accent.G:X2}{Current.Accent.B:X2}";
+
+    public void ApplyFromConfig(AppConfig cfg)
+    {
+        if (!Presets.TryGetValue(cfg.ThemePreset, out var palette))
+            palette = Presets["cozycat"];
+
+        byte alpha = cfg.ObsSafeGlass
+            ? (byte)252
+            : (byte)Math.Clamp((int)Math.Round(cfg.GlassOpacity * 2.55), 100, 252);
+
+        Color accent = palette.Accent;
+        if (cfg.UseWallpaperAccent)
+        {
+            accent = WallpaperAccentService.SampleDesktopAccent(accent);
+        }
+        else if (!string.IsNullOrWhiteSpace(cfg.CustomAccentHex))
+        {
+            try { accent = (Color)ColorConverter.ConvertFromString(cfg.CustomAccentHex); }
+            catch { }
+        }
+
+        Color border = cfg.ShowBorderGlow
+            ? Color.FromArgb(95, accent.R, accent.G, accent.B)
+            : Color.FromArgb(32, palette.Border.R, palette.Border.G, palette.Border.B);
+
+        Current = palette with
+        {
+            Bg = Color.FromArgb(alpha, palette.Bg.R, palette.Bg.G, palette.Bg.B),
+            Border = border,
+            Accent = accent
+        };
+        PushResources(Current);
+        ThemeChanged?.Invoke(Current);
+    }
 
     public void ApplyPreset(string key, bool applyWallpaperAccent = false)
     {

@@ -47,7 +47,7 @@ public partial class App : Application
             if (!isNew) { Shutdown(); return; }
 
             Config = AppConfig.Load();
-            ThemeManager.ApplyPreset(Config.ThemePreset, Config.UseWallpaperAccent);
+            ThemeManager.ApplyFromConfig(Config);
             try { AudioMixer.Initialize(); } catch (Exception ex) { LogError("AudioMixer", ex); }
             try { WasapiLoopback.Start(); } catch (Exception ex) { LogError("WasapiLoopback", ex); }
 
@@ -110,6 +110,8 @@ public partial class App : Application
         TaskbarWindow.Config.CornerRadius = Config.TaskbarCornerRadius;
         TaskbarWindow.Config.OpacityPercent = Config.TaskbarOpacity;
         TaskbarWindow.Config.HideNativeTaskbar = Config.EnableCustomTaskbar && Config.HideNativeTaskbar;
+        TaskbarWindow.Config.IconsOnly = Config.TaskbarIconsOnly;
+        TaskbarWindow.Config.AutoHide = Config.TaskbarAutoHide;
         TaskbarWindow.ApplyConfig();
     }
 

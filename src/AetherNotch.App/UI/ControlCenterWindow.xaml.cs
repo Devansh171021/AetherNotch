@@ -75,16 +75,18 @@ public partial class ControlCenterWindow : Window
                     break;
                 case "wallpaperAccent":
                     _app.Config.UseWallpaperAccent = true;
+                    _app.Config.CustomAccentHex = "";
                     _app.Config.Save();
-                    _app.ThemeManager.ApplyWallpaperAccent();
+                    _app.ThemeManager.ApplyFromConfig(_app.Config);
                     PushStateToUi();
                     break;
                 case "setTheme":
-                    string tk = root.GetProperty("key").GetString() ?? "obsidian";
+                    string tk = root.GetProperty("key").GetString() ?? "cozycat";
                     _app.Config.ThemePreset = tk;
                     _app.Config.UseWallpaperAccent = false;
+                    _app.Config.CustomAccentHex = "";
                     _app.Config.Save();
-                    _app.ThemeManager.ApplyPreset(tk);
+                    _app.ThemeManager.ApplyFromConfig(_app.Config);
                     PushStateToUi();
                     break;
                 case "toggleWidget":
@@ -124,26 +126,65 @@ public partial class ControlCenterWindow : Window
     private void ApplyOption(string key, JsonElement val)
     {
         var c = _app.Config;
+        bool refreshTheme = false;
+        bool refreshNotch = false;
+        bool refreshTaskbar = false;
+
         switch (key)
         {
+            // General
             case "EnableDynamicIsland": c.EnableDynamicIsland = val.GetBoolean(); _app.ApplyModuleVisibility(); break;
             case "EnableCustomTaskbar": c.EnableCustomTaskbar = val.GetBoolean(); _app.ApplyModuleVisibility(); break;
             case "EnableLauncher": c.EnableLauncher = val.GetBoolean(); break;
-            case "ShrinkOnMaximized": c.ShrinkOnMaximized = val.GetBoolean(); break;
-            case "ExpandOnDesktop": c.ExpandOnDesktop = val.GetBoolean(); break;
-            case "HideOnFullscreen": c.HideOnFullscreen = val.GetBoolean(); break;
-            case "CompactNotchShape": c.CompactNotchShape = val.GetString() ?? "macos"; break;
-            case "MotionStyle": c.MotionStyle = val.GetString() ?? "spring"; break;
             case "LaunchAtStartup": c.LaunchAtStartup = val.GetBoolean(); c.ApplyStartupRegistry(); break;
+            case "HoverToOpen": c.HoverToOpen = val.GetBoolean(); break;
+            case "HoverOpenDelayMs": c.HoverOpenDelayMs = val.GetInt32(); break;
+            case "AutoCloseOnLeave": c.AutoCloseOnLeave = val.GetBoolean(); break;
+            case "CloseDelayMs": c.CloseDelayMs = val.GetInt32(); break;
+            case "ShrinkOnMaximized": c.ShrinkOnMaximized = val.GetBoolean(); refreshNotch = true; break;
+            case "ExpandOnDesktop": c.ExpandOnDesktop = val.GetBoolean(); refreshNotch = true; break;
+            case "HideOnFullscreen": c.HideOnFullscreen = val.GetBoolean(); refreshNotch = true; break;
+            case "ScrollSwitchesTabs": c.ScrollSwitchesTabs = val.GetBoolean(); break;
+            case "ShowSystemHud": c.ShowSystemHud = val.GetBoolean(); break;
+            case "ShowPrivacyDots": c.ShowPrivacyDots = val.GetBoolean(); refreshNotch = true; break;
+            case "TargetMonitor": c.TargetMonitor = val.GetString() ?? "primary"; refreshNotch = true; break;
+
+            // Appearance
+            case "CompactNotchShape": c.CompactNotchShape = val.GetString() ?? "macos"; refreshNotch = true; break;
+            case "CustomAccentHex": c.CustomAccentHex = val.GetString() ?? ""; c.UseWallpaperAccent = false; refreshTheme = true; break;
+            case "GlassOpacity": c.GlassOpacity = val.GetInt32(); refreshTheme = true; break;
+            case "NotchCornerRadius": c.NotchCornerRadius = val.GetInt32(); refreshNotch = true; break;
+            case "NotchPillWidth": c.NotchPillWidth = val.GetInt32(); refreshNotch = true; break;
+            case "NotchPillHeight": c.NotchPillHeight = val.GetInt32(); refreshNotch = true; break;
+            case "NotchHubWidth": c.NotchHubWidth = val.GetInt32(); refreshNotch = true; break;
+            case "NotchHubHeight": c.NotchHubHeight = val.GetInt32(); refreshNotch = true; break;
+            case "NotchTopMargin": c.NotchTopMargin = val.GetInt32(); refreshNotch = true; break;
+            case "ShowBorderGlow": c.ShowBorderGlow = val.GetBoolean(); refreshTheme = true; break;
+            case "VisualizerStyle": c.VisualizerStyle = val.GetString() ?? "bars"; break;
+            case "ProgressBarStyle": c.ProgressBarStyle = val.GetString() ?? "wavy"; break;
+            case "UiScale": c.UiScale = val.GetString() ?? "default"; break;
+            case "ObsSafeGlass": c.ObsSafeGlass = val.GetBoolean(); refreshTheme = true; break;
+
+            // Motion
+            case "MotionStyle": c.MotionStyle = val.GetString() ?? "spring"; break;
+            case "AnimationSpeed": c.AnimationSpeed = val.GetInt32(); break;
+
+            // Widgets & Taskbar
             case "WidgetsLocked": _app.WidgetManager.SetAllLocked(val.GetBoolean()); break;
-            case "TaskbarStyle": c.TaskbarStyle = val.GetString() ?? "islands"; _app.SyncTaskbarFromConfig(); break;
-            case "TaskbarEdge": c.TaskbarEdge = val.GetString() ?? "bottom"; _app.SyncTaskbarFromConfig(); break;
-            case "TaskbarHeight": c.TaskbarHeight = val.GetDouble(); _app.SyncTaskbarFromConfig(); break;
-            case "TaskbarCornerRadius": c.TaskbarCornerRadius = val.GetDouble(); _app.SyncTaskbarFromConfig(); break;
-            case "TaskbarOpacity": c.TaskbarOpacity = val.GetDouble(); _app.SyncTaskbarFromConfig(); break;
-            case "HideNativeTaskbar": c.HideNativeTaskbar = val.GetBoolean(); _app.SyncTaskbarFromConfig(); break;
+            case "TaskbarIconsOnly": c.TaskbarIconsOnly = val.GetBoolean(); refreshTaskbar = true; break;
+            case "TaskbarAutoHide": c.TaskbarAutoHide = val.GetBoolean(); refreshTaskbar = true; break;
+            case "TaskbarStyle": c.TaskbarStyle = val.GetString() ?? "islands"; refreshTaskbar = true; break;
+            case "TaskbarEdge": c.TaskbarEdge = val.GetString() ?? "bottom"; refreshTaskbar = true; break;
+            case "TaskbarHeight": c.TaskbarHeight = val.GetDouble(); refreshTaskbar = true; break;
+            case "TaskbarCornerRadius": c.TaskbarCornerRadius = val.GetDouble(); refreshTaskbar = true; break;
+            case "TaskbarOpacity": c.TaskbarOpacity = val.GetDouble(); refreshTaskbar = true; break;
+            case "HideNativeTaskbar": c.HideNativeTaskbar = val.GetBoolean(); refreshTaskbar = true; break;
         }
+
         c.Save();
+        if (refreshTheme) _app.ThemeManager.ApplyFromConfig(c);
+        if (refreshNotch) _app.NotchWindow?.ApplyLiveConfig();
+        if (refreshTaskbar) _app.SyncTaskbarFromConfig();
     }
 
     private void PushStateToUi()

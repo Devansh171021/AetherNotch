@@ -2,6 +2,7 @@ using System.Data;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using AetherNotch.App.Core;
 
 namespace AetherNotch.App.UI;
 
@@ -13,6 +14,8 @@ public partial class LauncherWindow : Window
     {
         _app = app;
         InitializeComponent();
+        Loaded += (_, _) => GlassBackdrop.ApplyToolWindowStyle(this);
+        Deactivated += (_, _) => Hide();
     }
 
     public void ShowCentered()
