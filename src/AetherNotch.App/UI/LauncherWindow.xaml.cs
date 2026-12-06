@@ -40,7 +40,7 @@ public partial class LauncherWindow : Window
         }
         catch
         {
-            ResultHint.Text = $"Search apps & files for "{q}"";
+            ResultHint.Text = $"Search apps & files for '{q}'";
         }
     }
 

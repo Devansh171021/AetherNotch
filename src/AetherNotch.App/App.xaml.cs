@@ -24,7 +24,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        _singleInstanceMutex = new Mutex(true, "Local\AetherNotch_SingleInstance", out bool isNew);
+        _singleInstanceMutex = new Mutex(true, @"Local\AetherNotch_SingleInstance", out bool isNew);
         if (!isNew)
         {
             Shutdown();
