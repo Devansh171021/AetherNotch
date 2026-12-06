@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using NAudio.CoreAudioApi;
 
 namespace AetherNotch.App.Core;
 
@@ -6,62 +8,48 @@ public record AudioSessionItem(int ProcessId, string DisplayName, float Volume, 
 public record AudioOutputDevice(string Id, string FriendlyName, bool IsDefault);
 
 /// <summary>
-/// Direct Windows Core Audio COM interop (zero external NuGet dependencies)
-/// for real master volume control, mute toggle, and volume sync.
+/// Real Windows Core Audio master volume, per-application mixer, and default output device switcher.
 /// </summary>
 public sealed class AudioMixerService : IDisposable
 {
-    private const int CLSCTX_ALL = 23;
-    private const int eRender = 0;
-    private const int eConsole = 0;
+    [ComImport, Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")]
+    private class PolicyConfigClientComObject { }
 
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class MMDeviceEnumeratorComObject { }
-
-    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDeviceEnumerator
+    [Guid("F8679F50-850A-41CF-9C72-430F290290C8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IPolicyConfig
     {
-        int EnumAudioEndpoints(int dataFlow, int dwStateMask, out IntPtr ppDevices);
-        int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppEndpoint);
+        int GetMixFormat(string pszDeviceName, out IntPtr ppFormat);
+        int GetDeviceFormat(string pszDeviceName, bool bDefault, out IntPtr ppFormat);
+        int ResetDeviceFormat(string pszDeviceName);
+        int SetDeviceFormat(string pszDeviceName, IntPtr pEndpointFormat, IntPtr mixFormat);
+        int GetProcessingPeriod(string pszDeviceName, bool bDefault, out long pmftDefaultPeriod, out long pmftMinimumPeriod);
+        int SetProcessingPeriod(string pszDeviceName, ref long pmftPeriod);
+        int GetShareMode(string pszDeviceName, out IntPtr pMode);
+        int SetShareMode(string pszDeviceName, IntPtr mode);
+        int GetPropertyValue(string pszDeviceName, bool bFxStore, IntPtr key, out IntPtr pv);
+        int SetPropertyValue(string pszDeviceName, bool bFxStore, IntPtr key, IntPtr pv);
+        int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int eRole);
     }
 
-    [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDevice
+    private MMDeviceEnumerator? _enumerator;
+
+    public void Initialize()
     {
-        int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
+        try { _enumerator = new MMDeviceEnumerator(); } catch { }
     }
 
-    [Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IAudioEndpointVolume
+    private MMDevice? GetDefaultDevice()
     {
-        int RegisterControlChangeNotify(IntPtr pNotify);
-        int UnregisterControlChangeNotify(IntPtr pNotify);
-        int GetChannelCount(out uint pnChannelCount);
-        int SetMasterVolumeLevel(float fLevelDB, ref Guid pguidEventContext);
-        int SetMasterVolumeLevelScalar(float fLevel, ref Guid pguidEventContext);
-        int GetMasterVolumeLevel(out float pfLevelDB);
-        int GetMasterVolumeLevelScalar(out float pfLevel);
-        int SetChannelVolumeLevel(uint nChannel, float fLevelDB, ref Guid pguidEventContext);
-        int SetChannelVolumeLevelScalar(uint nChannel, float fLevel, ref Guid pguidEventContext);
-        int GetChannelVolumeLevel(uint nChannel, out float pfLevelDB);
-        int GetChannelVolumeLevelScalar(uint nChannel, out float pfLevel);
-        int SetMute([MarshalAs(UnmanagedType.Bool)] bool bMute, ref Guid pguidEventContext);
-        int GetMute([MarshalAs(UnmanagedType.Bool)] out bool pbMute);
+        try { return _enumerator?.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia); }
+        catch { return null; }
     }
-
-    private IAudioEndpointVolume? _endpointVolume;
 
     public float MasterVolume
     {
         get
         {
-            try
-            {
-                if (_endpointVolume != null && _endpointVolume.GetMasterVolumeLevelScalar(out float v) == 0)
-                    return Math.Clamp(v, 0f, 1f);
-            }
-            catch { }
-            return 0.5f;
+            using var dev = GetDefaultDevice();
+            return dev != null ? Math.Clamp(dev.AudioEndpointVolume.MasterVolumeLevelScalar, 0f, 1f) : 0.5f;
         }
     }
 
@@ -69,44 +57,20 @@ public sealed class AudioMixerService : IDisposable
     {
         get
         {
-            try
-            {
-                if (_endpointVolume != null && _endpointVolume.GetMute(out bool m) == 0)
-                    return m;
-            }
-            catch { }
-            return false;
+            using var dev = GetDefaultDevice();
+            return dev?.AudioEndpointVolume.Mute ?? false;
         }
-    }
-
-    public void Initialize()
-    {
-        try
-        {
-            var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
-            if (enumerator.GetDefaultAudioEndpoint(eRender, eConsole, out var device) == 0 && device != null)
-            {
-                Guid iid = typeof(IAudioEndpointVolume).GUID;
-                if (device.Activate(ref iid, CLSCTX_ALL, IntPtr.Zero, out object obj) == 0)
-                {
-                    _endpointVolume = obj as IAudioEndpointVolume;
-                }
-                Marshal.ReleaseComObject(device);
-            }
-            Marshal.ReleaseComObject(enumerator);
-        }
-        catch { }
     }
 
     public void SetMasterVolume(float scalar)
     {
         try
         {
-            if (_endpointVolume == null) return;
-            Guid ctx = Guid.Empty;
+            using var dev = GetDefaultDevice();
+            if (dev == null) return;
             float clamped = Math.Clamp(scalar, 0f, 1f);
-            _endpointVolume.SetMasterVolumeLevelScalar(clamped, ref ctx);
-            if (clamped > 0.01f && IsMuted) _endpointVolume.SetMute(false, ref ctx);
+            dev.AudioEndpointVolume.MasterVolumeLevelScalar = clamped;
+            if (clamped > 0.01f && dev.AudioEndpointVolume.Mute) dev.AudioEndpointVolume.Mute = false;
         }
         catch { }
     }
@@ -115,19 +79,109 @@ public sealed class AudioMixerService : IDisposable
     {
         try
         {
-            if (_endpointVolume == null) return;
-            Guid ctx = Guid.Empty;
-            _endpointVolume.SetMute(!IsMuted, ref ctx);
+            using var dev = GetDefaultDevice();
+            if (dev != null) dev.AudioEndpointVolume.Mute = !dev.AudioEndpointVolume.Mute;
+        }
+        catch { }
+    }
+
+    public IReadOnlyList<AudioSessionItem> GetActiveSessions()
+    {
+        var list = new List<AudioSessionItem>();
+        try
+        {
+            using var dev = GetDefaultDevice();
+            if (dev == null) return list;
+            var sessions = dev.AudioSessionManager.Sessions;
+            var seenPids = new HashSet<int>();
+            for (int i = 0; i < sessions.Count; i++)
+            {
+                var s = sessions[i];
+                int pid = (int)s.GetProcessID;
+                if (pid <= 0 || !seenPids.Add(pid)) continue;
+                string name = s.DisplayName;
+                if (string.IsNullOrWhiteSpace(name) || name.StartsWith("@"))
+                {
+                    try { name = Process.GetProcessById(pid).ProcessName; } catch { name = $"App #{pid}"; }
+                }
+                list.Add(new AudioSessionItem(pid, name, s.SimpleAudioVolume.Volume, s.SimpleAudioVolume.Mute));
+            }
+        }
+        catch { }
+        return list;
+    }
+
+    public void SetAppVolume(int processId, float scalar)
+    {
+        try
+        {
+            using var dev = GetDefaultDevice();
+            if (dev == null) return;
+            var sessions = dev.AudioSessionManager.Sessions;
+            for (int i = 0; i < sessions.Count; i++)
+            {
+                var s = sessions[i];
+                if ((int)s.GetProcessID == processId)
+                {
+                    s.SimpleAudioVolume.Volume = Math.Clamp(scalar, 0f, 1f);
+                    if (scalar > 0.01f && s.SimpleAudioVolume.Mute) s.SimpleAudioVolume.Mute = false;
+                }
+            }
+        }
+        catch { }
+    }
+
+    public void ToggleAppMute(int processId)
+    {
+        try
+        {
+            using var dev = GetDefaultDevice();
+            if (dev == null) return;
+            var sessions = dev.AudioSessionManager.Sessions;
+            for (int i = 0; i < sessions.Count; i++)
+            {
+                var s = sessions[i];
+                if ((int)s.GetProcessID == processId)
+                    s.SimpleAudioVolume.Mute = !s.SimpleAudioVolume.Mute;
+            }
+        }
+        catch { }
+    }
+
+    public IReadOnlyList<AudioOutputDevice> GetOutputDevices()
+    {
+        var list = new List<AudioOutputDevice>();
+        try
+        {
+            if (_enumerator == null) return list;
+            using var def = GetDefaultDevice();
+            string defId = def?.ID ?? "";
+            foreach (var d in _enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+            {
+                list.Add(new AudioOutputDevice(d.ID, d.FriendlyName, d.ID == defId));
+                d.Dispose();
+            }
+        }
+        catch { }
+        return list;
+    }
+
+    public void SetDefaultOutputDevice(string deviceId)
+    {
+        try
+        {
+            var policy = (IPolicyConfig)new PolicyConfigClientComObject();
+            policy.SetDefaultEndpoint(deviceId, 0); // eConsole
+            policy.SetDefaultEndpoint(deviceId, 1); // eMultimedia
+            policy.SetDefaultEndpoint(deviceId, 2); // eCommunications
+            Marshal.ReleaseComObject(policy);
         }
         catch { }
     }
 
     public void Dispose()
     {
-        if (_endpointVolume != null)
-        {
-            try { Marshal.ReleaseComObject(_endpointVolume); } catch { }
-            _endpointVolume = null;
-        }
+        _enumerator?.Dispose();
+        _enumerator = null;
     }
 }

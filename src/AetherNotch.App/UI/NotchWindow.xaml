@@ -47,7 +47,8 @@
             BorderThickness="1"
             CornerRadius="17"
             MouseEnter="OnShellMouseEnter"
-            MouseLeave="OnShellMouseLeave">
+            MouseLeave="OnShellMouseLeave"
+            PreviewMouseWheel="OnShellMouseWheel">
         <Grid>
             <!-- 1. COMPACT MAXIMIZED NOTCH -->
             <StackPanel x:Name="CompactView" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
@@ -110,8 +111,10 @@
                     <Border Grid.Column="1" Background="#16FFFFFF" CornerRadius="11" Padding="2">
                         <StackPanel Orientation="Horizontal">
                             <Button x:Name="TabBentoBtn" Content="Hub" Style="{StaticResource AccentBtn}" Padding="9,2" Click="OnTabBentoClick"/>
+                            <Button x:Name="TabMixerBtn" Content="Mixer" Style="{StaticResource GlassBtn}" Background="Transparent" Padding="9,2" Click="OnTabMixerClick"/>
                             <Button x:Name="TabCalcBtn" Content="Calc" Style="{StaticResource GlassBtn}" Background="Transparent" Padding="9,2" Click="OnTabCalcClick"/>
                             <Button x:Name="TabTaskbarBtn" Content="Taskbar" Style="{StaticResource GlassBtn}" Background="Transparent" Padding="9,2" Click="OnTabTaskbarClick"/>
+                            <Button x:Name="TabPluginsBtn" Content="Plugins" Style="{StaticResource GlassBtn}" Background="Transparent" Padding="9,2" Click="OnTabPluginsClick"/>
                             <Button x:Name="TabSettingsBtn" Content="Style" Style="{StaticResource GlassBtn}" Background="Transparent" Padding="9,2" Click="OnTabSettingsClick"/>
                         </StackPanel>
                     </Border>
@@ -120,7 +123,7 @@
                         <Ellipse x:Name="HubMicDot" Width="7" Height="7" Fill="#FFF59E0B" Margin="0,0,5,0" Visibility="Collapsed"/>
                         <Ellipse x:Name="HubCamDot" Width="7" Height="7" Fill="#FF34D399" Margin="0,0,8,0" Visibility="Collapsed"/>
                         <Button x:Name="PinBtn" Content="Pin" Style="{StaticResource GlassBtn}" Padding="8,2" Margin="0,0,4,0" Click="OnPinClick"/>
-                        <Button Content="✕" Style="{StaticResource GlassBtn}" Padding="7,2" ToolTip="Exit AetherNotch" Click="OnExitClick"/>
+                        <Button FontFamily="Segoe Fluent Icons" Content="&#xE713;" Style="{StaticResource GlassBtn}" Padding="7,2" ToolTip="Open Control Center" Click="OnOpenControlCenterClick"/>
                     </StackPanel>
                 </Grid>
 
@@ -164,12 +167,12 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Content="⏮" Style="{StaticResource GlassBtn}" Width="28" Height="24" Margin="0,0,5,0" Click="OnPrevClick"/>
-                                    <Button x:Name="PlayPauseBtn" Content="▶" Style="{StaticResource AccentBtn}" Width="34" Height="24" Margin="0,0,5,0" Click="OnPlayPauseClick"/>
-                                    <Button Content="⏭" Style="{StaticResource GlassBtn}" Width="28" Height="24" Click="OnNextClick"/>
+                                    <Button FontFamily="Segoe Fluent Icons" Content="&#xE892;" Style="{StaticResource GlassBtn}" Width="28" Height="24" Margin="0,0,5,0" Click="OnPrevClick"/>
+                                    <Button x:Name="PlayPauseBtn" FontFamily="Segoe Fluent Icons" Content="&#xE768;" Style="{StaticResource AccentBtn}" Width="34" Height="24" Margin="0,0,5,0" Click="OnPlayPauseClick"/>
+                                    <Button FontFamily="Segoe Fluent Icons" Content="&#xE893;" Style="{StaticResource GlassBtn}" Width="28" Height="24" Click="OnNextClick"/>
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
-                                    <Button x:Name="MuteBtn" Content="🔊" Style="{StaticResource GlassBtn}" Width="24" Height="22" Margin="0,0,6,0" Click="OnMuteClick"/>
+                                    <Button x:Name="MuteBtn" FontFamily="Segoe Fluent Icons" Content="&#xE767;" Style="{StaticResource GlassBtn}" Width="24" Height="22" Margin="0,0,6,0" Click="OnMuteClick"/>
                                     <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="50" Width="135" VerticalAlignment="Center" ValueChanged="OnVolumeChanged"/>
                                     <TextBlock x:Name="VolumePctText" Text="50%" Foreground="{DynamicResource IslandMutedBrush}" FontSize="10.5" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                 </StackPanel>
@@ -254,6 +257,38 @@
                         </Grid>
                     </Border>
                 </Grid>
+
+                                <!-- TAB 4: PER-APP AUDIO MIXER & OUTPUT SWITCHER -->
+                <Border x:Name="MixerPane" Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource BentoCard}" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.25*"/>
+                            <ColumnDefinition Width="0.9*"/>
+                        </Grid.ColumnDefinitions>
+                        <DockPanel Margin="0,0,10,0">
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <TextBlock Text="PER-APP AUDIO MIXER" Foreground="{DynamicResource IslandMutedBrush}" FontSize="9.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <Button Content="Refresh" Style="{StaticResource GlassBtn}" Padding="7,1" FontSize="9.5" HorizontalAlignment="Right" Click="OnRefreshMixerClick"/>
+                            </DockPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="AppMixerList"/>
+                            </ScrollViewer>
+                        </DockPanel>
+                        <DockPanel Grid.Column="1" Margin="6,0,0,0">
+                            <TextBlock DockPanel.Dock="Top" Text="OUTPUT DEVICE" Foreground="{DynamicResource IslandMutedBrush}" FontSize="9.5" FontWeight="Bold" Margin="0,0,0,6"/>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel x:Name="OutputDeviceList"/>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Grid>
+                </Border>
+
+                                <!-- TAB 5: LIVE STDIO JSON PLUGINS -->
+                <Border x:Name="PluginsPane" Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource BentoCard}" Visibility="Collapsed">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <WrapPanel x:Name="PluginTilesPanel"/>
+                    </ScrollViewer>
+                </Border>
 
                 <!-- TAB 1: CALCULATOR -->
                 <Border x:Name="CalcPane" Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource BentoCard}" Visibility="Collapsed">

@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using AetherNotch.App.Core;
+using AetherNotch.App.Plugins;
 using AetherNotch.App.Tools;
 
 namespace AetherNotch.App.UI;
@@ -51,6 +52,9 @@ public partial class NotchWindow : Window
     private bool _calcReset = true;
 
     private NotchDisplayState _currentState = NotchDisplayState.IdlePill;
+    private int _activeTabIdx;
+    private long _lastWheelSwitchTick;
+    private static readonly int[] TabOrder = { 0, 4, 1, 2, 5, 3 }; // Hub -> Mixer -> Calc -> Taskbar -> Plugins -> Style
 
     public NotchWindow(App app)
     {
@@ -62,6 +66,7 @@ public partial class NotchWindow : Window
         Closed += OnClosed;
 
         _app.MediaService.MediaChanged += snap => Dispatcher.Invoke(() => UpdateMediaUi(snap));
+        _app.PluginHost.PluginTileUpdated += (_, _) => Dispatcher.Invoke(RenderPluginTiles);
 
         _stateTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(240) };
         _stateTimer.Tick += (_, _) => EvaluateState();
@@ -152,12 +157,34 @@ public partial class NotchWindow : Window
         int pct = (int)Math.Round(_app.AudioMixer.MasterVolume * 100);
         VolumeSlider.Value = pct;
         VolumePctText.Text = _app.AudioMixer.IsMuted ? "Mute" : $"{pct}%";
-        MuteBtn.Content = _app.AudioMixer.IsMuted ? "🔇" : "🔊";
+        MuteBtn.Content = _app.AudioMixer.IsMuted ? "\uE74F" : "\uE767";
         _updatingVolumeUi = false;
     }
 
     private void OnShellMouseEnter(object sender, MouseEventArgs e) { _hovered = true; SyncVolumeFromSystem(); EvaluateState(); }
     private void OnShellMouseLeave(object sender, MouseEventArgs e) { _hovered = false; EvaluateState(); }
+
+    private void OnShellMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        {
+            _app.AudioMixer.SetMasterVolume(_app.AudioMixer.MasterVolume + (e.Delta > 0 ? 0.04f : -0.04f));
+            SyncVolumeFromSystem();
+            e.Handled = true;
+            return;
+        }
+        if (_currentState != NotchDisplayState.ExpandedHub) return;
+
+        long now = Environment.TickCount64;
+        if (now - _lastWheelSwitchTick < 180) { e.Handled = true; return; }
+        _lastWheelSwitchTick = now;
+
+        int pos = Array.IndexOf(TabOrder, _activeTabIdx);
+        if (pos < 0) pos = 0;
+        int nextPos = (pos + (e.Delta < 0 ? 1 : -1) + TabOrder.Length) % TabOrder.Length;
+        SetActiveTab(TabOrder[nextPos]);
+        e.Handled = true;
+    }
 
     private void EvaluateState()
     {
@@ -178,7 +205,7 @@ public partial class NotchWindow : Window
         CompactCamDot.Visibility = IdleCamDot.Visibility = HubCamDot.Visibility = cam ? Visibility.Visible : Visibility.Collapsed;
 
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
-        var next = _app.WindowMonitor.Evaluate(hwnd, _hovered, _pinned, shrinkOnMaximized: true, expandOnDesktop: true, hideOnFullscreen: true);
+        var next = _app.WindowMonitor.Evaluate(hwnd, _hovered, _pinned, shrinkOnMaximized: _app.Config.ShrinkOnMaximized, expandOnDesktop: _app.Config.ExpandOnDesktop, hideOnFullscreen: _app.Config.HideOnFullscreen);
         HubStatusText.Text = _app.WindowMonitor.IsOnDesktop ? " • Desktop" : (_pinned ? " • Pinned" : " • Active");
 
         if (_bannerActive && next != NotchDisplayState.HiddenFullscreen)
@@ -205,9 +232,9 @@ public partial class NotchWindow : Window
         switch (next)
         {
             case NotchDisplayState.CompactNotch:
-                if (_compactShape == "slim") AnimateShell(180, 14, 0, new CornerRadius(0, 0, 8, 8));
-                else if (_compactShape == "mini") AnimateShell(128, 20, 4, new CornerRadius(10));
-                else if (_compactShape == "trapezoid") AnimateShell(152, 22, 0, new CornerRadius(0, 0, 14, 14));
+                if (_app.Config.CompactNotchShape == "slim") AnimateShell(180, 14, 0, new CornerRadius(0, 0, 8, 8));
+                else if (_app.Config.CompactNotchShape == "mini") AnimateShell(128, 20, 4, new CornerRadius(10));
+                else if (_app.Config.CompactNotchShape == "trapezoid") AnimateShell(152, 22, 0, new CornerRadius(0, 0, 14, 14));
                 else AnimateShell(136, 22, 0, new CornerRadius(0, 0, 12, 12));
                 break;
             case NotchDisplayState.ExpandedHub:
@@ -228,14 +255,14 @@ public partial class NotchWindow : Window
             IdleTrackText.Text = snap.Title;
             MediaTitleText.Text = snap.Title;
             MediaArtistText.Text = string.IsNullOrWhiteSpace(snap.Artist) ? "Now Playing" : snap.Artist;
-            PlayPauseBtn.Content = snap.IsPlaying ? "⏸" : "▶";
+            PlayPauseBtn.Content = snap.IsPlaying ? "\uE769" : "\uE768";
         }
         else
         {
             IdleTrackText.Text = "AetherNotch";
             MediaTitleText.Text = "No media playing";
             MediaArtistText.Text = "Play Spotify, YouTube, or any media app";
-            PlayPauseBtn.Content = "▶";
+            PlayPauseBtn.Content = "\uE768";
         }
     }
 
@@ -256,21 +283,107 @@ public partial class NotchWindow : Window
     // ---- Tabs ----
     private void SetActiveTab(int idx)
     {
+        _activeTabIdx = idx;
         BentoGridPane.Visibility = idx == 0 ? Visibility.Visible : Visibility.Collapsed;
         CalcPane.Visibility = idx == 1 ? Visibility.Visible : Visibility.Collapsed;
         TaskbarPane.Visibility = idx == 2 ? Visibility.Visible : Visibility.Collapsed;
         SettingsPane.Visibility = idx == 3 ? Visibility.Visible : Visibility.Collapsed;
+        MixerPane.Visibility = idx == 4 ? Visibility.Visible : Visibility.Collapsed;
+        PluginsPane.Visibility = idx == 5 ? Visibility.Visible : Visibility.Collapsed;
         TabBentoBtn.Style = (Style)FindResource(idx == 0 ? "AccentBtn" : "GlassBtn");
         TabCalcBtn.Style = (Style)FindResource(idx == 1 ? "AccentBtn" : "GlassBtn");
         TabTaskbarBtn.Style = (Style)FindResource(idx == 2 ? "AccentBtn" : "GlassBtn");
         TabSettingsBtn.Style = (Style)FindResource(idx == 3 ? "AccentBtn" : "GlassBtn");
+        TabMixerBtn.Style = (Style)FindResource(idx == 4 ? "AccentBtn" : "GlassBtn");
+        TabPluginsBtn.Style = (Style)FindResource(idx == 5 ? "AccentBtn" : "GlassBtn");
+        if (idx == 5) RenderPluginTiles();
+        if (idx == 4) RefreshMixerUi();
     }
     private void OnTabBentoClick(object s, RoutedEventArgs e) => SetActiveTab(0);
     private void OnTabCalcClick(object s, RoutedEventArgs e) => SetActiveTab(1);
     private void OnTabTaskbarClick(object s, RoutedEventArgs e) => SetActiveTab(2);
     private void OnTabSettingsClick(object s, RoutedEventArgs e) => SetActiveTab(3);
+    private void OnTabMixerClick(object s, RoutedEventArgs e) => SetActiveTab(4);
+    private void OnTabPluginsClick(object s, RoutedEventArgs e) => SetActiveTab(5);
+
+    private void RenderPluginTiles()
+    {
+        PluginTilesPanel.Children.Clear();
+        var tiles = _app.PluginHost.GetTilesSnapshot();
+        if (tiles.Count == 0)
+        {
+            PluginTilesPanel.Children.Add(new TextBlock
+            {
+                Text = "No active plugin tiles yet. Open Control Center → Plugins to install from the GitHub Registry.",
+                Foreground = (Brush)FindResource("IslandMutedBrush"),
+                FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(6)
+            });
+            return;
+        }
+        foreach (var kv in tiles)
+        {
+            string pid = kv.Key;
+            var card = new Border
+            {
+                Style = (Style)FindResource("BentoCard"),
+                Margin = new Thickness(0, 0, 8, 8),
+                Child = DeclarativeUiRenderer.Render(kv.Value, (evId, kind, val) =>
+                    _app.PluginHost.SendMessage(pid, new { type = "event", id = evId, kind, value = val }))
+            };
+            PluginTilesPanel.Children.Add(card);
+        }
+    }
+    private void OnRefreshMixerClick(object s, RoutedEventArgs e) => RefreshMixerUi();
+
+    private void RefreshMixerUi()
+    {
+        AppMixerList.Children.Clear();
+        var sessions = _app.AudioMixer.GetActiveSessions();
+        if (sessions.Count == 0)
+        {
+            AppMixerList.Children.Add(new TextBlock { Text = "No active audio apps", Foreground = (Brush)FindResource("IslandMutedBrush"), FontSize = 11 });
+        }
+        else
+        {
+            foreach (var sess in sessions)
+            {
+                var row = new Grid { Margin = new Thickness(0, 0, 0, 6) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(88) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                var lbl = new TextBlock { Text = sess.DisplayName, Foreground = (Brush)FindResource("IslandTextBrush"), FontSize = 11, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+                var sld = new Slider { Minimum = 0, Maximum = 100, Value = Math.Round(sess.Volume * 100), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
+                int pid = sess.ProcessId;
+                sld.ValueChanged += (_, ev) => _app.AudioMixer.SetAppVolume(pid, (float)(ev.NewValue / 100.0));
+
+                var muteB = new Button { FontFamily = new FontFamily("Segoe Fluent Icons"), Content = sess.IsMuted ? "\uE74F" : "\uE767", Style = (Style)FindResource("GlassBtn"), Width = 24, Height = 22 };
+                muteB.Click += (_, _) => { _app.AudioMixer.ToggleAppMute(pid); RefreshMixerUi(); };
+
+                Grid.SetColumn(lbl, 0); Grid.SetColumn(sld, 1); Grid.SetColumn(muteB, 2);
+                row.Children.Add(lbl); row.Children.Add(sld); row.Children.Add(muteB);
+                AppMixerList.Children.Add(row);
+            }
+        }
+
+        OutputDeviceList.Children.Clear();
+        foreach (var dev in _app.AudioMixer.GetOutputDevices())
+        {
+            var btn = new Button
+            {
+                Content = dev.FriendlyName,
+                Style = (Style)FindResource(dev.IsDefault ? "AccentBtn" : "GlassBtn"),
+                Margin = new Thickness(0, 0, 0, 5),
+                Padding = new Thickness(8, 5, 8, 5),
+                FontSize = 10.5
+            };
+            string devId = dev.Id;
+            btn.Click += (_, _) => { _app.AudioMixer.SetDefaultOutputDevice(devId); RefreshMixerUi(); ShowBanner("Audio Output Switched", dev.FriendlyName, _app.ThemeManager.Current.Accent); };
+            OutputDeviceList.Children.Add(btn);
+        }
+    }
     private void OnPinClick(object s, RoutedEventArgs e) { _pinned = !_pinned; PinBtn.Content = _pinned ? "Pinned" : "Pin"; EvaluateState(); }
-    private void OnExitClick(object s, RoutedEventArgs e) => Application.Current.Shutdown();
+    private void OnOpenControlCenterClick(object s, RoutedEventArgs e) => _app.ShowControlCenter();
 
     // ---- Media & Real Core Audio Volume ----
     private async void OnPrevClick(object s, RoutedEventArgs e) => await _app.MediaService.PreviousAsync();
@@ -380,9 +493,10 @@ public partial class NotchWindow : Window
     // ---- Taskbar & Style Studio ----
     private void OnToggleCustomTaskbarClick(object s, RoutedEventArgs e)
     {
-        _customTaskbarOn = !_customTaskbarOn;
-        _app.ToggleCustomTaskbar(_customTaskbarOn);
-        ToggleCustomTbBtn.Content = _customTaskbarOn ? "Disable Custom Taskbar" : "Enable Custom Taskbar";
+        _app.Config.EnableCustomTaskbar = !_app.Config.EnableCustomTaskbar;
+        _app.Config.Save();
+        _app.ApplyModuleVisibility();
+        ToggleCustomTbBtn.Content = _app.Config.EnableCustomTaskbar ? "Disable Custom Taskbar" : "Enable Custom Taskbar";
     }
     private void OnToggleNativeTaskbarClick(object s, RoutedEventArgs e)
     {
@@ -404,17 +518,12 @@ public partial class NotchWindow : Window
         _app.TaskbarWindow.Config.OpacityPercent = TbOpacitySlider.Value;
         _app.TaskbarWindow.ApplyConfig();
     }
-    private void OnToggleWidgetsClick(object s, RoutedEventArgs e)
-    {
-        _widgetsOn = !_widgetsOn;
-        _app.ToggleDesktopWidgets(_widgetsOn);
-        ToggleWidgetsBtn.Content = _widgetsOn ? "Hide Desktop Widget" : "Show Desktop Widget";
-    }
+    private void OnToggleWidgetsClick(object s, RoutedEventArgs e) => _app.ShowControlCenter();
 
-    private void OnShapeMacOs(object s, RoutedEventArgs e) => _compactShape = "macos";
-    private void OnShapeSlim(object s, RoutedEventArgs e) => _compactShape = "slim";
-    private void OnShapeTrapezoid(object s, RoutedEventArgs e) => _compactShape = "trapezoid";
-    private void OnShapeMini(object s, RoutedEventArgs e) => _compactShape = "mini";
+    private void OnShapeMacOs(object s, RoutedEventArgs e) { _app.Config.CompactNotchShape = "macos"; _app.Config.Save(); }
+    private void OnShapeSlim(object s, RoutedEventArgs e) { _app.Config.CompactNotchShape = "slim"; _app.Config.Save(); }
+    private void OnShapeTrapezoid(object s, RoutedEventArgs e) { _app.Config.CompactNotchShape = "trapezoid"; _app.Config.Save(); }
+    private void OnShapeMini(object s, RoutedEventArgs e) { _app.Config.CompactNotchShape = "mini"; _app.Config.Save(); }
     private void OnWallpaperAccentClick(object s, RoutedEventArgs e) => _app.ThemeManager.ApplyWallpaperAccent();
     private void OnPresetThemeClick(object s, RoutedEventArgs e) { if (s is Button b && b.Tag is string key) _app.ThemeManager.ApplyPreset(key); }
 

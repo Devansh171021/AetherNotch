@@ -5,13 +5,22 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PlatformTarget>x64</PlatformTarget>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <AssemblyName>AetherNotch</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>2.3.0</Version>
     <Authors>Devansh</Authors>
-    <Description>All-in-one Glass Bento Dynamic Island, Customizable Taskbar, Desktop Widgets, Screen Tools, and Open Plugin Hub for Windows</Description>
+    <Description>Open-source Glass Bento Dynamic Island, Control Center, WASAPI Audio-Reactive Widgets Studio, Per-App Audio Mixer, Customizable Taskbar, and Plugin Hub</Description>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 </Project>
