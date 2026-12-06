@@ -1,0 +1,13 @@
+PackageIdentifier: Devansh.AetherNotch
+PackageVersion: 0.1.0
+PackageName: AetherNotch
+Publisher: Devansh
+License: MIT
+ShortDescription: Open-source Glass Bento Dynamic Island, Customizable Taskbar, Desktop Widgets, and Plugin Hub for Windows
+InstallerType: zip
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/Devansh171021/AetherNotch/releases/download/v0.1.0/AetherNotch-win-x64.zip
+    InstallerSha256: REPLACE_WITH_RELEASE_SHA256
+ManifestType: singleton
+ManifestVersion: 1.6.0

@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "plugins": [
+    {
+      "id": "hello-system",
+      "name": "Hello System",
+      "author": "Devansh",
+      "version": "1.0.0",
+      "category": "System",
+      "placements": ["notch"],
+      "permissions": ["system"],
+      "repo": "https://github.com/Devansh171021/AetherNotch",
+      "subpath": "examples/plugins/hello-system"
+    }
+  ]
+}

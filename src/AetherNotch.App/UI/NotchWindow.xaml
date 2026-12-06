@@ -1,0 +1,23 @@
+<Window x:Class="AetherNotch.App.UI.NotchWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
+        Width="220" Height="34" AllowDrop="True">
+    <Border x:Name="RootShell"
+            Background="{DynamicResource IslandBgBrush}"
+            BorderBrush="{DynamicResource IslandBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="17"
+            MouseEnter="OnShellMouseEnter"
+            MouseLeave="OnShellMouseLeave">
+        <Grid Margin="12,6">
+            <TextBlock x:Name="CollapsedLabel"
+                       Text="AetherNotch"
+                       Foreground="{DynamicResource IslandTextBrush}"
+                       FontWeight="SemiBold"
+                       VerticalAlignment="Center"
+                       HorizontalAlignment="Center"/>
+        </Grid>
+    </Border>
+</Window>

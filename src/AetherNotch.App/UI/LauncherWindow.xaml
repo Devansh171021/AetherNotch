@@ -1,0 +1,23 @@
+<Window x:Class="AetherNotch.App.UI.LauncherWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
+        Width="560" Height="74" KeyDown="OnKeyDown">
+    <Border Background="{DynamicResource IslandBgBrush}"
+            BorderBrush="{DynamicResource IslandBorderBrush}"
+            BorderThickness="1" CornerRadius="18" Padding="18,12">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBox x:Name="QueryBox" Background="Transparent" BorderThickness="0"
+                     Foreground="{DynamicResource IslandTextBrush}" CaretBrush="White"
+                     FontSize="18" FontWeight="SemiBold" TextChanged="OnQueryChanged"/>
+            <TextBlock x:Name="ResultHint" Grid.Row="1" Margin="0,4,0,0"
+                       Foreground="{DynamicResource IslandAccentBrush}" FontSize="12"
+                       Text="Type apps, files, or math expressions (e.g. 128 * 4.5)"/>
+        </Grid>
+    </Border>
+</Window>

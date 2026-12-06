@@ -1,0 +1,29 @@
+name: Build & Release AetherNotch
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+      - name: Publish Single-File x64
+        run: |
+          dotnet publish src/AetherNotch.App/AetherNotch.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist
+      - name: Create Release Archive & Checksum
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/* -DestinationPath AetherNotch-win-x64.zip
+          Get-FileHash AetherNotch-win-x64.zip -Algorithm SHA256 | Out-File SHA256SUMS.txt
+      - name: Upload GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            AetherNotch-win-x64.zip
+            SHA256SUMS.txt
