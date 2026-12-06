@@ -289,12 +289,12 @@ public sealed class OcrCaptureWindow : Window
         try
         {
             var encoder = new PngBitmapEncoder();
-            encoder.Frames.Add(BitmapFrame.Create(cropped));
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(cropped));
             using var ms = new MemoryStream();
             encoder.Save(ms);
             ms.Position = 0;
 
-            var decoder = await BitmapDecoder.CreateAsync(ms.AsRandomAccessStream());
+            var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(ms.AsRandomAccessStream());
             using var softwareBitmap = await decoder.GetSoftwareBitmapAsync();
             var engine = OcrEngine.TryCreateFromUserProfileLanguages();
             if (engine == null) return "";
