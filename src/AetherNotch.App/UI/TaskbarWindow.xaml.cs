@@ -42,8 +42,8 @@ public partial class TaskbarWindow : Window
 
     public TaskbarWindow(App app)
     {
-        InitializeComponent();
         _app = app;
+        InitializeComponent();
         _flyout = new QuickSettingsFlyout(app);
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
         _refreshTimer.Tick += (_, _) =>

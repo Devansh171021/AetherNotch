@@ -11,8 +11,8 @@ public partial class LauncherWindow : Window
 
     public LauncherWindow(App app)
     {
-        InitializeComponent();
         _app = app;
+        InitializeComponent();
     }
 
     public void ShowCentered()

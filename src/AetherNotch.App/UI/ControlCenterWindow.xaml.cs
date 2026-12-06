@@ -16,8 +16,8 @@ public partial class ControlCenterWindow : Window
 
     public ControlCenterWindow(App app)
     {
-        InitializeComponent();
         _app = app;
+        InitializeComponent();
         Loaded += (_, _) =>
         {
             GlassBackdrop.ApplyWindows11Acrylic(this, darkMode: true, useMica: true);

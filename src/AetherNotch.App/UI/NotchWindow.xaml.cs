@@ -34,9 +34,6 @@ public partial class NotchWindow : Window
     private bool _hovered;
     private bool _pinned;
     private bool _bannerActive;
-    private bool _customTaskbarOn;
-    private bool _widgetsOn;
-    private string _compactShape = "macos";
     private bool _updatingVolumeUi;
 
     private bool _lastCaps;
@@ -58,8 +55,8 @@ public partial class NotchWindow : Window
 
     public NotchWindow(App app)
     {
-        InitializeComponent();
         _app = app;
+        InitializeComponent();
         BuildCalculatorButtons();
         LoadNotes();
         Loaded += OnLoaded;
@@ -392,7 +389,7 @@ public partial class NotchWindow : Window
     private void OnMuteClick(object s, RoutedEventArgs e) { _app.AudioMixer.ToggleMute(); SyncVolumeFromSystem(); }
     private void OnVolumeChanged(object s, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_updatingVolumeUi || VolumePctText == null) return;
+        if (_updatingVolumeUi || _app == null || VolumePctText == null) return;
         int pct = (int)Math.Round(e.NewValue);
         VolumePctText.Text = $"{pct}%";
         _app.AudioMixer.SetMasterVolume(pct / 100f);

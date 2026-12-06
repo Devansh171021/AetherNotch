@@ -74,7 +74,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             LogError("OnStartup", ex);
-            MessageBox.Show($"AetherNotch failed to start:\n\n{ex.Message}", "AetherNotch Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"AetherNotch failed to start:\n\n{ex.Message}\n\n{ex.StackTrace}", "AetherNotch Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
     }

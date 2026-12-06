@@ -11,8 +11,8 @@ public partial class QuickSettingsFlyout : Window
 
     public QuickSettingsFlyout(App app)
     {
-        InitializeComponent();
         _app = app;
+        InitializeComponent();
         Deactivated += (_, _) => Hide();
     }
 
@@ -54,7 +54,7 @@ public partial class QuickSettingsFlyout : Window
 
     private void OnVolChanged(object s, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (_syncing || QsVolPct == null) return;
+        if (_syncing || _app == null || QsVolPct == null) return;
         int pct = (int)Math.Round(e.NewValue);
         QsVolPct.Text = $"{pct}%";
         _app.AudioMixer.SetMasterVolume(pct / 100f);
