@@ -3,7 +3,44 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize"
-        Width="220" Height="34" AllowDrop="True">
+        Width="236" Height="34" AllowDrop="True" Drop="OnFilesDropped">
+    <Window.Resources>
+        <Style x:Key="GlassBtn" TargetType="Button">
+            <Setter Property="Background" Value="#1AFFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource IslandTextBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#30FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="AccentBtn" TargetType="Button" BasedOn="{StaticResource GlassBtn}">
+            <Setter Property="Background" Value="{DynamicResource IslandAccentBrush}"/>
+            <Setter Property="Foreground" Value="#FF0B0C10"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+        </Style>
+        <Style x:Key="BentoCard" TargetType="Border">
+            <Setter Property="Background" Value="#14FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#1FFFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="10"/>
+        </Style>
+    </Window.Resources>
+
     <Border x:Name="RootShell"
             Background="{DynamicResource IslandBgBrush}"
             BorderBrush="{DynamicResource IslandBorderBrush}"
@@ -11,13 +48,214 @@
             CornerRadius="17"
             MouseEnter="OnShellMouseEnter"
             MouseLeave="OnShellMouseLeave">
-        <Grid Margin="12,6">
-            <TextBlock x:Name="CollapsedLabel"
-                       Text="AetherNotch"
-                       Foreground="{DynamicResource IslandTextBrush}"
-                       FontWeight="SemiBold"
-                       VerticalAlignment="Center"
-                       HorizontalAlignment="Center"/>
+        <Grid>
+            <!-- 1. COMPACT MAXIMIZED NOTCH VIEW -->
+            <StackPanel x:Name="CompactView" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+                <TextBlock x:Name="CompactClockText" Text="22:52" Foreground="{DynamicResource IslandTextBrush}" FontSize="11" FontWeight="Bold" VerticalAlignment="Center"/>
+                <Ellipse x:Name="CompactMicDot" Width="5" Height="5" Fill="#FFF59E0B" Margin="6,0,0,0" Visibility="Collapsed"/>
+                <Ellipse x:Name="CompactCamDot" Width="5" Height="5" Fill="#FF34D399" Margin="4,0,0,0" Visibility="Collapsed"/>
+            </StackPanel>
+
+            <!-- 2. IDLE PILL VIEW -->
+            <Grid x:Name="IdleView" Margin="14,0" Visibility="Visible">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource IslandAccentBrush}" Margin="0,0,7,0"/>
+                    <TextBlock x:Name="IdleTrackText" Text="AetherNotch" Foreground="{DynamicResource IslandTextBrush}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="135"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="IdleClockText" Text="22:52" Foreground="{DynamicResource IslandMutedBrush}" FontSize="11.5" FontWeight="SemiBold"/>
+                    <Ellipse x:Name="IdleMicDot" Width="6" Height="6" Fill="#FFF59E0B" Margin="6,0,0,0" Visibility="Collapsed"/>
+                    <Ellipse x:Name="IdleCamDot" Width="6" Height="6" Fill="#FF34D399" Margin="4,0,0,0" Visibility="Collapsed"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- 3. EXPANDED GLASS BENTO HUB VIEW -->
+            <Grid x:Name="HubView" Margin="14,10" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="28"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Top Status & Tab Bar -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="HubClockText" Text="22:52" Foreground="{DynamicResource IslandTextBrush}" FontSize="12" FontWeight="Bold"/>
+                        <TextBlock x:Name="HubStatusText" Text=" • Desktop" Foreground="{DynamicResource IslandMutedBrush}" FontSize="11" Margin="4,0,0,0"/>
+                    </StackPanel>
+
+                    <Border Grid.Column="1" Background="#14FFFFFF" CornerRadius="11" Padding="2">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="TabBentoBtn" Content="Hub" Style="{StaticResource AccentBtn}" Padding="10,2" Click="OnTabBentoClick"/>
+                            <Button x:Name="TabCalcBtn" Content="Calc" Style="{StaticResource GlassBtn}" Background="Transparent" Padding="10,2" Click="OnTabCalcClick"/>
+                            <Button x:Name="TabTaskbarBtn" Content="Taskbar" Style="{StaticResource GlassBtn}" Background="Transparent" Padding="10,2" Click="OnTabTaskbarClick"/>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Ellipse x:Name="HubMicDot" Width="7" Height="7" Fill="#FFF59E0B" Margin="0,0,5,0" Visibility="Collapsed"/>
+                        <Ellipse x:Name="HubCamDot" Width="7" Height="7" Fill="#FF34D399" Margin="0,0,8,0" Visibility="Collapsed"/>
+                        <Button x:Name="PinBtn" Content="Pin" Style="{StaticResource GlassBtn}" Padding="9,2" Margin="0,0,5,0" Click="OnPinClick"/>
+                        <Button Content="✕" Style="{StaticResource GlassBtn}" Padding="7,2" ToolTip="Exit AetherNotch" Click="OnExitClick"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- TAB 1: BENTO GRID -->
+                <Grid x:Name="BentoGridPane" Grid.Row="1" Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.15*"/>
+                        <ColumnDefinition Width="0.95*"/>
+                        <ColumnDefinition Width="0.95*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Row 0, Col 0-1: Media Player + Inline Volume -->
+                    <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2" Style="{StaticResource BentoCard}" Margin="0,0,8,8">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource IslandAccentBrush}" Margin="0,0,10,0">
+                                    <TextBlock Text="♪" FontSize="17" FontWeight="Bold" Foreground="#FF0B0C10" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="MediaTitleText" Text="No media playing" Foreground="{DynamicResource IslandTextBrush}" FontSize="13" FontWeight="Bold" TextTrimming="CharacterEllipsis" MaxWidth="270"/>
+                                    <TextBlock x:Name="MediaArtistText" Text="Play Spotify, YouTube, or any app" Foreground="{DynamicResource IslandMutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" MaxWidth="270"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Grid Grid.Row="2" Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="⏮" Style="{StaticResource GlassBtn}" Width="28" Height="24" Margin="0,0,5,0" Click="OnPrevClick"/>
+                                    <Button x:Name="PlayPauseBtn" Content="⏯" Style="{StaticResource AccentBtn}" Width="34" Height="24" Margin="0,0,5,0" Click="OnPlayPauseClick"/>
+                                    <Button Content="⏭" Style="{StaticResource GlassBtn}" Width="28" Height="24" Click="OnNextClick"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                                    <TextBlock Text="🔊" FontSize="11" Foreground="{DynamicResource IslandMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <Slider x:Name="VolumeSlider" Minimum="0" Maximum="100" Value="68" Width="135" VerticalAlignment="Center" ValueChanged="OnVolumeChanged"/>
+                                    <TextBlock x:Name="VolumePctText" Text="68%" Foreground="{DynamicResource IslandMutedBrush}" FontSize="10.5" FontWeight="SemiBold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Row 0, Col 2: Quick Tools 2x2 -->
+                    <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource BentoCard}" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="QUICK TOOLS" Foreground="{DynamicResource IslandMutedBrush}" FontSize="9.5" FontWeight="Bold" Margin="0,0,0,6"/>
+                            <UniformGrid Grid.Row="1" Rows="2" Columns="2">
+                                <Button x:Name="CoffeeBtn" Content="☕ Coffee" Style="{StaticResource GlassBtn}" Margin="0,0,4,4" Click="OnCoffeeClick"/>
+                                <Button Content="✂ Snip" Style="{StaticResource GlassBtn}" Margin="4,0,0,4" Click="OnSnipClick"/>
+                                <Button Content="🔎 Search" Style="{StaticResource GlassBtn}" Margin="0,4,4,0" Click="OnLauncherClick"/>
+                                <Button x:Name="AccentCycleBtn" Content="🎨 Theme" Style="{StaticResource GlassBtn}" Margin="4,4,0,0" Click="OnCycleThemeClick"/>
+                            </UniformGrid>
+                        </Grid>
+                    </Border>
+
+                    <!-- Row 1, Col 0: Focus Timer -->
+                    <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource BentoCard}" Margin="0,0,8,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="FOCUS TIMER" Foreground="{DynamicResource IslandMutedBrush}" FontSize="9.5" FontWeight="Bold"/>
+                            <TextBlock x:Name="TimerText" Grid.Row="1" Text="25:00" Foreground="{DynamicResource IslandAccentBrush}" FontSize="26" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Row="2" Orientation="Horizontal">
+                                <Button x:Name="TimerStartBtn" Content="Start" Style="{StaticResource AccentBtn}" Padding="12,3" Margin="0,0,5,0" Click="OnTimerStartClick"/>
+                                <Button Content="Reset" Style="{StaticResource GlassBtn}" Padding="10,3" Margin="0,0,5,0" Click="OnTimerResetClick"/>
+                                <Button Content="+5m" Style="{StaticResource GlassBtn}" Padding="8,3" Click="OnTimerPlusClick"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Row 1, Col 1: Quick Notes -->
+                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource BentoCard}" Margin="0,0,8,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="QUICK NOTES" Foreground="{DynamicResource IslandMutedBrush}" FontSize="9.5" FontWeight="Bold" Margin="0,0,0,4"/>
+                            <TextBox x:Name="NotesBox" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                                     Foreground="{DynamicResource IslandTextBrush}" CaretBrush="White"
+                                     FontSize="11.5" AcceptsReturn="True" TextWrapping="Wrap"
+                                     Text="Jot notes here..." TextChanged="OnNotesChanged"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Row 1, Col 2: File Shelf -->
+                    <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource BentoCard}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel Margin="0,0,0,4">
+                                <TextBlock Text="FILE SHELF" Foreground="{DynamicResource IslandMutedBrush}" FontSize="9.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <Button Content="Clear" Style="{StaticResource GlassBtn}" Padding="6,1" FontSize="9.5" HorizontalAlignment="Right" Click="OnClearShelfClick"/>
+                            </DockPanel>
+                            <StackPanel x:Name="ShelfList" Grid.Row="1">
+                                <TextBlock Text="Drop files onto the island" Foreground="{DynamicResource IslandMutedBrush}" FontSize="10.5" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- TAB 2: CALCULATOR -->
+                <Border x:Name="CalcPane" Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource BentoCard}" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="40"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Border Background="#22000000" CornerRadius="10" Padding="12,4" Margin="0,0,0,8">
+                            <DockPanel>
+                                <Button Content="Copy" Style="{StaticResource AccentBtn}" Padding="10,2" DockPanel.Dock="Right" Click="OnCalcCopyClick"/>
+                                <TextBlock x:Name="CalcDisplay" Text="0" Foreground="{DynamicResource IslandTextBrush}" FontSize="22" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            </DockPanel>
+                        </Border>
+                        <UniformGrid x:Name="CalcGrid" Grid.Row="1" Rows="4" Columns="4"/>
+                    </Grid>
+                </Border>
+
+                <!-- TAB 3: TASKBAR CUSTOMIZER -->
+                <Border x:Name="TaskbarPane" Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource BentoCard}" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="REPLACEMENT TASKBAR CUSTOMIZATION" Foreground="{DynamicResource IslandMutedBrush}" FontSize="10" FontWeight="Bold" Margin="0,0,0,10"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button x:Name="ToggleCustomTbBtn" Content="Enable Custom Taskbar" Style="{StaticResource AccentBtn}" Padding="14,6" Margin="0,0,8,0" Click="OnToggleCustomTaskbarClick"/>
+                            <Button Content="Switch Wallpaper Accent" Style="{StaticResource GlassBtn}" Padding="12,6" Click="OnWallpaperAccentClick"/>
+                        </StackPanel>
+                        <TextBlock Text="Tip: Hover the island anytime or press Ctrl+Alt+N to pin open, and Alt+Space for the Universal Search &amp; Math Launcher."
+                                   Foreground="{DynamicResource IslandMutedBrush}" FontSize="11.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Grid>
     </Border>
 </Window>

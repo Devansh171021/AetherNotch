@@ -1,3 +1,4 @@
+using System.IO;
 using System.Threading;
 using System.Windows;
 using AetherNotch.App.Core;
@@ -24,26 +25,59 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        _singleInstanceMutex = new Mutex(true, @"Local\AetherNotch_SingleInstance", out bool isNew);
-        if (!isNew)
+        DispatcherUnhandledException += (_, args) =>
         {
-            Shutdown();
-            return;
+            LogError("DispatcherUnhandledException", args.Exception);
+            args.Handled = true;
+        };
+
+        try
+        {
+            _singleInstanceMutex = new Mutex(true, @"Local\AetherNotch_SingleInstance", out bool isNew);
+            if (!isNew)
+            {
+                Shutdown();
+                return;
+            }
+
+            try { ThemeManager.ApplyWallpaperAccent(); } catch (Exception ex) { LogError("WallpaperAccent", ex); }
+
+            // Show the Notch window immediately so startup is never blocked by WinRT/audio init
+            _notchWindow = new NotchWindow(this);
+            _notchWindow.Show();
+
+            _taskbarWindow = new TaskbarWindow(this);
+            _launcherWindow = new LauncherWindow(this);
+
+            try { AudioMixer.Initialize(); } catch (Exception ex) { LogError("AudioMixer", ex); }
+            try { PluginHost.LoadAllFromDefaultDirectory(); } catch (Exception ex) { LogError("PluginHost", ex); }
+            try { await MediaService.InitializeAsync(); } catch (Exception ex) { LogError("MediaService", ex); }
         }
+        catch (Exception ex)
+        {
+            LogError("OnStartup", ex);
+            MessageBox.Show(
+                $"AetherNotch failed to start:\n\n{ex.Message}\n\nDetails saved to %LOCALAPPDATA%\\AetherNotch\\startup.log",
+                "AetherNotch Startup Error",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
 
-        // Apply wallpaper-adaptive accent color on launch
-        ThemeManager.ApplyWallpaperAccent();
-
-        await MediaService.InitializeAsync();
-        AudioMixer.Initialize();
-        PluginHost.LoadAllFromDefaultDirectory();
-
-        _notchWindow = new NotchWindow(this);
-        _notchWindow.Show();
-
-        // Optional replacement taskbar (enabled via settings)
-        _taskbarWindow = new TaskbarWindow(this);
-        _launcherWindow = new LauncherWindow(this);
+    public static void LogError(string context, Exception ex)
+    {
+        try
+        {
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "AetherNotch");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(
+                Path.Combine(dir, "startup.log"),
+                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {context}: {ex}{Environment.NewLine}");
+        }
+        catch { }
     }
 
     public void ToggleLauncher()

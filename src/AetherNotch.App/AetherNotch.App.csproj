@@ -7,8 +7,10 @@
     <UseWPF>true</UseWPF>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PlatformTarget>x64</PlatformTarget>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <AssemblyName>AetherNotch</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.1.2</Version>
     <Authors>Devansh</Authors>
     <Description>Open-source Glass Bento Dynamic Island, Customizable Taskbar, Desktop Widgets, and Plugin Hub for Windows</Description>
   </PropertyGroup>
