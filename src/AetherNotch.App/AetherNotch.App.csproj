@@ -10,8 +10,8 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <AssemblyName>AetherNotch</AssemblyName>
-    <Version>0.1.2</Version>
+    <Version>1.0.0</Version>
     <Authors>Devansh</Authors>
-    <Description>Open-source Glass Bento Dynamic Island, Customizable Taskbar, Desktop Widgets, and Plugin Hub for Windows</Description>
+    <Description>All-in-one Glass Bento Dynamic Island, Customizable Taskbar, Desktop Widgets, Screen Tools, and Open Plugin Hub for Windows</Description>
   </PropertyGroup>
 </Project>

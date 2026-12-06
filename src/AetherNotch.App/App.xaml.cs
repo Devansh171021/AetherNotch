@@ -3,6 +3,7 @@ using System.Threading;
 using System.Windows;
 using AetherNotch.App.Core;
 using AetherNotch.App.Plugins;
+using AetherNotch.App.Tools;
 using AetherNotch.App.UI;
 
 namespace AetherNotch.App;
@@ -16,10 +17,12 @@ public partial class App : Application
     public AudioMixerService AudioMixer { get; } = new();
     public SystemServices SystemServices { get; } = new();
     public PluginHost PluginHost { get; } = new();
+    public VoiceMemoService VoiceMemo { get; } = new();
 
-    private NotchWindow? _notchWindow;
-    private TaskbarWindow? _taskbarWindow;
-    private LauncherWindow? _launcherWindow;
+    public NotchWindow? NotchWindow { get; private set; }
+    public TaskbarWindow? TaskbarWindow { get; private set; }
+    public LauncherWindow? LauncherWindow { get; private set; }
+    public DesktopWidgetWindow? DesktopWidget { get; private set; }
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -41,15 +44,15 @@ public partial class App : Application
             }
 
             try { ThemeManager.ApplyWallpaperAccent(); } catch (Exception ex) { LogError("WallpaperAccent", ex); }
-
-            // Show the Notch window immediately so startup is never blocked by WinRT/audio init
-            _notchWindow = new NotchWindow(this);
-            _notchWindow.Show();
-
-            _taskbarWindow = new TaskbarWindow(this);
-            _launcherWindow = new LauncherWindow(this);
-
             try { AudioMixer.Initialize(); } catch (Exception ex) { LogError("AudioMixer", ex); }
+
+            NotchWindow = new NotchWindow(this);
+            NotchWindow.Show();
+
+            TaskbarWindow = new TaskbarWindow(this);
+            LauncherWindow = new LauncherWindow(this);
+            DesktopWidget = new DesktopWidgetWindow(this);
+
             try { PluginHost.LoadAllFromDefaultDirectory(); } catch (Exception ex) { LogError("PluginHost", ex); }
             try { await MediaService.InitializeAsync(); } catch (Exception ex) { LogError("MediaService", ex); }
         }
@@ -57,7 +60,7 @@ public partial class App : Application
         {
             LogError("OnStartup", ex);
             MessageBox.Show(
-                $"AetherNotch failed to start:\n\n{ex.Message}\n\nDetails saved to %LOCALAPPDATA%\\AetherNotch\\startup.log",
+                $"AetherNotch failed to start:\n\n{ex.Message}\n\nLog: %LOCALAPPDATA%\\AetherNotch\\startup.log",
                 "AetherNotch Startup Error",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
@@ -69,33 +72,38 @@ public partial class App : Application
     {
         try
         {
-            string dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "AetherNotch");
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AetherNotch");
             Directory.CreateDirectory(dir);
-            File.AppendAllText(
-                Path.Combine(dir, "startup.log"),
-                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {context}: {ex}{Environment.NewLine}");
+            File.AppendAllText(Path.Combine(dir, "startup.log"), $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {context}: {ex}{Environment.NewLine}");
         }
         catch { }
     }
 
     public void ToggleLauncher()
     {
-        if (_launcherWindow == null) return;
-        if (_launcherWindow.IsVisible) _launcherWindow.Hide();
-        else _launcherWindow.ShowCentered();
+        if (LauncherWindow == null) return;
+        if (LauncherWindow.IsVisible) LauncherWindow.Hide();
+        else LauncherWindow.ShowCentered();
     }
 
     public void ToggleCustomTaskbar(bool enable)
     {
-        if (_taskbarWindow == null) return;
-        if (enable) _taskbarWindow.Show();
-        else _taskbarWindow.Hide();
+        if (TaskbarWindow == null) return;
+        if (enable) { TaskbarWindow.ApplyConfig(); TaskbarWindow.Show(); }
+        else { TaskbarWindow.RestoreNativeTaskbar(); TaskbarWindow.Hide(); }
+    }
+
+    public void ToggleDesktopWidgets(bool enable)
+    {
+        if (DesktopWidget == null) return;
+        if (enable) { DesktopWidget.Show(); DesktopWidgetHost.PinToDesktopLayer(DesktopWidget); }
+        else DesktopWidget.Hide();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        TaskbarWindow?.RestoreNativeTaskbar();
+        VoiceMemo.StopIfRecording();
         PluginHost.Dispose();
         AudioMixer.Dispose();
         SystemServices.SetCoffeeMode(false);

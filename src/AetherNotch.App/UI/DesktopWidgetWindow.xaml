@@ -1,0 +1,18 @@
+<Window x:Class="AetherNotch.App.UI.DesktopWidgetWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="False" ResizeMode="NoResize"
+        Width="250" Height="138" Left="36" Top="84">
+    <Border Background="{DynamicResource IslandBgBrush}"
+            BorderBrush="{DynamicResource IslandBorderBrush}"
+            BorderThickness="1" CornerRadius="22" Padding="18,14"
+            MouseLeftButtonDown="OnDragWidget">
+        <StackPanel>
+            <TextBlock Text="DESKTOP WIDGET" Foreground="{DynamicResource IslandMutedBrush}" FontSize="10" FontWeight="Bold"/>
+            <TextBlock x:Name="WidgetClock" Text="22:55" Foreground="{DynamicResource IslandTextBrush}" FontSize="40" FontWeight="Bold" Margin="0,2,0,0"/>
+            <TextBlock x:Name="WidgetDate" Text="Sunday, Dec 6" Foreground="{DynamicResource IslandMutedBrush}" FontSize="12"/>
+            <TextBlock x:Name="WidgetTrack" Text="AetherNotch Live" Foreground="{DynamicResource IslandAccentBrush}" FontSize="11" FontWeight="SemiBold" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+    </Border>
+</Window>
