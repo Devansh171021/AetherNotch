@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using Microsoft.Win32;
 
 namespace AetherNotch.App.Core;
 
@@ -18,16 +19,19 @@ public sealed class AppConfig
     public bool EnableCustomTaskbar { get; set; } = false;
     public bool EnableLauncher { get; set; } = true;
     public bool WidgetsLocked { get; set; } = false;
+    public bool LaunchAtStartup { get; set; } = false;
 
     public bool ShrinkOnMaximized { get; set; } = true;
     public bool ExpandOnDesktop { get; set; } = true;
     public bool HideOnFullscreen { get; set; } = true;
     public string CompactNotchShape { get; set; } = "macos";
+    public string MotionStyle { get; set; } = "spring"; // smooth | spring | bouncy
+    public int GlassOpacity { get; set; } = 88;
 
     public string ThemePreset { get; set; } = "obsidian";
     public bool UseWallpaperAccent { get; set; } = true;
 
-    public string TaskbarStyle { get; set; } = "dock";
+    public string TaskbarStyle { get; set; } = "islands";
     public string TaskbarEdge { get; set; } = "bottom";
     public double TaskbarHeight { get; set; } = 48;
     public double TaskbarCornerRadius { get; set; } = 16;
@@ -59,8 +63,26 @@ public sealed class AppConfig
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(ConfigPath)!);
-            var opts = new JsonSerializerOptions { WriteIndented = true };
-            File.WriteAllText(ConfigPath, JsonSerializer.Serialize(this, opts));
+            File.WriteAllText(ConfigPath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch { }
+    }
+
+    public void ApplyStartupRegistry()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
+            if (key == null) return;
+            if (LaunchAtStartup)
+            {
+                string? exe = Environment.ProcessPath;
+                if (!string.IsNullOrEmpty(exe)) key.SetValue("AetherNotch", $"\"{exe}\"");
+            }
+            else
+            {
+                key.DeleteValue("AetherNotch", false);
+            }
         }
         catch { }
     }
