@@ -130,6 +130,11 @@
   body.style-dock .pill, body.style-full .pill {
     background: transparent !important; border: none !important; box-shadow: none !important; backdrop-filter: none !important;
   }
+  body.style-minimal2 .bar-grid { grid-template-columns: 1fr auto 1fr; }
+  body.style-minimal2 #left-pill { justify-self: end; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none; padding-right: 4px; margin-right: -12px; }
+  body.style-minimal2 #apps-pill { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: none; padding-left: 4px; }
+  body.style-minimal2 .center-wrap { justify-content: flex-start; }
+  body.style-minimal2 #right-pill { justify-self: end; }
 
   .icon-btn {
     position: relative; width: 38px; height: 38px; border: none; background: transparent;
@@ -619,9 +624,18 @@ function renderFlyout() {
   }
 }
 
-document.getElementById('btn-start').onclick = () => cfg?.taskbarStartMode === 'windows' ? invoke('trigger_win_start') : toggleFlyout('start', 'flex-start');
-document.getElementById('btn-search').onclick = () => cfg?.taskbarSearchMode === 'windows' ? invoke('trigger_win_search') : toggleFlyout('search', 'center');
-document.getElementById('btn-qs').onclick = () => cfg?.taskbarQsMode === 'windows' ? invoke('trigger_win_action_bar') : toggleFlyout('qs', 'flex-end');
+document.getElementById('btn-start').onclick = () => {
+  closeFlyout(); hidePreview();
+  cfg?.taskbarStartMode === 'windows' ? invoke('trigger_win_start') : invoke('toggle_floating_panel', { kind: 'start' });
+};
+document.getElementById('btn-search').onclick = () => {
+  closeFlyout(); hidePreview();
+  cfg?.taskbarSearchMode === 'windows' ? invoke('trigger_win_search') : invoke('toggle_floating_panel', { kind: 'search' });
+};
+document.getElementById('btn-qs').onclick = () => {
+  closeFlyout(); hidePreview();
+  cfg?.taskbarQsMode === 'windows' ? invoke('trigger_win_action_bar') : invoke('toggle_floating_panel', { kind: 'quicksettings' });
+};
 document.getElementById('btn-qs').addEventListener('wheel', e => {
   e.preventDefault();
   invoke('media_action', { action: e.deltaY < 0 ? 'volup' : 'voldown' });
@@ -761,9 +775,9 @@ function syncStyle() {
   else if (cfg.taskbarEdge === 'right') document.body.classList.add('edge-right');
   document.getElementById('btn-emoji').style.display = cfg.taskbarShowEmoji ? 'inline-flex' : 'none';
   document.getElementById('btn-tkb').style.display = cfg.taskbarShowTouchKb ? 'inline-flex' : 'none';
-  document.body.classList.remove('hov-magnify', 'hov-subtle', 'hov-off', 'style-islands', 'style-dock', 'style-full', 'align-left');
+  document.body.classList.remove('hov-magnify', 'hov-subtle', 'hov-off', 'style-islands', 'style-dock', 'style-full', 'style-minimal2', 'align-left');
   document.body.classList.add('hov-' + (cfg.taskbarHoverEffect || 'magnify'));
-  const mappedStyle = (cfg.taskbarStyle === 'floating' || cfg.taskbarStyle === 'compact') ? 'dock' : (cfg.taskbarStyle === 'classic' ? 'full' : (cfg.taskbarStyle || 'dock'));
+  const mappedStyle = cfg.taskbarStyle === 'minimal2' ? 'minimal2' : ((cfg.taskbarStyle === 'floating' || cfg.taskbarStyle === 'compact') ? 'dock' : (cfg.taskbarStyle === 'classic' ? 'full' : (cfg.taskbarStyle || 'dock')));
   document.body.classList.add('style-' + mappedStyle);
   if (cfg.taskbarAlignment === 'left') document.body.classList.add('align-left');
   const szDelta = cfg.taskbarSizePreset === 'small' ? -6 : (cfg.taskbarSizePreset === 'large' ? 6 : 0);

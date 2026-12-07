@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="shared/theme.css" />
+<style>
+  html, body {
+    width: 100%; height: 100%; background: transparent !important; overflow: hidden;
+    display: flex; padding: 6px;
+  }
+  .panel {
+    width: 100%; height: 100%; background: var(--surface); border: 1px solid var(--border-hi);
+    backdrop-filter: blur(32px); border-radius: 20px; color: var(--text);
+    box-shadow: 0 24px 64px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.08);
+    display: flex; flex-direction: column; overflow: hidden;
+    animation: popIn 0.18s cubic-bezier(0.22, 1.15, 0.36, 1);
+  }
+  @keyframes popIn { from { opacity: 0; transform: translateY(12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  .top { padding: 16px 18px 10px; display: flex; flex-direction: column; gap: 12px; }
+  .search-bar {
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 12px;
+    color: var(--muted); font-size: 12.5px; cursor: text; transition: all 0.14s;
+  }
+  .search-bar:hover { border-color: var(--border-hi); background: rgba(255,255,255,0.09); }
+  .search-bar input {
+    flex: 1; border: none; background: transparent; color: var(--text); outline: none; font-size: 12.5px; user-select: text;
+  }
+
+  .hdr { display: flex; align-items: center; justify-content: space-between; }
+  .hdr-title { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .back-btn {
+    border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text);
+    border-radius: 8px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .back-btn:hover { background: rgba(255,255,255,0.14); }
+  .v-togs { display: flex; gap: 4px; background: rgba(255,255,255,0.05); padding: 3px; border-radius: 9px; }
+  .v-btn {
+    border: none; background: transparent; color: var(--muted); padding: 4px 8px; border-radius: 7px;
+    font-size: 10.5px; font-weight: 600; cursor: pointer;
+  }
+  .v-btn.active { background: rgba(255,255,255,0.14); color: var(--text); }
+
+  .content { flex: 1; overflow-y: auto; padding: 4px 18px 14px; }
+  .content::-webkit-scrollbar { width: 5px; }
+  .content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+
+  /* Categorized Folder Cards (like Fenn) */
+  .cat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .cat-card {
+    border: 1px solid transparent; background: transparent; color: var(--text);
+    border-radius: 14px; padding: 8px 6px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 7px; transition: all 0.14s;
+  }
+  .cat-card:hover { background: rgba(255,255,255,0.06); border-color: var(--border); transform: translateY(-2px); }
+  .cat-box {
+    position: relative; width: 62px; height: 62px; border-radius: 15px;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    padding: 7px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+  }
+  .cat-cnt {
+    position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px;
+    border-radius: 99px; background: var(--card); border: 1px solid var(--border-hi);
+    font-size: 9.5px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .mini-ico {
+    width: 100%; height: 100%; border-radius: 6px; background: var(--accent-soft); color: var(--accent);
+    font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .mini-ico img { width: 100%; height: 100%; object-fit: contain; }
+  .cat-lbl { font-size: 11px; font-weight: 600; text-align: center; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Grid & List Views */
+  .app-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .app-tile {
+    border: 1px solid transparent; background: rgba(255,255,255,0.03); color: var(--text);
+    border-radius: 12px; padding: 10px 6px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 6px; transition: all 0.14s;
+  }
+  .app-tile:hover { background: rgba(255,255,255,0.09); border-color: var(--accent); transform: translateY(-2px); }
+  .app-tile .ic {
+    width: 34px; height: 34px; border-radius: 9px; background: var(--accent-soft); color: var(--accent);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px; overflow: hidden;
+  }
+  .app-tile .ic img { width: 100%; height: 100%; object-fit: contain; }
+  .app-tile span { font-size: 10.5px; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .app-list { display: flex; flex-direction: column; gap: 4px; }
+  .app-row {
+    border: 1px solid transparent; background: rgba(255,255,255,0.03); color: var(--text);
+    border-radius: 10px; padding: 8px 12px; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 500;
+  }
+  .app-row:hover { background: rgba(255,255,255,0.09); border-color: var(--border-hi); }
+
+  /* Bottom User & Folder Bar */
+  .footer {
+    border-top: 1px solid var(--border); padding: 10px 16px; background: rgba(0,0,0,0.2);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .user-pill { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 600; }
+  .avatar {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;
+  }
+  .foot-acts { display: flex; align-items: center; gap: 4px; position: relative; }
+  .f-ico {
+    width: 30px; height: 30px; border: none; background: transparent; color: var(--muted);
+    border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .f-ico:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+  .f-ico svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  .pwr-pop {
+    position: absolute; bottom: 38px; right: 0; background: var(--card); border: 1px solid var(--border-hi);
+    border-radius: 12px; padding: 5px; display: none; flex-direction: column; gap: 2px; min-width: 136px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.75); z-index: 50;
+  }
+  .pwr-pop.open { display: flex; }
+  .pwr-pop button {
+    border: none; background: transparent; color: var(--text); font-size: 11.5px; font-weight: 600;
+    padding: 7px 10px; border-radius: 7px; text-align: left; cursor: pointer;
+  }
+  .pwr-pop button:hover { background: rgba(255,255,255,0.1); }
+</style>
+</head>
+<body>
+  <div class="panel">
+    <div class="top">
+      <div class="search-bar" id="s-bar">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="q-inp" placeholder="Search apps, files, and settings..." />
+      </div>
+      <div class="hdr">
+        <div class="hdr-title" id="hdr-t">All apps</div>
+        <div class="v-togs">
+          <button class="v-btn active" data-vm="cat">Folders</button>
+          <button class="v-btn" data-vm="grid">Grid</button>
+          <button class="v-btn" data-vm="list">List</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="content" id="content">
+      <div style="text-align:center;color:var(--muted);padding:40px;font-size:12px">Loading apps...</div>
+    </div>
+
+    <div class="footer">
+      <div class="user-pill">
+        <div class="avatar" id="u-av">D</div>
+        <span id="u-name">User</span>
+      </div>
+      <div class="foot-acts">
+        <button class="f-ico" title="Documents" data-uf="documents"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></button>
+        <button class="f-ico" title="Downloads" data-uf="downloads"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
+        <button class="f-ico" title="Pictures" data-uf="pictures"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
+        <button class="f-ico" title="AetherNotch Settings" id="btn-set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        <button class="f-ico" title="Power" id="btn-pwr"><svg viewBox="0 0 24 24"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg></button>
+        <div class="pwr-pop" id="pwr-pop">
+          <button data-pa="lock">🔒 Lock</button>
+          <button data-pa="signout">↪ Sign out</button>
+          <button data-pa="sleep">🌙 Sleep</button>
+          <button data-pa="restart">↻ Restart</button>
+          <button data-pa="shutdown" style="color:#fca5a5">⏻ Shut down</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+import { invoke, listen, applyTheme } from './shared/bridge.js';
+
+const CAT_RULES = [
+  ['Development', /code|studio|git|python|node|terminal|powershell|cmd|docker|wsl|rust|intellij|pycharm|android|cursor|postman/i],
+  ['Internet', /chrome|edge|firefox|brave|opera|arc|browser|vpn|tor|cloudflare/i],
+  ['Social', /whatsapp|discord|telegram|slack|teams|zoom|skype|mail|outlook|signal/i],
+  ['Media', /spotify|vlc|music|video|photo|obs|premiere|photoshop|blender|audacity|itunes|netflix|media/i],
+  ['Games', /steam|epic|xbox|game|riot|valorant|minecraft|nvidia|geforce|omen|ea |ubisoft/i],
+  ['Productivity', /word|excel|powerpoint|onenote|notion|obsidian|office|acrobat|pdf|calc|notepad|calendar|todo|libre|canva|figma/i],
+  ['System & Tools', /settings|control|task|registry|device|disk|monitor|explorer|snip|defender|security|power|backup|zip|winrar|7-zip|everything|aethernotch/i]
+];
+
+let cfg = null, wp = null, catalog = [], dockApps = [];
+let viewMode = 'cat', activeFolder = null, filterQ = '';
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function classify(name) {
+  for (const [cat, rx] of CAT_RULES) {
+    if (rx.test(name)) return cat;
+  }
+  return 'Other';
+}
+
+function getAllItems() {
+  const map = new Map();
+  for (const a of dockApps) {
+    const k = a.title.toLowerCase();
+    if (!map.has(k)) map.set(k, { name: a.title, path: a.exe, icon: a.icon, hwnd: a.hwnd, cat: classify(a.title) });
+  }
+  for (const x of catalog.filter(c => c.kind === 'app')) {
+    const k = x.name.toLowerCase();
+    if (!map.has(k)) map.set(k, { name: x.name, path: x.path, icon: '', hwnd: 0, cat: classify(x.name) });
+  }
+  return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function launch(item) {
+  invoke('hide_floating_panels');
+  if (item.hwnd) invoke('focus_or_launch_app', { hwnd: item.hwnd, exe: item.path });
+  else invoke('open_path', { path: item.path });
+}
+
+function render() {
+  const box = document.getElementById('content');
+  const hdr = document.getElementById('hdr-t');
+  const items = getAllItems();
+  const filtered = filterQ ? items.filter(i => i.name.toLowerCase().includes(filterQ)) : items;
+
+  if (filterQ || viewMode === 'list') {
+    hdr.innerHTML = filterQ ? `Results (${filtered.length})` : `All apps (${filtered.length})`;
+    box.innerHTML = `<div class="app-list">${filtered.map((it, i) => `
+      <button class="app-row" data-li="${i}">
+        <span style="display:flex;align-items:center;gap:10px">
+          <span style="width:22px;height:22px;border-radius:6px;background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;overflow:hidden">${it.icon?`<img src="${it.icon}" style="width:100%;height:100%;object-fit:contain"/>`:esc(it.name.slice(0,2).toUpperCase())}</span>
+          ${esc(it.name)}
+        </span>
+        <span style="font-size:10px;color:var(--muted)">${esc(it.cat)}</span>
+      </button>`).join('') || '<div style="padding:20px;color:var(--muted);font-size:12px">No matching apps</div>'}</div>`;
+    box.querySelectorAll('[data-li]').forEach(b => b.onclick = () => launch(filtered[+b.dataset.li]));
+    return;
+  }
+
+  if (viewMode === 'grid' || activeFolder) {
+    const list = activeFolder ? items.filter(i => i.cat === activeFolder) : items;
+    hdr.innerHTML = activeFolder
+      ? `<button class="back-btn" id="b-back">‹ All</button> <span>${esc(activeFolder)} (${list.length})</span>`
+      : `All apps (${list.length})`;
+    box.innerHTML = `<div class="app-grid">${list.map((it, i) => `
+      <button class="app-tile" data-gi="${i}">
+        <div class="ic">${it.icon?`<img src="${it.icon}"/>`:esc(it.name.slice(0,2).toUpperCase())}</div>
+        <span>${esc(it.name)}</span>
+      </button>`).join('')}</div>`;
+    const bb = document.getElementById('b-back');
+    if (bb) bb.onclick = () => { activeFolder = null; render(); };
+    box.querySelectorAll('[data-gi]').forEach(b => b.onclick = () => launch(list[+b.dataset.gi]));
+    return;
+  }
+
+  // Categorized Folders View
+  hdr.textContent = 'All apps';
+  const groups = new Map();
+  for (const it of items) {
+    if (!groups.has(it.cat)) groups.set(it.cat, []);
+    groups.get(it.cat).push(it);
+  }
+  const order = ['Productivity','Internet','Social','Media','Games','Development','System & Tools','Other'].filter(c => groups.has(c));
+  box.innerHTML = `<div class="cat-grid">${order.map(cat => {
+    const arr = groups.get(cat);
+    const minis = arr.slice(0, 4).map(a => `<div class="mini-ico">${a.icon?`<img src="${a.icon}"/>`:esc(a.name.slice(0,2).toUpperCase())}</div>`).join('');
+    return `<button class="cat-card" data-cat="${esc(cat)}">
+      <div class="cat-box"><span class="cat-cnt">${arr.length}</span>${minis}</div>
+      <div class="cat-lbl">${esc(cat)}</div>
+    </button>`;
+  }).join('')}</div>`;
+  box.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { activeFolder = b.dataset.cat; render(); });
+}
+
+document.querySelectorAll('.v-btn').forEach(b => b.onclick = () => {
+  viewMode = b.dataset.vm; activeFolder = null;
+  document.querySelectorAll('.v-btn').forEach(x => x.classList.toggle('active', x === b));
+  render();
+});
+
+const qInp = document.getElementById('q-inp');
+qInp.oninput = () => { filterQ = qInp.value.trim().toLowerCase(); render(); };
+qInp.onkeydown = e => {
+  if (e.key === 'Enter' && filterQ) {
+    const first = document.querySelector('#content button');
+    if (first) first.click();
+  }
+};
+
+document.querySelectorAll('[data-uf]').forEach(b => b.onclick = () => {
+  invoke('hide_floating_panels');
+  invoke('open_user_folder', { kind: b.dataset.uf });
+});
+document.getElementById('btn-set').onclick = () => { invoke('hide_floating_panels'); invoke('open_settings'); };
+const pwrPop = document.getElementById('pwr-pop');
+document.getElementById('btn-pwr').onclick = e => { e.stopPropagation(); pwrPop.classList.toggle('open'); };
+pwrPop.querySelectorAll('[data-pa]').forEach(b => b.onclick = () => {
+  pwrPop.classList.remove('open');
+  invoke('hide_floating_panels');
+  invoke('power_action', { action: b.dataset.pa });
+});
+window.addEventListener('click', () => pwrPop.classList.remove('open'));
+window.addEventListener('keydown', e => { if (e.key === 'Escape') invoke('hide_floating_panels'); });
+
+async function refreshData() {
+  try {
+    const [d, cat, uname] = await Promise.all([
+      invoke('get_dock_apps'),
+      invoke('get_start_catalog'),
+      invoke('get_username')
+    ]);
+    dockApps = [...(d.pinned || []), ...(d.running || [])];
+    catalog = cat || [];
+    document.getElementById('u-name').textContent = uname || 'User';
+    document.getElementById('u-av').textContent = (uname || 'U').slice(0, 1).toUpperCase();
+    render();
+  } catch {}
+}
+
+async function init() {
+  cfg = await invoke('get_config');
+  wp = await invoke('get_wallpaper_info');
+  applyTheme(cfg, wp);
+  refreshData();
+  listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); });
+  listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); });
+  listen('panel-opened', e => {
+    if (e.payload === 'start') {
+      activeFolder = null; qInp.value = ''; filterQ = '';
+      refreshData();
+      setTimeout(() => qInp.focus(), 30);
+    }
+  });
+}
+init();
+</script>
+</body>
+</html>

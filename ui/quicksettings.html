@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="shared/theme.css" />
+<style>
+  html, body {
+    width: 100%; height: 100%; background: transparent !important; overflow: hidden;
+    display: flex; padding: 6px;
+  }
+  .panel {
+    width: 100%; height: 100%; background: var(--surface); border: 1px solid var(--border-hi);
+    backdrop-filter: blur(32px); border-radius: 20px; color: var(--text);
+    box-shadow: 0 24px 64px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.08);
+    display: flex; flex-direction: column; overflow: hidden;
+    animation: popIn 0.16s cubic-bezier(0.22, 1.15, 0.36, 1);
+  }
+  @keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  .main-view { flex: 1; display: flex; flex-direction: column; padding: 14px; gap: 14px; }
+  .sub-view { flex: 1; display: none; flex-direction: column; padding: 14px; gap: 10px; min-height: 0; }
+  .sub-view.open { display: flex; }
+  .main-view.hide { display: none; }
+
+  /* Top 2 Hero Accent Pills (Wi-Fi & Bluetooth) */
+  .hero-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hero-pill {
+    border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text);
+    border-radius: 14px; padding: 11px 12px; display: flex; align-items: center; justify-content: space-between;
+    cursor: pointer; transition: all 0.14s; text-align: left;
+  }
+  .hero-pill.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .hero-pill:hover { filter: brightness(1.08); }
+  .h-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .h-title { font-size: 12px; font-weight: 700; }
+  .h-sub { font-size: 10px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 92px; }
+  .h-chev { font-size: 15px; opacity: 0.8; padding-left: 4px; }
+
+  /* 4x2 Circular Quick Tiles */
+  .tile-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; }
+  .c-tile {
+    border: none; background: transparent; color: var(--text); cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .c-circle {
+    width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.07);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .c-tile:hover .c-circle { background: rgba(255,255,255,0.14); transform: translateY(-1px); }
+  .c-tile.on .c-circle { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 16px var(--accent-soft); }
+  .c-circle svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .c-lbl { font-size: 10px; color: var(--muted); font-weight: 600; }
+  .c-tile.on .c-lbl { color: var(--text); }
+
+  /* Thick Accent-Filled Pill Sliders (exact recording look!) */
+  .sliders { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+  .pill-slider {
+    position: relative; height: 34px; border-radius: 99px; background: rgba(255,255,255,0.08);
+    border: 1px solid var(--border); overflow: hidden; display: flex; align-items: center;
+    padding: 0 12px; gap: 10px;
+  }
+  .pill-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); opacity: 0.92;
+    border-radius: 99px; pointer-events: none; transition: width 0.06s linear;
+  }
+  .pill-ico { position: relative; z-index: 2; border: none; background: transparent; color: #fff; cursor: pointer; display: flex; align-items: center; padding: 0; }
+  .pill-val { position: relative; z-index: 2; margin-left: auto; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.4); pointer-events: none; }
+  .pill-range {
+    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 3; margin: 0;
+  }
+
+  /* Sub-view (Inline Wi-Fi & Bluetooth Lists) */
+  .sub-hdr { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .sub-back {
+    border: none; background: rgba(255,255,255,0.07); color: var(--text); border-radius: 8px;
+    padding: 5px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .sub-back:hover { background: rgba(255,255,255,0.14); }
+  .sub-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .sub-list::-webkit-scrollbar { width: 4px; }
+  .sub-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 99px; }
+  .net-row {
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text);
+    border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left;
+    display: flex; align-items: center; justify-content: space-between; transition: all 0.14s;
+  }
+  .net-row:hover { background: rgba(255,255,255,0.1); border-color: var(--accent); }
+  .net-row.conn { border-color: var(--accent); background: var(--accent-soft); }
+  .sub-more {
+    border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600;
+    cursor: pointer; text-align: left; padding: 6px 4px 0;
+  }
+  .sub-more:hover { color: var(--text); }
+
+  .foot {
+    border-top: 1px solid var(--border); padding: 9px 14px; background: rgba(0,0,0,0.2);
+    display: flex; align-items: center; justify-content: space-between; font-size: 11px;
+  }
+</style>
+</head>
+<body>
+  <div class="panel">
+    <!-- MAIN QUICK SETTINGS VIEW -->
+    <div class="main-view" id="v-main">
+      <div class="hero-row">
+        <button class="hero-pill on" id="hp-wifi">
+          <div class="h-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+            <div><div class="h-title">Wi-Fi</div><div class="h-sub" id="wifi-sub">Connected</div></div>
+          </div>
+          <span class="h-chev">›</span>
+        </button>
+        <button class="hero-pill on" id="hp-bt">
+          <div class="h-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+            <div><div class="h-title">Bluetooth</div><div class="h-sub">Devices</div></div>
+          </div>
+          <span class="h-chev">›</span>
+        </button>
+      </div>
+
+      <div class="tile-grid">
+        <button class="c-tile" data-tool="airplane"><div class="c-circle"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div><span class="c-lbl">Airplane</span></button>
+        <button class="c-tile" data-tool="nightlight"><div class="c-circle"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></div><span class="c-lbl">Night light</span></button>
+        <button class="c-tile on" id="t-perf"><div class="c-circle"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><span class="c-lbl" id="t-perf-lbl">Balanced</span></button>
+        <button class="c-tile" id="t-cof"><div class="c-circle"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg></div><span class="c-lbl">Coffee</span></button>
+        <button class="c-tile" data-tool="hotspot"><div class="c-circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg></div><span class="c-lbl">Hotspot</span></button>
+        <button class="c-tile" data-uri="ms-settings:connecteddevices"><div class="c-circle"><svg viewBox="0 0 24 24"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg></div><span class="c-lbl">Cast</span></button>
+        <button class="c-tile" data-uri="ms-settings:display"><div class="c-circle"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><span class="c-lbl">Project</span></button>
+        <button class="c-tile" data-tool="mixer"><div class="c-circle"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg></div><span class="c-lbl">Mixer</span></button>
+      </div>
+
+      <div class="sliders">
+        <div class="pill-slider" id="bri-wrap">
+          <div class="pill-fill" id="bri-fill" style="width:75%"></div>
+          <span class="pill-ico">☀</span>
+          <span class="pill-val" id="bri-val">75%</span>
+          <input class="pill-range" id="bri-r" type="range" min="5" max="100" value="75" />
+        </div>
+        <div class="pill-slider">
+          <div class="pill-fill" id="vol-fill" style="width:65%"></div>
+          <button class="pill-ico" id="vol-mute" title="Mute / Unmute" style="z-index:4">🔊</button>
+          <span class="pill-val" id="vol-val">65%</span>
+          <input class="pill-range" id="vol-r" type="range" min="0" max="100" value="65" style="left:32px;width:calc(100% - 32px)" />
+        </div>
+      </div>
+    </div>
+
+    <!-- INLINE WI-FI NETWORKS SUB-VIEW -->
+    <div class="sub-view" id="v-wifi">
+      <div class="sub-hdr">
+        <button class="sub-back" id="back-wifi">‹ Wi-Fi</button>
+        <button class="sub-back" id="ref-wifi">Refresh</button>
+      </div>
+      <div class="sub-list" id="wifi-list"><div style="color:var(--muted);font-size:11.5px;padding:10px">Scanning Wi-Fi networks...</div></div>
+      <button class="sub-more" id="more-wifi">More Wi-Fi settings ›</button>
+    </div>
+
+    <!-- INLINE BLUETOOTH DEVICES SUB-VIEW -->
+    <div class="sub-view" id="v-bt">
+      <div class="sub-hdr">
+        <button class="sub-back" id="back-bt">‹ Bluetooth</button>
+        <button class="sub-back" id="ref-bt">Refresh</button>
+      </div>
+      <div class="sub-list" id="bt-list"><div style="color:var(--muted);font-size:11.5px;padding:10px">Loading Bluetooth devices...</div></div>
+      <button class="sub-more" id="more-bt">More Bluetooth settings ›</button>
+    </div>
+
+    <div class="foot">
+      <span id="bat-foot" style="color:#4ade80;font-weight:700">⚡ 100% Charging</span>
+      <button class="sub-back" style="padding:3px 9px;font-size:10.5px" id="btn-wina">Win+A</button>
+    </div>
+  </div>
+
+<script type="module">
+import { invoke, listen, applyTheme } from './shared/bridge.js';
+
+let cfg = null, wp = null, qs = { masterVolume: 65, muted: false, brightness: 75, wifiSsid: '', netType: 'wifi' };
+let pmModes = [['balanced','Balanced'], ['perf','Performance'], ['saver','Energy saver']];
+let pmIdx = 0, coffeeOn = false;
+
+const vMain = document.getElementById('v-main');
+const vWifi = document.getElementById('v-wifi');
+const vBt = document.getElementById('v-bt');
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function showView(name) {
+  vMain.classList.toggle('hide', name !== 'main');
+  vWifi.classList.toggle('open', name === 'wifi');
+  vBt.classList.toggle('open', name === 'bt');
+}
+
+function renderSliders() {
+  const bv = qs.brightness >= 0 ? qs.brightness : 75;
+  document.getElementById('bri-wrap').style.display = qs.brightness < 0 ? 'none' : 'flex';
+  document.getElementById('bri-r').value = bv;
+  document.getElementById('bri-fill').style.width = bv + '%';
+  document.getElementById('bri-val').textContent = bv + '%';
+
+  const vv = qs.muted ? 0 : (qs.masterVolume ?? 65);
+  document.getElementById('vol-r').value = qs.masterVolume ?? 65;
+  document.getElementById('vol-fill').style.width = vv + '%';
+  document.getElementById('vol-val').textContent = qs.muted ? 'Muted' : `${qs.masterVolume}%`;
+  document.getElementById('vol-mute').textContent = qs.muted ? '🔇' : '🔊';
+
+  document.getElementById('wifi-sub').textContent = qs.wifiSsid || (qs.netType === 'offline' ? 'Offline' : 'Connected');
+  document.getElementById('hp-wifi').classList.toggle('on', qs.netType !== 'offline');
+}
+
+async function loadWifi() {
+  const list = document.getElementById('wifi-list');
+  list.innerHTML = '<div style="color:var(--muted);font-size:11.5px;padding:10px">Scanning Wi-Fi networks...</div>';
+  try {
+    const nets = await invoke('scan_wifi_networks');
+    list.innerHTML = nets.length ? nets.map(n => `
+      <button class="net-row ${n.connected?'conn':''}" data-ssid="${esc(n.ssid)}">
+        <div>
+          <div style="font-size:12px;font-weight:700">${esc(n.ssid)}</div>
+          <div style="font-size:10px;color:var(--muted)">${n.connected ? 'Connected, secured' : (n.secured ? 'Secured' : 'Open')} • ${n.signal}%</div>
+        </div>
+        <span style="font-size:11px;color:var(--accent);font-weight:700">${n.connected ? '✓' : 'Connect'}</span>
+      </button>`).join('') : '<div style="color:var(--muted);font-size:11.5px;padding:10px">No Wi-Fi networks found</div>';
+    list.querySelectorAll('[data-ssid]').forEach(b => b.onclick = async () => {
+      await invoke('connect_wifi', { ssid: b.dataset.ssid });
+      setTimeout(loadWifi, 1200);
+    });
+  } catch {}
+}
+
+async function loadBt() {
+  const list = document.getElementById('bt-list');
+  list.innerHTML = '<div style="color:var(--muted);font-size:11.5px;padding:10px">Loading paired devices...</div>';
+  try {
+    const devs = await invoke('list_bluetooth_devices');
+    list.innerHTML = devs.length ? devs.map(d => `
+      <div class="net-row ${d.connected?'conn':''}">
+        <div>
+          <div style="font-size:12px;font-weight:700">${esc(d.name)}</div>
+          <div style="font-size:10px;color:var(--muted)">${esc(d.status)}</div>
+        </div>
+        <span style="font-size:10px;color:${d.connected?'#4ade80':'var(--muted)'}">${d.connected?'Active':'Paired'}</span>
+      </div>`).join('') : '<div style="color:var(--muted);font-size:11.5px;padding:10px">No paired Bluetooth devices found</div>';
+  } catch {}
+}
+
+document.getElementById('hp-wifi').onclick = () => { showView('wifi'); loadWifi(); };
+document.getElementById('hp-bt').onclick = () => { showView('bt'); loadBt(); };
+document.getElementById('back-wifi').onclick = () => showView('main');
+document.getElementById('back-bt').onclick = () => showView('main');
+document.getElementById('ref-wifi').onclick = loadWifi;
+document.getElementById('ref-bt').onclick = loadBt;
+document.getElementById('more-wifi').onclick = () => { invoke('hide_floating_panels'); invoke('open_ms_settings', { uri: 'ms-settings:network-wifi' }); };
+document.getElementById('more-bt').onclick = () => { invoke('hide_floating_panels'); invoke('open_ms_settings', { uri: 'ms-settings:bluetooth' }); };
+document.getElementById('btn-wina').onclick = () => { invoke('hide_floating_panels'); invoke('trigger_win_action_bar'); };
+
+document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => {
+  invoke('hide_floating_panels');
+  invoke('run_system_tool', { tool: b.dataset.tool });
+});
+document.querySelectorAll('[data-uri]').forEach(b => b.onclick = () => {
+  invoke('hide_floating_panels');
+  invoke('open_ms_settings', { uri: b.dataset.uri });
+});
+
+document.getElementById('t-perf').onclick = () => {
+  pmIdx = (pmIdx + 1) % pmModes.length;
+  const [id, lbl] = pmModes[pmIdx];
+  document.getElementById('t-perf-lbl').textContent = lbl;
+  invoke('set_power_mode', { mode: id });
+};
+document.getElementById('t-cof').onclick = async () => {
+  coffeeOn = await invoke('toggle_coffee');
+  document.getElementById('t-cof').classList.toggle('on', coffeeOn);
+};
+
+const briR = document.getElementById('bri-r');
+briR.oninput = () => { qs.brightness = +briR.value; renderSliders(); };
+briR.onchange = () => invoke('set_brightness', { level: +briR.value });
+
+const volR = document.getElementById('vol-r');
+volR.oninput = () => { qs.masterVolume = +volR.value; qs.muted = false; renderSliders(); };
+volR.onchange = () => invoke('set_master_volume', { volume: +volR.value, mute: null });
+
+document.getElementById('vol-mute').onclick = () => {
+  qs.muted = !qs.muted;
+  renderSliders();
+  invoke('set_master_volume', { volume: qs.masterVolume, mute: qs.muted });
+};
+
+window.addEventListener('keydown', e => { if (e.key === 'Escape') invoke('hide_floating_panels'); });
+
+async function refreshQs() {
+  try {
+    qs = await invoke('get_quick_status');
+    renderSliders();
+  } catch {}
+}
+
+async function init() {
+  cfg = await invoke('get_config');
+  wp = await invoke('get_wallpaper_info');
+  applyTheme(cfg, wp);
+  refreshQs();
+  listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); });
+  listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); });
+  listen('telemetry', e => {
+    const b = e.payload.battery;
+    coffeeOn = !!e.payload.coffeeOn;
+    document.getElementById('t-cof').classList.toggle('on', coffeeOn);
+    if (b) {
+      const rem = b.remainingMins > 0 ? ` • ${Math.floor(b.remainingMins/60)}h ${b.remainingMins%60}m` : '';
+      document.getElementById('bat-foot').textContent = b.charging ? `⚡ ${b.percent}% Charging` : `🔋 ${b.percent}%${rem}`;
+    }
+  });
+  listen('panel-opened', e => {
+    if (e.payload === 'quicksettings') {
+      showView('main');
+      refreshQs();
+    }
+  });
+}
+init();
+</script>
+</body>
+</html>

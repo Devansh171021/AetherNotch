@@ -53,6 +53,34 @@ struct StartEntry {
     kind: String,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct FileIndexItem {
+    name: String,
+    path: String,
+    folder: String,
+    is_dir: bool,
+    size: u64,
+    modified_secs: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WifiNetwork {
+    ssid: String,
+    signal: u32,
+    connected: bool,
+    secured: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct BtDevice {
+    name: String,
+    connected: bool,
+    status: String,
+}
+
 struct AppState {
     config: Mutex<AppConfig>,
     wallpaper: Mutex<WallpaperInfo>,
@@ -62,6 +90,7 @@ struct AppState {
     win_pinned: Mutex<Vec<(String, String, String)>>,
     quick: Mutex<QuickStatus>,
     start_catalog: Mutex<Vec<StartEntry>>,
+    file_index: Mutex<Vec<FileIndexItem>>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -643,7 +672,7 @@ fn get_dock_apps(state: State<AppState>) -> DockPayload {
 #[tauri::command]
 fn focus_or_launch_app(hwnd: i64, exe: String) {
     if hwnd != 0 {
-        win32::focus_window(hwnd);
+        win32::toggle_focus_window(hwnd);
     } else if !exe.is_empty() {
         #[cfg(windows)]
         { let _ = Command::new("cmd").args(["/C", "start", "", &exe]).spawn(); }
@@ -1233,6 +1262,250 @@ fn get_start_catalog(state: State<AppState>) -> Vec<StartEntry> {
     guard.clone()
 }
 
+
+#[tauri::command]
+fn get_username() -> String {
+    std::env::var("USERNAME")
+        .or_else(|_| std::env::var("USER"))
+        .unwrap_or_else(|_| "User".into())
+}
+
+#[tauri::command]
+fn open_user_folder(kind: String) {
+    let dir = match kind.as_str() {
+        "documents" => dirs::document_dir(),
+        "downloads" => dirs::download_dir(),
+        "pictures" => dirs::picture_dir(),
+        "desktop" => dirs::desktop_dir(),
+        _ => dirs::home_dir(),
+    };
+    if let Some(p) = dir {
+        #[cfg(windows)]
+        { let _ = Command::new("explorer.exe").arg(p).spawn(); }
+    }
+}
+
+#[tauri::command]
+fn open_file_location(path: String) {
+    #[cfg(windows)]
+    if !path.is_empty() {
+        let _ = Command::new("explorer.exe").args(["/select,", &path]).spawn();
+    }
+}
+
+#[tauri::command]
+fn run_shell_command(cmd: String) {
+    #[cfg(windows)]
+    if !cmd.trim().is_empty() {
+        let _ = Command::new("cmd").args(["/C", "start", "cmd", "/K", cmd.trim()]).spawn();
+    }
+}
+
+#[tauri::command]
+fn hide_floating_panels(app: AppHandle) {
+    for lbl in ["start", "search", "quicksettings"] {
+        if let Some(w) = app.get_webview_window(lbl) {
+            let _ = w.hide();
+        }
+    }
+}
+
+#[tauri::command]
+fn toggle_floating_panel(app: AppHandle, kind: String) {
+    let all = ["start", "search", "quicksettings"];
+    let mut was_visible = false;
+    if let Some(target) = app.get_webview_window(&kind) {
+        was_visible = target.is_visible().unwrap_or(false);
+    }
+    for lbl in all {
+        if let Some(w) = app.get_webview_window(lbl) {
+            let _ = w.hide();
+        }
+    }
+    if was_visible {
+        return;
+    }
+    if let Some(win) = app.get_webview_window(&kind) {
+        if let Ok(Some(mon)) = app.primary_monitor() {
+            let scale = mon.scale_factor();
+            let sw = mon.size().width as f64 / scale;
+            let sh = mon.size().height as f64 / scale;
+            let (w_sz, h_sz, x, y) = match kind.as_str() {
+                "start" => (580.0, 560.0, (sw - 580.0) / 2.0, (sh - 560.0 - 78.0).max(20.0)),
+                "search" => (760.0, 500.0, (sw - 760.0) / 2.0, (sh - 500.0) / 2.0 - 24.0),
+                _ => (360.0, 456.0, (sw - 360.0 - 14.0).max(12.0), (sh - 456.0 - 78.0).max(20.0)),
+            };
+            let _ = win.set_size(LogicalSize::new(w_sz, h_sz));
+            let _ = win.set_position(LogicalPosition::new(x.round(), y.round()));
+        }
+        let _ = win.show();
+        let _ = win.set_focus();
+        let _ = app.emit("panel-opened", &kind);
+    }
+}
+
+#[tauri::command]
+async fn scan_wifi_networks() -> Vec<WifiNetwork> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let ps = r#"
+$cur = ''
+$iface = netsh wlan show interfaces 2>$null | Select-String '^\s*SSID\s*:\s*(.+)$'
+if ($iface) { $cur = $iface.Matches[0].Groups[1].Value.Trim() }
+$lines = netsh wlan show networks mode=bssid 2>$null
+$ssid = ''; $sig = 0; $auth = ''
+$seen = @{}
+foreach ($ln in $lines) {
+  if ($ln -match '^\s*SSID\s+\d+\s*:\s*(.*)$') {
+    if ($ssid -and -not $seen.ContainsKey($ssid)) {
+      $seen[$ssid] = $true
+      $isC = if ($ssid -eq $cur) { '1' } else { '0' }
+      $sec = if ($auth -match 'Open') { '0' } else { '1' }
+      Write-Output "$ssid|$sig|$isC|$sec"
+    }
+    $ssid = $Matches[1].Trim(); $sig = 70; $auth = 'WPA2'
+  } elseif ($ln -match '^\s*Authentication\s*:\s*(.+)$') {
+    $auth = $Matches[1].Trim()
+  } elseif ($ln -match '^\s*Signal\s*:\s*(\d+)%') {
+    $sig = [int]$Matches[1]
+  }
+}
+if ($ssid -and -not $seen.ContainsKey($ssid)) {
+  $isC = if ($ssid -eq $cur) { '1' } else { '0' }
+  $sec = if ($auth -match 'Open') { '0' } else { '1' }
+  Write-Output "$ssid|$sig|$isC|$sec"
+}
+"#;
+        if let Ok(out) = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
+            .creation_flags(0x08000000)
+            .output()
+        {
+            let mut list = Vec::new();
+            for line in String::from_utf8_lossy(&out.stdout).lines() {
+                let p: Vec<&str> = line.trim().splitn(4, '|').collect();
+                if p.len() == 4 && !p[0].is_empty() {
+                    list.push(WifiNetwork {
+                        ssid: p[0].to_string(),
+                        signal: p[1].parse().unwrap_or(70),
+                        connected: p[2] == "1",
+                        secured: p[3] == "1",
+                    });
+                }
+            }
+            list.sort_by(|a, b| b.connected.cmp(&a.connected).then(b.signal.cmp(&a.signal)));
+            return list;
+        }
+    }
+    vec![]
+}
+
+#[tauri::command]
+async fn connect_wifi(ssid: String) {
+    #[cfg(windows)]
+    if !ssid.is_empty() {
+        use std::os::windows::process::CommandExt;
+        let _ = Command::new("netsh")
+            .args(["wlan", "connect", &format!("name={}", ssid)])
+            .creation_flags(0x08000000)
+            .output();
+    }
+}
+
+#[tauri::command]
+async fn list_bluetooth_devices() -> Vec<BtDevice> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let ps = r#"
+Get-PnpDevice -Class Bluetooth -ErrorAction SilentlyContinue | Where-Object { $_.FriendlyName -and $_.FriendlyName -notmatch 'Enumerator|Adapter|Radio|Transport|RFCOMM|Protocol' } | Select-Object -First 14 | ForEach-Object {
+  $ok = if ($_.Status -eq 'OK') { '1' } else { '0' }
+  Write-Output ($_.FriendlyName + '|' + $ok + '|' + $_.Status)
+}
+"#;
+        if let Ok(out) = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
+            .creation_flags(0x08000000)
+            .output()
+        {
+            let mut list = Vec::new();
+            let mut seen = std::collections::HashSet::new();
+            for line in String::from_utf8_lossy(&out.stdout).lines() {
+                let p: Vec<&str> = line.trim().splitn(3, '|').collect();
+                if p.len() == 3 && seen.insert(p[0].to_string()) {
+                    list.push(BtDevice {
+                        name: p[0].to_string(),
+                        connected: p[1] == "1",
+                        status: if p[1] == "1" { "Paired".into() } else { "Disconnected".into() },
+                    });
+                }
+            }
+            return list;
+        }
+    }
+    vec![]
+}
+
+fn walk_user_files() -> Vec<FileIndexItem> {
+    let mut out = Vec::new();
+    let roots: Vec<(String, std::path::PathBuf)> = [
+        ("Desktop", dirs::desktop_dir()),
+        ("Downloads", dirs::download_dir()),
+        ("Documents", dirs::document_dir()),
+        ("Pictures", dirs::picture_dir()),
+        ("Music", dirs::audio_dir()),
+        ("Videos", dirs::video_dir()),
+    ]
+    .into_iter()
+    .filter_map(|(n, p)| p.map(|pb| (n.to_string(), pb)))
+    .collect();
+
+    fn walk(dir: &Path, root_name: &str, depth: u8, out: &mut Vec<FileIndexItem>) {
+        if depth == 0 || out.len() >= 3500 { return; }
+        let Ok(rd) = fs::read_dir(dir) else { return };
+        for entry in rd.flatten() {
+            if out.len() >= 3500 { break; }
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') || name == "node_modules" || name == "target" { continue; }
+            let meta = entry.metadata().ok();
+            let is_dir = meta.as_ref().map(|m| m.is_dir()).unwrap_or(false);
+            let size = meta.as_ref().map(|m| m.len()).unwrap_or(0);
+            let modified_secs = meta
+                .and_then(|m| m.modified().ok())
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|d| d.as_secs())
+                .unwrap_or(0);
+            out.push(FileIndexItem {
+                name,
+                path: path.to_string_lossy().to_string(),
+                folder: root_name.to_string(),
+                is_dir,
+                size,
+                modified_secs,
+            });
+            if is_dir && depth > 1 {
+                walk(&path, root_name, depth - 1, out);
+            }
+        }
+    }
+
+    for (rname, rpath) in roots {
+        walk(&rpath, &rname, 3, &mut out);
+    }
+    out
+}
+
+#[tauri::command]
+fn get_file_index(state: State<AppState>) -> Vec<FileIndexItem> {
+    let mut guard = state.file_index.lock().unwrap();
+    if guard.is_empty() {
+        *guard = walk_user_files();
+    }
+    guard.clone()
+}
+
 fn sync_secondary_taskbars(app: &AppHandle, cfg: &AppConfig) {
     let want = cfg.enable_taskbar && cfg.taskbar_all_monitors;
     let monitors = app.available_monitors().unwrap_or_default();
@@ -1336,6 +1609,7 @@ pub fn run() {
             win_pinned: Mutex::new(read_windows_pinned_exes()),
             quick: Mutex::new(QuickStatus::default()),
             start_catalog: Mutex::new(Vec::new()),
+            file_index: Mutex::new(Vec::new()),
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
@@ -1392,7 +1666,17 @@ pub fn run() {
             set_master_volume,
             set_brightness,
             set_power_mode,
-            get_start_catalog
+            get_start_catalog,
+            get_username,
+            open_user_folder,
+            open_file_location,
+            run_shell_command,
+            hide_floating_panels,
+            toggle_floating_panel,
+            scan_wifi_networks,
+            connect_wifi,
+            list_bluetooth_devices,
+            get_file_index
         ])
         .setup(move |app| {
             // System Tray with Cozy Cat Icon
@@ -1437,6 +1721,18 @@ pub fn run() {
                 tray_builder = tray_builder.icon(icon.clone());
             }
             let _ = tray_builder.build(app);
+
+            // Auto-hide floating panels when user clicks outside
+            for lbl in ["start", "search", "quicksettings"] {
+                if let Some(panel) = app.get_webview_window(lbl) {
+                    let p_clone = panel.clone();
+                    panel.on_window_event(move |ev| {
+                        if let WindowEvent::Focused(false) = ev {
+                            let _ = p_clone.hide();
+                        }
+                    });
+                }
+            }
 
             // Hide Settings to tray when user closes it
             if let Some(settings) = app.get_webview_window("settings") {

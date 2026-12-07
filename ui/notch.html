@@ -376,7 +376,7 @@ function renderState(forceBounds = false) {
   const next = (expanded || pinned)
     ? 'expanded'
     : banner ? 'banner'
-    : (tucked || cfg.autoHideNotch || cfg.visibilityMode === 'minimal' || (cfg.minimizeUnlessDesktop && !tele?.desktop?.onDesktop)) ? (cfg.maximizedBehavior === 'mini' && cfg.minimizeUnlessDesktop ? 'compact' : 'arrow')
+    : (tucked || cfg.autoHideNotch || cfg.visibilityMode === 'minimal' || (cfg.minimizeUnlessDesktop && tele?.desktop?.onDesktop === false)) ? 'arrow'
     : (fgMax && (cfg.keepWindowsBelow || cfg.visibilityMode === 'smart')) ? (cfg.maximizedBehavior === 'arrow' ? 'arrow' : 'compact')
     : 'resting';
 

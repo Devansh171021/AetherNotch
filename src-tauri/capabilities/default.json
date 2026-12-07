@@ -6,6 +6,10 @@
     "settings",
     "notch",
     "taskbar",
+    "taskbar-m*",
+    "start",
+    "search",
+    "quicksettings",
     "draw",
     "widget-*",
     "ocr"

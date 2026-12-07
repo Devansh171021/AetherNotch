@@ -59,7 +59,9 @@ pub struct DesktopState {
 
 static ICON_CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
 static LAST_EXT_FG: OnceLock<Mutex<i64>> = OnceLock::new();
+static LAST_ON_DESKTOP: OnceLock<Mutex<bool>> = OnceLock::new();
 fn last_ext_fg() -> &'static Mutex<i64> { LAST_EXT_FG.get_or_init(|| Mutex::new(0)) }
+fn last_on_desktop() -> &'static Mutex<bool> { LAST_ON_DESKTOP.get_or_init(|| Mutex::new(true)) }
 
 fn icon_cache() -> &'static Mutex<HashMap<String, String>> {
     ICON_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
@@ -165,27 +167,34 @@ mod imp {
             let mut fg_fs = false;
             let mut on_desktop = fg.is_null();
             if !fg.is_null() {
-                let mut cbuf = [0u16; 64];
-                let clen = GetClassNameW(fg, cbuf.as_mut_ptr(), cbuf.len() as i32);
-                if clen > 0 {
-                    let cls = String::from_utf16_lossy(&cbuf[..clen as usize]);
-                    if cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" {
-                        on_desktop = true;
-                    }
-                }
                 let mut pid = 0u32;
                 GetWindowThreadProcessId(fg, &mut pid);
-                if pid != GetCurrentProcessId() {
-                    if let Ok(mut g) = last_ext_fg().lock() { *g = fg as isize as i64; }
-                    fg_max = IsZoomed(fg) != 0;
-                    let mut rc = RECT { left: 0, top: 0, right: 0, bottom: 0 };
-                    if GetWindowRect(fg, &mut rc) != 0 {
-                        let w = rc.right - rc.left;
-                        let h = rc.bottom - rc.top;
-                        if w >= sw && h >= sh && !fg_max {
-                            fg_fs = true;
+                if pid == GetCurrentProcessId() {
+                    // Keep previous desktop state when interacting with AetherNotch itself
+                    on_desktop = last_on_desktop().lock().map(|g| *g).unwrap_or(false);
+                } else {
+                    let mut cbuf = [0u16; 64];
+                    let clen = GetClassNameW(fg, cbuf.as_mut_ptr(), cbuf.len() as i32);
+                    let cls = if clen > 0 { String::from_utf16_lossy(&cbuf[..clen as usize]) } else { String::new() };
+                    if cls == "Progman" || cls == "WorkerW" {
+                        on_desktop = true;
+                        if let Ok(mut g) = last_ext_fg().lock() { *g = 0; }
+                    } else if cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd" {
+                        on_desktop = last_on_desktop().lock().map(|g| *g).unwrap_or(false);
+                    } else {
+                        on_desktop = false;
+                        if let Ok(mut g) = last_ext_fg().lock() { *g = fg as isize as i64; }
+                        fg_max = IsZoomed(fg) != 0;
+                        let mut rc = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+                        if GetWindowRect(fg, &mut rc) != 0 {
+                            let w = rc.right - rc.left;
+                            let h = rc.bottom - rc.top;
+                            if w >= sw && h >= sh && !fg_max {
+                                fg_fs = true;
+                            }
                         }
                     }
+                    if let Ok(mut d) = last_on_desktop().lock() { *d = on_desktop; }
                 }
             }
             DesktopState {
@@ -348,6 +357,27 @@ mod imp {
                 ShowWindow(hwnd, SW_RESTORE);
             }
             SetForegroundWindow(hwnd);
+            if let Ok(mut g) = last_ext_fg().lock() { *g = hwnd_val; }
+        }
+    }
+
+    pub fn toggle_focus_window(hwnd_val: i64) {
+        if hwnd_val == 0 {
+            return;
+        }
+        let was_active = last_ext_fg().lock().map(|g| *g == hwnd_val).unwrap_or(false);
+        unsafe {
+            let hwnd = hwnd_val as isize as HWND;
+            if was_active && IsIconic(hwnd) == 0 {
+                ShowWindow(hwnd, SW_MINIMIZE);
+                if let Ok(mut g) = last_ext_fg().lock() { *g = 0; }
+            } else {
+                if IsIconic(hwnd) != 0 {
+                    ShowWindow(hwnd, SW_RESTORE);
+                }
+                SetForegroundWindow(hwnd);
+                if let Ok(mut g) = last_ext_fg().lock() { *g = hwnd_val; }
+            }
         }
     }
 
@@ -606,6 +636,7 @@ mod imp {
     pub fn send_win_key(_: Option<u8>) {}
     pub fn set_native_taskbar_visible(_: bool) {}
     pub fn focus_window(_: i64) {}
+    pub fn toggle_focus_window(_: i64) {}
     pub fn minimize_window(_: i64) {}
     pub fn close_window(_: i64) {}
     pub fn set_coffee_mode(_: bool) {}
