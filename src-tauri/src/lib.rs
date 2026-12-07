@@ -14,13 +14,24 @@ use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, WindowEvent};
 use wallpaper::WallpaperInfo;
-use win32::{BatteryStatus, DesktopState, RunningApp};
+use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
+use win32::{BatteryStatus, DesktopState, PixelColor, RunningApp};
 
 struct AppState {
     config: Mutex<AppConfig>,
     wallpaper: Mutex<WallpaperInfo>,
     clipboard: Mutex<Vec<String>>,
     coffee_on: Mutex<bool>,
+    media: Mutex<MediaInfo>,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+struct MediaInfo {
+    has_session: bool,
+    is_playing: bool,
+    title: String,
+    artist: String,
 }
 
 #[derive(Clone, Serialize)]
@@ -33,6 +44,7 @@ struct LiveTelemetry {
     wallpaper: WallpaperInfo,
     clipboard: Vec<String>,
     coffee_on: bool,
+    media: MediaInfo,
 }
 
 #[derive(Clone, Serialize)]
@@ -115,6 +127,95 @@ fn quit_app(app: AppHandle) {
 }
 
 #[tauri::command]
+fn media_action(action: String) {
+    match action.as_str() {
+        "prev" => win32::send_vk(0xB1),
+        "playpause" => win32::send_vk(0xB3),
+        "next" => win32::send_vk(0xB0),
+        "volup" => win32::send_vk(0xAF),
+        "voldown" => win32::send_vk(0xAE),
+        "mute" => win32::send_vk(0xAD),
+        _ => {}
+    }
+}
+
+#[tauri::command]
+fn sample_cursor_color() -> PixelColor {
+    win32::sample_cursor_pixel()
+}
+
+#[tauri::command]
+fn open_draw_overlay(app: AppHandle) {
+    if let Some(d) = app.get_webview_window("draw") {
+        let _ = d.show();
+        let _ = d.set_focus();
+    }
+}
+
+#[tauri::command]
+fn save_voice_memo(data_b64: String) -> String {
+    let mut dir = dirs::document_dir().unwrap_or_else(|| std::path::PathBuf::from("."));
+    dir.push("AetherNotch");
+    dir.push("VoiceMemos");
+    let _ = fs::create_dir_all(&dir);
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let file = dir.join(format!("memo-{}.webm", ts));
+    if let Ok(bytes) = B64.decode(data_b64) {
+        if fs::write(&file, bytes).is_ok() {
+            return file.to_string_lossy().to_string();
+        }
+    }
+    String::new()
+}
+
+#[cfg(windows)]
+fn query_smtc_media() -> MediaInfo {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    let ps = r#"
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | ? { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+Function Await($WinRtTask, $ResultType) {
+  $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+  $netTask = $asTask.Invoke($null, @($WinRtTask))
+  $netTask.Wait(1200) | Out-Null
+  $netTask.Result
+}
+$mgr = Await ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]::RequestAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager])
+$s = $mgr.GetCurrentSession()
+if ($null -eq $s) { Write-Output 'NONE'; exit }
+$p = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
+$pb = $s.GetPlaybackInfo().PlaybackStatus
+Write-Output ("OK|" + $pb + "|" + $p.Title + "|" + $p.Artist)
+"#;
+    if let Ok(out) = Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+    {
+        let txt = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if let Some(rest) = txt.strip_prefix("OK|") {
+            let parts: Vec<&str> = rest.splitn(3, '|').collect();
+            if parts.len() == 3 {
+                return MediaInfo {
+                    has_session: true,
+                    is_playing: parts[0].eq_ignore_ascii_case("Playing"),
+                    title: parts[1].trim().to_string(),
+                    artist: parts[2].trim().to_string(),
+                };
+            }
+        }
+    }
+    MediaInfo::default()
+}
+
+#[cfg(not(windows))]
+fn query_smtc_media() -> MediaInfo { MediaInfo::default() }
+
+#[tauri::command]
 fn trigger_win_start() {
     win32::send_win_key(None);
 }
@@ -126,7 +227,24 @@ fn trigger_win_search() {
 
 #[tauri::command]
 fn trigger_win_notifications() {
-    win32::send_win_key(Some(0x4E)); // N
+    win32::send_win_key(Some(0x4E)); // Win+N (Notification Center & Calendar)
+}
+
+#[tauri::command]
+fn trigger_win_action_bar() {
+    win32::send_win_key(Some(0x41)); // Win+A (Windows 11 Action Bar / Quick Settings)
+}
+
+#[tauri::command]
+fn trigger_win_tray_overflow() {
+    win32::send_win_key(Some(0x42)); // Win+B (Focus System Tray / Hidden Background Apps)
+    std::thread::sleep(Duration::from_millis(80));
+    win32::send_vk(0x20); // Space to open Hidden Icons flyout
+}
+
+#[tauri::command]
+fn trigger_show_desktop() {
+    win32::send_win_key(Some(0x44)); // Win+D (Show Desktop)
 }
 
 #[tauri::command]
@@ -284,6 +402,7 @@ pub fn run() {
             wallpaper: Mutex::new(wp),
             clipboard: Mutex::new(Vec::new()),
             coffee_on: Mutex::new(false),
+            media: Mutex::new(MediaInfo::default()),
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
@@ -293,9 +412,16 @@ pub fn run() {
             set_notch_bounds,
             open_settings,
             quit_app,
+            media_action,
+            sample_cursor_color,
+            open_draw_overlay,
+            save_voice_memo,
             trigger_win_start,
             trigger_win_search,
             trigger_win_notifications,
+            trigger_win_action_bar,
+            trigger_win_tray_overflow,
+            trigger_show_desktop,
             open_ms_settings,
             get_dock_apps,
             focus_or_launch_app,
@@ -431,6 +557,13 @@ pub fn run() {
                         }
                     }
 
+                    // Poll live SMTC Media every ~3.2s
+                    if tick % 5 == 1 {
+                        let m = query_smtc_media();
+                        let st = handle.state::<AppState>();
+                        *st.media.lock().unwrap() = m;
+                    }
+
                     let st = handle.state::<AppState>();
                     let payload = LiveTelemetry {
                         cpu,
@@ -440,6 +573,7 @@ pub fn run() {
                         wallpaper: st.wallpaper.lock().unwrap().clone(),
                         clipboard: st.clipboard.lock().unwrap().clone(),
                         coffee_on: *st.coffee_on.lock().unwrap(),
+                        media: st.media.lock().unwrap().clone(),
                     };
                     let _ = handle.emit("telemetry", &payload);
                 }

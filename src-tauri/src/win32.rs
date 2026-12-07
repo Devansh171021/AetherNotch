@@ -26,6 +26,19 @@ pub struct BatteryStatus {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PixelColor {
+    pub hex: String,
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+    pub x: i32,
+    pub y: i32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DesktopState {
     pub cursor_x: i32,
     pub cursor_y: i32,
@@ -50,8 +63,8 @@ mod imp {
     use windows_sys::Win32::Foundation::{BOOL, CloseHandle, HWND, LPARAM, POINT, RECT};
     use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
     use windows_sys::Win32::Graphics::Gdi::{
-        CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO,
-        BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
+        CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, GetObjectW, GetPixel,
+        ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
     };
     use windows_sys::Win32::System::Power::{
         GetSystemPowerStatus, SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED,
@@ -148,6 +161,30 @@ mod imp {
                 screen_h: sh,
                 fg_maximized: fg_max,
                 fg_fullscreen: fg_fs,
+            }
+        }
+    }
+
+    pub fn send_vk(vk: u8) {
+        unsafe {
+            keybd_event(vk, 0, 0, 0);
+            keybd_event(vk, 0, KEYEVENTF_KEYUP, 0);
+        }
+    }
+
+    pub fn sample_cursor_pixel() -> PixelColor {
+        unsafe {
+            let mut pt = POINT { x: 0, y: 0 };
+            GetCursorPos(&mut pt);
+            let hdc = GetDC(null_mut());
+            let cref = if !hdc.is_null() { GetPixel(hdc, pt.x, pt.y) } else { 0 };
+            if !hdc.is_null() { ReleaseDC(null_mut(), hdc); }
+            let r = (cref & 0xFF) as u8;
+            let g = ((cref >> 8) & 0xFF) as u8;
+            let b = ((cref >> 16) & 0xFF) as u8;
+            PixelColor {
+                hex: format!("#{:02X}{:02X}{:02X}", r, g, b),
+                r, g, b, x: pt.x, y: pt.y
             }
         }
     }
@@ -432,6 +469,8 @@ mod imp {
     pub fn get_wallpaper_path() -> String { String::new() }
     pub fn get_battery_status() -> BatteryStatus { BatteryStatus { percent: 100, charging: true } }
     pub fn get_desktop_state() -> DesktopState { DesktopState { cursor_x: 0, cursor_y: 0, screen_w: 1920, screen_h: 1080, fg_maximized: false, fg_fullscreen: false } }
+    pub fn send_vk(_: u8) {}
+    pub fn sample_cursor_pixel() -> PixelColor { PixelColor { hex: "#F27A2E".into(), r: 242, g: 122, b: 46, x: 0, y: 0 } }
     pub fn send_win_key(_: Option<u8>) {}
     pub fn set_native_taskbar_visible(_: bool) {}
     pub fn focus_window(_: i64) {}

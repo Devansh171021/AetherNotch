@@ -109,6 +109,7 @@ impl Default for AppConfig {
             enabled_modules: vec![
                 "home".into(),
                 "system".into(),
+                "media".into(),
                 "timers".into(),
                 "clipboard".into(),
                 "files".into(),

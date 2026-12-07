@@ -99,9 +99,13 @@
       </div>
     </div>
 
-    <!-- RIGHT PILL: Quick Settings + Battery + Clock + Windows Notification Center -->
+    <!-- RIGHT PILL: Background Apps (^) | Action Bar (Win+A) | Notifications (Win+N) | Show Desktop -->
     <div class="pill">
-      <button class="tray-btn" title="Sound &amp; Network Settings" id="btn-qs">
+      <button class="icon-btn" style="width:30px;height:36px" title="Background Apps / Hidden Tray Icons (Win+B)" id="btn-tray">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+      </button>
+      <div class="sep"></div>
+      <button class="tray-btn" title="Windows Action Bar / Quick Settings (Win+A)" id="btn-qs">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
         <span id="bat-txt" style="color:#4ade80;font-size:11px">100%</span>
@@ -113,6 +117,9 @@
           <span class="clock-d" id="clk-d">Dec 7</span>
         </div>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      </button>
+      <button class="icon-btn" style="width:16px;height:36px;margin-left:2px" title="Show Desktop (Win+D)" id="btn-desk">
+        <span style="width:2px;height:18px;border-radius:99px;background:var(--border-hi)"></span>
       </button>
     </div>
   </div>
@@ -131,7 +138,9 @@ const ctx = document.getElementById('ctx');
 document.getElementById('btn-start').onclick = () => invoke('trigger_win_start');
 document.getElementById('btn-search').onclick = () => invoke('trigger_win_search');
 document.getElementById('btn-notif').onclick = () => invoke('trigger_win_notifications');
-document.getElementById('btn-qs').onclick = () => invoke('open_ms_settings', { uri: 'ms-settings:sound' });
+document.getElementById('btn-tray').onclick = () => invoke('trigger_win_tray_overflow');
+document.getElementById('btn-qs').onclick = () => invoke('trigger_win_action_bar');
+document.getElementById('btn-desk').onclick = () => invoke('trigger_show_desktop');
 window.addEventListener('click', () => { ctx.style.display = 'none'; });
 window.addEventListener('mouseenter', () => { lastHover = Date.now(); grid.classList.remove('hidden-dock'); });
 

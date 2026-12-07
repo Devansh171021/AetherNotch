@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="shared/theme.css" />
+<style>
+  html, body { width: 100%; height: 100%; background: transparent !important; overflow: hidden; cursor: crosshair; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .toolbar {
+    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 6px; padding: 7px 12px;
+    background: rgba(9, 9, 11, 0.92); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 99px; box-shadow: 0 14px 36px rgba(0,0,0,0.6); cursor: default;
+  }
+  .tbtn {
+    border: 1px solid transparent; background: transparent; color: #e4e4e7;
+    padding: 5px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .tbtn:hover { background: rgba(255,255,255,0.1); }
+  .tbtn.active { background: #fff; color: #09090b; }
+  .sw { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .sw.active { border-color: #fff; transform: scale(1.12); }
+  .sep { width: 1px; height: 18px; background: rgba(255,255,255,0.14); margin: 0 3px; }
+</style>
+</head>
+<body>
+  <canvas id="cv"></canvas>
+  <div class="toolbar">
+    <button class="tbtn active" id="m-pen">Pen</button>
+    <button class="tbtn" id="m-hi">Highlighter</button>
+    <button class="tbtn" id="m-era">Eraser</button>
+    <div class="sep"></div>
+    <span class="sw active" data-c="#f27a2e" style="background:#f27a2e"></span>
+    <span class="sw" data-c="#38bdf8" style="background:#38bdf8"></span>
+    <span class="sw" data-c="#4ade80" style="background:#4ade80"></span>
+    <span class="sw" data-c="#f43f5e" style="background:#f43f5e"></span>
+    <span class="sw" data-c="#fbbf24" style="background:#fbbf24"></span>
+    <span class="sw" data-c="#ffffff" style="background:#ffffff"></span>
+    <div class="sep"></div>
+    <button class="tbtn" id="b-undo">Undo</button>
+    <button class="tbtn" id="b-clr">Clear</button>
+    <button class="tbtn" id="b-done" style="background:#f27a2e;color:#09090b">Done (Esc)</button>
+  </div>
+
+<script type="module">
+import { getWin } from './shared/bridge.js';
+const win = getWin();
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let strokes = [], cur = null, mode = 'pen', color = '#f27a2e';
+
+function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; redraw(); }
+window.addEventListener('resize', resize);
+resize();
+
+function redraw() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  for (const s of strokes) {
+    if (s.pts.length < 2) continue;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalCompositeOperation = s.mode === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.globalAlpha = s.mode === 'hi' ? 0.34 : 1.0;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.mode === 'hi' ? 18 : (s.mode === 'eraser' ? 24 : 3.5);
+    ctx.beginPath();
+    ctx.moveTo(s.pts[0][0], s.pts[0][1]);
+    for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i][0], s.pts[i][1]);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+cv.addEventListener('pointerdown', e => {
+  cur = { mode, color, pts: [[e.clientX, e.clientY]] };
+  strokes.push(cur);
+});
+cv.addEventListener('pointermove', e => {
+  if (!cur) return;
+  cur.pts.push([e.clientX, e.clientY]);
+  redraw();
+});
+window.addEventListener('pointerup', () => { cur = null; });
+
+function setMode(m, id) {
+  mode = m;
+  ['m-pen','m-hi','m-era'].forEach(x => document.getElementById(x).classList.toggle('active', x === id));
+}
+document.getElementById('m-pen').onclick = () => setMode('pen', 'm-pen');
+document.getElementById('m-hi').onclick = () => setMode('hi', 'm-hi');
+document.getElementById('m-era').onclick = () => setMode('eraser', 'm-era');
+document.querySelectorAll('.sw').forEach(s => s.onclick = () => {
+  color = s.dataset.c;
+  document.querySelectorAll('.sw').forEach(x => x.classList.toggle('active', x === s));
+});
+document.getElementById('b-undo').onclick = () => { strokes.pop(); redraw(); };
+document.getElementById('b-clr').onclick = () => { strokes = []; redraw(); };
+function closeDraw() { strokes = []; redraw(); win.hide(); }
+document.getElementById('b-done').onclick = closeDraw;
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeDraw(); });
+</script>
+</body>
+</html>
