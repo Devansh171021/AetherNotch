@@ -98,7 +98,18 @@
   /* Vayr Bottom Icon Dock */
   .dock { margin-top: 9px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 6px; border-top: 1px solid var(--border); }
   .ditem { width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s; }
-  .ditem:hover { color: var(--text); background: rgba(255,255,255,0.1); }
+  .ditem { position: relative; transition: transform 0.16s cubic-bezier(0.22,1.3,0.36,1), background 0.14s, color 0.14s; }
+  .ditem:hover { color: var(--text); background: rgba(255,255,255,0.12); transform: translateY(-2px) scale(1.12); }
+  .ditem::after {
+    content: attr(title); position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%) translateY(4px);
+    background: #141419; color: #f4f4f6; border: 1px solid rgba(255,255,255,0.14);
+    padding: 3px 8px; border-radius: 7px; font-size: 10px; font-weight: 600; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: all 0.14s;
+  }
+  .ditem:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .eq { display: flex; align-items: flex-end; gap: 3px; height: 28px; margin: 4px 0; }
+  .eq span { flex: 1; border-radius: 3px; background: var(--accent); opacity: 0.85; animation: eqPulse 0.9s infinite ease-in-out alternate; }
+  @keyframes eqPulse { from { height: 4px; opacity: 0.45; } to { height: 26px; opacity: 1; } }
   .ditem.active { background: #fff; color: #09090b; box-shadow: 0 4px 12px rgba(255,255,255,0.22); }
   body.is-light .ditem.active { background: #0f172a; color: #fff; }
   .ditem svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -126,10 +137,10 @@
             <div class="bento-2x3">
               <div class="card">
                 <div class="clbl"><span>Vitals</span><span>Live</span></div>
-                <div style="display:flex;justify-content:space-around">
-                  <div style="text-align:center"><div id="h-cpu" style="font-size:18px;font-weight:700">12%</div><div class="sub">CPU</div></div>
-                  <div style="text-align:center"><div id="h-ram" style="font-size:18px;font-weight:700">48%</div><div class="sub">RAM</div></div>
-                  <div style="text-align:center"><div id="h-bat" style="font-size:18px;font-weight:700;color:#4ade80">100%</div><div class="sub">BAT</div></div>
+                <div style="display:flex;justify-content:space-around;align-items:center">
+                  <div style="text-align:center"><svg width="46" height="46" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/><circle id="ring-cpu" cx="25" cy="25" r="20" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="100" transform="rotate(-90 25 25)"/><text id="h-cpu" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="700">12%</text></svg><div class="sub" style="font-size:9.5px">CPU</div></div>
+                  <div style="text-align:center"><svg width="46" height="46" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/><circle id="ring-ram" cx="25" cy="25" r="20" fill="none" stroke="#a78bfa" stroke-width="4" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="64" transform="rotate(-90 25 25)"/><text id="h-ram" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="700">48%</text></svg><div class="sub" style="font-size:9.5px">RAM</div></div>
+                  <div style="text-align:center"><svg width="46" height="46" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/><circle id="ring-bat" cx="25" cy="25" r="20" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="0" transform="rotate(-90 25 25)"/><text id="h-bat" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="700">100%</text></svg><div class="sub" style="font-size:9.5px">BAT</div></div>
                 </div>
               </div>
               <div class="card">
@@ -198,6 +209,7 @@
               <div id="md-t" style="font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nothing Playing</div>
               <div id="md-a" class="sub" style="font-size:12.5px">Play Spotify, YouTube, or any media app</div>
               <div id="md-l" style="font-size:11.5px;color:var(--accent);font-style:italic;min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+              <div class="eq" id="md-eq"><span style="animation-delay:0.00s"></span><span style="animation-delay:0.07s"></span><span style="animation-delay:0.14s"></span><span style="animation-delay:0.21s"></span><span style="animation-delay:0.28s"></span><span style="animation-delay:0.35s"></span><span style="animation-delay:0.42s"></span><span style="animation-delay:0.49s"></span><span style="animation-delay:0.56s"></span><span style="animation-delay:0.63s"></span><span style="animation-delay:0.70s"></span><span style="animation-delay:0.77s"></span><span style="animation-delay:0.84s"></span><span style="animation-delay:0.91s"></span><span style="animation-delay:0.98s"></span><span style="animation-delay:1.05s"></span></div>
               <div style="display:flex;gap:8px;margin-top:4px">
                 <button class="pbtn" id="md-prev">⏮ Prev</button>
                 <button class="pbtn pri" id="md-play">▶ Play / Pause</button>
@@ -210,7 +222,7 @@
           <div id="p-timers" class="pane">
             <div style="display:grid;grid-template-columns:1fr 175px;gap:10px;height:100%">
               <div class="card" style="align-items:center;justify-content:center;gap:12px">
-                <div id="t-big" style="font-size:48px;font-weight:700;font-variant-numeric:tabular-nums">25:00</div>
+                <div style="position:relative;width:136px;height:136px;display:flex;align-items:center;justify-content:center"><svg width="136" height="136" viewBox="0 0 136 136" style="position:absolute;inset:0"><circle cx="68" cy="68" r="58" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="6"/><circle id="t-ring" cx="68" cy="68" r="58" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="364" stroke-dashoffset="0" transform="rotate(-90 68 68)"/></svg><div id="t-big" style="font-size:32px;font-weight:700;font-variant-numeric:tabular-nums">25:00</div></div>
                 <div style="display:flex;gap:8px"><button class="pbtn pri" id="t-go">Start</button><button class="pbtn" id="t-rst">Reset</button></div>
               </div>
               <div class="card" style="justify-content:flex-start;gap:6px">
@@ -493,6 +505,7 @@ function syncTimer() {
   const s = `${String(Math.floor(timerSec/60)).padStart(2,'0')}:${String(timerSec%60).padStart(2,'0')}`;
   document.getElementById('h-tm').textContent = s;
   document.getElementById('t-big').textContent = s;
+  const tr = document.getElementById('t-ring'); if (tr) tr.style.strokeDashoffset = (364 * (1 - timerSec / Math.max(1, timerTot))).toFixed(1);
   document.getElementById('h-ts').textContent = timerRun ? 'Running' : 'Ready';
   document.getElementById('h-tb').textContent = timerRun ? 'Pause' : 'Start';
   document.getElementById('t-go').textContent = timerRun ? 'Pause' : 'Start';
@@ -582,6 +595,18 @@ async function fetchWeather() {
       const gr = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cfg.weatherCityOverride.trim())}&count=1`)).json();
       if (gr.results && gr.results[0]) { lat = gr.results[0].latitude; lon = gr.results[0].longitude; city = gr.results[0].name; }
     }
+    if (lat === undefined && navigator.geolocation) {
+      try {
+        const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 6000, maximumAge: 300000 }));
+        lat = pos.coords.latitude;
+        lon = pos.coords.longitude;
+        try {
+          const rev = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)).json();
+          const a = rev.address || {};
+          city = a.city || a.town || a.village || a.suburb || a.state_district || 'GPS Location';
+        } catch { city = 'GPS Location'; }
+      } catch {}
+    }
     if (lat === undefined) {
       const geo = await (await fetch('https://ipwho.is/')).json();
       lat = geo.latitude; lon = geo.longitude; city = geo.city || geo.region || 'Local';
@@ -628,6 +653,8 @@ async function init() {
     document.getElementById('h-cpu').textContent = tele.cpu + '%';
     document.getElementById('h-ram').textContent = tele.ram + '%';
     document.getElementById('h-bat').textContent = tele.battery.percent + '%';
+    const setR = (id, v) => { const e = document.getElementById(id); if (e) e.style.strokeDashoffset = (126 * (1 - Math.min(100, v) / 100)).toFixed(1); };
+    setR('ring-cpu', tele.cpu); setR('ring-ram', tele.ram); setR('ring-bat', tele.battery.percent);
     document.getElementById('s-cpu').textContent = tele.cpu + '%';
     document.getElementById('s-ram').textContent = tele.ram + '%';
     document.getElementById('s-bat').textContent = tele.battery.percent + '%';

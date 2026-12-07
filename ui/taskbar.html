@@ -6,13 +6,65 @@
 <style>
   html, body {
     width: 100%; height: 100%; background: transparent !important; overflow: hidden;
-    display: flex; align-items: flex-end; justify-content: center; padding: 0 10px 8px;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    padding: 0 10px 8px;
   }
-  body.edge-top { align-items: flex-start; padding: 8px 10px 0; }
+  body.edge-top { justify-content: flex-start; padding: 8px 10px 0; }
 
+  /* Themed Flyout Overlay anchored above the Taskbar */
+  .flyout-wrap {
+    width: 100%; display: none; margin-bottom: 10px; pointer-events: none;
+    animation: flyUp 0.2s cubic-bezier(0.22, 1.18, 0.36, 1);
+  }
+  .flyout-wrap.open { display: flex; }
+  body.edge-top .flyout-wrap { order: 2; margin-bottom: 0; margin-top: 10px; }
+  @keyframes flyUp { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  .flyout-card {
+    pointer-events: auto; background: var(--surface); border: 1px solid var(--border-hi);
+    backdrop-filter: blur(26px); border-radius: 18px; padding: 14px 16px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.08);
+    color: var(--text); width: 320px; max-height: 274px; overflow-y: auto;
+  }
+  .flyout-card::-webkit-scrollbar { width: 4px; }
+  .flyout-card::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 99px; }
+
+  .f-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 12.5px; font-weight: 700; }
+  .f-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .f-app {
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04); border-radius: 11px;
+    padding: 8px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px;
+    color: var(--text); font-size: 10px; transition: all 0.14s;
+  }
+  .f-app:hover { background: rgba(255,255,255,0.11); border-color: var(--accent); transform: translateY(-2px); }
+  .f-app img { width: 26px; height: 26px; object-fit: contain; }
+  .f-app span { max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .qa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .qa-tile {
+    border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: var(--text);
+    border-radius: 12px; padding: 9px 11px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; transition: all 0.14s;
+  }
+  .qa-tile:hover { background: rgba(255,255,255,0.12); }
+  .qa-tile.on { background: var(--accent); color: #09090b; border-color: var(--accent); }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 11px; }
+  .cal-d { padding: 4px 0; border-radius: 7px; color: var(--text); }
+  .cal-d.hd { font-size: 9.5px; font-weight: 700; color: var(--muted); }
+  .cal-d.today { background: var(--accent); color: #09090b; font-weight: 800; }
+
+  .f-inp {
+    width: 100%; background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text); padding: 8px 11px; font-size: 12.5px; outline: none; user-select: text;
+    margin-bottom: 10px;
+  }
+
+  /* Taskbar Row */
   .bar-grid {
     width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
-    transition: transform 0.24s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.2s ease;
+    transition: transform 0.26s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.22s ease;
+    will-change: transform, opacity;
   }
   .bar-grid.hidden-dock { transform: translateY(72px); opacity: 0; pointer-events: none; }
   body.edge-top .bar-grid.hidden-dock { transform: translateY(-72px); }
@@ -21,17 +73,16 @@
     display: inline-flex; align-items: center; gap: 4px;
     background: var(--surface); border: 1px solid var(--border);
     backdrop-filter: blur(var(--blur));
-    border-radius: var(--tb-rad, 18px); padding: 5px 8px; height: 50px;
+    border-radius: var(--tb-rad, 18px); padding: 5px 8px; height: calc(var(--tb-icon, 34px) + 18px);
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255,255,255,0.08);
+    transition: all 0.2s ease;
   }
   .center-wrap { display: flex; justify-content: center; }
   body.align-left .center-wrap { justify-content: flex-start; }
 
-  /* Unified Floating Dock & Full Bar Styles */
   body.style-dock .bar-grid, body.style-full .bar-grid {
-    background: var(--surface); border: 1px solid var(--border);
-    backdrop-filter: blur(var(--blur));
-    border-radius: var(--tb-rad, 18px); padding: 0 8px; height: 52px;
+    background: var(--surface); border: 1px solid var(--border); backdrop-filter: blur(var(--blur));
+    border-radius: var(--tb-rad, 18px); padding: 0 8px; height: calc(var(--tb-icon, 34px) + 18px);
     box-shadow: 0 14px 36px rgba(0,0,0,0.54);
   }
   body.style-dock .bar-grid { width: auto; min-width: 480px; max-width: 96%; }
@@ -44,19 +95,18 @@
     position: relative; width: 38px; height: 38px; border: none; background: transparent;
     color: var(--text); border-radius: 11px; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
-    transition: transform 0.18s cubic-bezier(0.22, 1.35, 0.36, 1), background 0.14s;
+    transition: transform 0.16s cubic-bezier(0.22, 1.35, 0.36, 1), background 0.14s;
   }
-  .icon-btn:hover { background: rgba(255,255,255,0.1); }
-  body.is-light .icon-btn:hover { background: rgba(15,23,42,0.08); }
+  .icon-btn:hover, .icon-btn.active { background: rgba(255,255,255,0.12); }
 
   .app-btn {
     position: relative; width: calc(var(--tb-icon, 34px) + 10px); height: calc(var(--tb-icon, 34px) + 10px);
     border: none; background: transparent; border-radius: 12px; cursor: pointer;
     display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-    transition: transform 0.18s cubic-bezier(0.22, 1.35, 0.36, 1), background 0.14s;
+    transition: transform 0.16s cubic-bezier(0.22, 1.35, 0.36, 1), background 0.14s;
   }
   .app-btn img { width: var(--tb-icon, 34px); height: var(--tb-icon, 34px); object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.45)); }
-  .app-btn:hover { background: rgba(255,255,255,0.09); }
+  .app-btn:hover { background: rgba(255,255,255,0.1); }
   body.hov-magnify .app-btn:hover { transform: translateY(-6px) scale(1.22); }
   body.hov-subtle .app-btn:hover { transform: translateY(-3px) scale(1.08); }
   body.edge-top.hov-magnify .app-btn:hover { transform: translateY(6px) scale(1.22); }
@@ -64,7 +114,6 @@
   .ind { position: absolute; bottom: 2px; width: 4px; height: 3px; border-radius: 99px; background: rgba(255,255,255,0.45); transition: all 0.16s; }
   .app-btn.active .ind { width: 14px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
   .app-btn.not-run .ind { opacity: 0; }
-
   .sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
 
   .tray-btn {
@@ -72,14 +121,11 @@
     padding: 5px 9px; height: 38px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
     font-size: 11.5px; font-weight: 600; transition: background 0.14s;
   }
-  .tray-btn:hover { background: rgba(255,255,255,0.09); }
-  body.is-light .tray-btn:hover { background: rgba(15,23,42,0.08); }
-
+  .tray-btn:hover, .tray-btn.active { background: rgba(255,255,255,0.11); }
   .clock-col { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
   .clock-t { font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .clock-d { font-size: 9.5px; color: var(--muted); }
 
-  /* Right-click menu */
   .ctx {
     position: fixed; z-index: 999; background: var(--card); border: 1px solid var(--border-hi);
     border-radius: 10px; padding: 4px; display: none; flex-direction: column; gap: 2px;
@@ -90,42 +136,45 @@
 </style>
 </head>
 <body>
+  <!-- THEMED AETHER FLYOUT ANCHORED ABOVE TASKBAR -->
+  <div id="fly-wrap" class="flyout-wrap">
+    <div id="fly-card" class="flyout-card"></div>
+  </div>
+
+  <!-- 3-PILL / FLOATING / FULL OBSIDIAN TASKBAR -->
   <div id="grid" class="bar-grid">
-    <!-- LEFT PILL: Real Windows Start + Search -->
     <div class="pill" id="left-pill">
-      <button class="icon-btn" title="Windows Start Menu" id="btn-start">
+      <button class="icon-btn" title="Start Menu" id="btn-start">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-          <rect x="1" y="1" width="6.2" height="6.2" rx="1.2" fill="#38bdf8"/>
-          <rect x="8.8" y="1" width="6.2" height="6.2" rx="1.2" fill="#38bdf8"/>
-          <rect x="1" y="8.8" width="6.2" height="6.2" rx="1.2" fill="#0ea5e9"/>
-          <rect x="8.8" y="8.8" width="6.2" height="6.2" rx="1.2" fill="#0ea5e9"/>
+          <rect x="1" y="1" width="6.2" height="6.2" rx="1.2" fill="var(--accent)"/>
+          <rect x="8.8" y="1" width="6.2" height="6.2" rx="1.2" fill="var(--accent)"/>
+          <rect x="1" y="8.8" width="6.2" height="6.2" rx="1.2" fill="var(--accent)" fill-opacity="0.72"/>
+          <rect x="8.8" y="8.8" width="6.2" height="6.2" rx="1.2" fill="var(--accent)" fill-opacity="0.72"/>
         </svg>
       </button>
-      <button class="icon-btn" title="Windows Search (Win+S)" id="btn-search">
+      <button class="icon-btn" title="Search &amp; Math Launcher" id="btn-search">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       </button>
     </div>
 
-    <!-- CENTER PILL: Crisp Windows App Icons Only -->
     <div class="center-wrap">
       <div class="pill" id="apps-pill" style="padding: 5px 10px;">
         <span style="font-size:11px;color:var(--muted);padding:0 8px">Loading apps...</span>
       </div>
     </div>
 
-    <!-- RIGHT PILL: Background Apps (^) | Action Bar (Win+A) | Notifications (Win+N) | Show Desktop -->
     <div class="pill" id="right-pill">
-      <button class="icon-btn" style="width:30px;height:36px" title="Background Apps / Hidden Tray Icons (Win+B)" id="btn-tray">
+      <button class="icon-btn" style="width:30px;height:36px" title="Background Apps / Hidden Tray Icons" id="btn-tray">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
       </button>
       <div class="sep"></div>
-      <button class="tray-btn" title="Windows Action Bar / Quick Settings (Win+A)" id="btn-qs">
+      <button class="tray-btn" title="Action Bar &amp; Quick Settings" id="btn-qs">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
         <span id="bat-txt" style="color:#4ade80;font-size:11px">100%</span>
       </button>
       <div class="sep"></div>
-      <button class="tray-btn" title="Windows Notifications &amp; Calendar (Win+N)" id="btn-notif">
+      <button class="tray-btn" title="Calendar &amp; Notifications" id="btn-notif">
         <div class="clock-col">
           <span class="clock-t" id="clk-t">12:45 PM</span>
           <span class="clock-d" id="clk-d">Dec 7</span>
@@ -143,20 +192,138 @@
 <script type="module">
 import { invoke, listen, applyTheme } from './shared/bridge.js';
 
-let cfg = null;
-let wp = null;
-let lastHover = Date.now();
+let cfg = null, wp = null, tele = null, dockData = { pinned: [], running: [] };
+let lastAppSig = '';
+let pointerInside = false;
+let lastLeave = Date.now();
+let openFlyout = null; // null | 'start' | 'search' | 'qs' | 'notif'
+
 const grid = document.getElementById('grid');
+const flyWrap = document.getElementById('fly-wrap');
+const flyCard = document.getElementById('fly-card');
 const ctx = document.getElementById('ctx');
 
-document.getElementById('btn-start').onclick = () => cfg?.taskbarStartMode === 'aether' ? invoke('open_settings') : invoke('trigger_win_start');
-document.getElementById('btn-search').onclick = () => cfg?.taskbarSearchMode === 'aether' ? invoke('open_settings') : invoke('trigger_win_search');
-document.getElementById('btn-notif').onclick = () => cfg?.taskbarClockMode === 'aether' ? invoke('open_settings') : invoke('trigger_win_notifications');
+document.addEventListener('mouseenter', () => { pointerInside = true; grid.classList.remove('hidden-dock'); });
+document.addEventListener('mouseleave', () => { pointerInside = false; lastLeave = Date.now(); });
+window.addEventListener('click', e => {
+  ctx.style.display = 'none';
+  if (openFlyout && !flyCard.contains(e.target) && !e.target.closest('#left-pill') && !e.target.closest('#right-pill')) {
+    closeFlyout();
+  }
+});
+
+function closeFlyout() {
+  openFlyout = null;
+  flyWrap.classList.remove('open');
+  invoke('set_taskbar_height', { height: 84 });
+}
+
+function toggleFlyout(kind, align) {
+  if (openFlyout === kind) { closeFlyout(); return; }
+  openFlyout = kind;
+  flyWrap.style.justifyContent = align;
+  flyWrap.classList.add('open');
+  invoke('set_taskbar_height', { height: 376 });
+  renderFlyout();
+}
+
+function renderFlyout() {
+  if (!openFlyout) return;
+  const allApps = [...(dockData.pinned || []), ...(dockData.running || [])];
+
+  if (openFlyout === 'start') {
+    flyCard.style.width = '340px';
+    flyCard.innerHTML = `<div class="f-head"><span style="display:flex;align-items:center;gap:8px"><img src="shared/logo-icon.png" style="width:20px;height:20px;border-radius:6px"/>AetherNotch Start</span><button class="qa-tile" style="padding:3px 9px;font-size:10.5px" id="f-set">Settings</button></div>
+      <div class="f-grid">${allApps.slice(0, 12).map((a, i) => `<button class="f-app" data-ai="${i}"><img src="${a.icon}"/><span>${a.title}</span></button>`).join('')}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+        <button class="qa-tile" style="padding:5px 10px" id="f-winstart">Windows Start</button>
+        <button class="qa-tile" style="padding:5px 10px" id="f-desk">Show Desktop</button>
+      </div>`;
+    document.getElementById('f-set').onclick = () => { closeFlyout(); invoke('open_settings'); };
+    document.getElementById('f-winstart').onclick = () => { closeFlyout(); invoke('trigger_win_start'); };
+    document.getElementById('f-desk').onclick = () => { closeFlyout(); invoke('trigger_show_desktop'); };
+    flyCard.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => {
+      const a = allApps[+b.dataset.ai]; closeFlyout(); invoke('focus_or_launch_app', { hwnd: a.hwnd, exe: a.exe });
+    });
+  } else if (openFlyout === 'search') {
+    flyCard.style.width = '380px';
+    flyCard.innerHTML = `<div class="f-head"><span>Search &amp; Calculator</span><span style="font-size:10px;color:var(--muted)">Type app or math</span></div>
+      <input class="f-inp" id="f-q" placeholder="Search apps or calculate (e.g. 128 * 4.5)..." autofocus />
+      <div id="f-res" style="display:flex;flex-direction:column;gap:5px"></div>`;
+    const inp = document.getElementById('f-q');
+    const res = document.getElementById('f-res');
+    const updateSearch = () => {
+      const q = inp.value.trim();
+      let html = '';
+      if (/^[0-9+\-*/().\s%^]+$/.test(q) && q.length > 0) {
+        try {
+          const val = Function('"use strict";return (' + q.replace(/\^/g, '**') + ')')();
+          if (typeof val === 'number' && isFinite(val)) {
+            html += `<button class="qa-tile on" id="f-math"><span>= ${val}</span><span style="font-size:10px">Click to copy</span></button>`;
+          }
+        } catch {}
+      }
+      const hits = allApps.filter(a => !q || a.title.toLowerCase().includes(q.toLowerCase())).slice(0, 5);
+      html += hits.map((a, i) => `<button class="qa-tile" data-si="${i}"><span style="display:flex;align-items:center;gap:8px"><img src="${a.icon}" style="width:18px;height:18px"/>${a.title}</span><span style="font-size:10px;color:var(--muted)">Open</span></button>`).join('');
+      res.innerHTML = html || '<div style="font-size:11px;color:var(--muted);padding:6px">No matching apps</div>';
+      const mb = document.getElementById('f-math');
+      if (mb) mb.onclick = () => { invoke('copy_to_clipboard', { text: mb.firstChild.textContent.slice(2) }); closeFlyout(); };
+      res.querySelectorAll('[data-si]').forEach(b => b.onclick = () => {
+        const a = hits[+b.dataset.si]; closeFlyout(); invoke('focus_or_launch_app', { hwnd: a.hwnd, exe: a.exe });
+      });
+    };
+    inp.oninput = updateSearch;
+    updateSearch();
+    setTimeout(() => inp.focus(), 30);
+  } else if (openFlyout === 'qs') {
+    flyCard.style.width = '310px';
+    const bat = tele?.battery?.percent ?? 100;
+    const cof = !!tele?.coffeeOn;
+    flyCard.innerHTML = `<div class="f-head"><span>Action Bar</span><span style="color:#4ade80">${bat}% Battery</span></div>
+      <div class="qa-grid">
+        <button class="qa-tile ${cof?'on':''}" id="qa-cof"><span>☕ Coffee</span><span>${cof?'ON':'OFF'}</span></button>
+        <button class="qa-tile" id="qa-wifi"><span>📶 Wi-Fi</span><span>Open</span></button>
+        <button class="qa-tile" id="qa-bt"><span>ᛒ Bluetooth</span><span>Open</span></button>
+        <button class="qa-tile" id="qa-disp"><span>☀ Display</span><span>Open</span></button>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <button class="qa-tile" style="flex:1;justify-content:center" id="qa-vd">Vol −</button>
+        <button class="qa-tile" style="flex:1;justify-content:center" id="qa-vm">Mute</button>
+        <button class="qa-tile" style="flex:1;justify-content:center" id="qa-vu">Vol +</button>
+      </div>
+      <button class="qa-tile" style="width:100%" id="qa-win"><span>Open Windows Quick Settings</span><span>Win+A</span></button>`;
+    document.getElementById('qa-cof').onclick = async () => { await invoke('toggle_coffee'); renderFlyout(); };
+    document.getElementById('qa-wifi').onclick = () => { closeFlyout(); invoke('open_ms_settings', { uri: 'ms-settings:network-wifi' }); };
+    document.getElementById('qa-bt').onclick = () => { closeFlyout(); invoke('open_ms_settings', { uri: 'ms-settings:bluetooth' }); };
+    document.getElementById('qa-disp').onclick = () => { closeFlyout(); invoke('open_ms_settings', { uri: 'ms-settings:display' }); };
+    document.getElementById('qa-vd').onclick = () => invoke('media_action', { action: 'voldown' });
+    document.getElementById('qa-vm').onclick = () => invoke('media_action', { action: 'mute' });
+    document.getElementById('qa-vu').onclick = () => invoke('media_action', { action: 'volup' });
+    document.getElementById('qa-win').onclick = () => { closeFlyout(); invoke('trigger_win_action_bar'); };
+  } else if (openFlyout === 'notif') {
+    flyCard.style.width = '310px';
+    const now = new Date();
+    const y = now.getFullYear(), m = now.getMonth(), today = now.getDate();
+    const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+    const monthLbl = now.toLocaleDateString([], { month: 'long', year: 'numeric' });
+    let cells = ['S','M','T','W','T','F','S'].map(d => `<div class="cal-d hd">${d}</div>`).join('');
+    for (let i = 0; i < first; i++) cells += `<div class="cal-d"></div>`;
+    for (let d = 1; d <= days; d++) cells += `<div class="cal-d ${d===today?'today':''}">${d}</div>`;
+    flyCard.innerHTML = `<div class="f-head"><span>${monthLbl}</span><button class="qa-tile" style="padding:3px 9px;font-size:10px" id="f-winn">Win Alerts</button></div>
+      <div class="cal-grid">${cells}</div>
+      <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)">
+        ${tele?.clipboard?.[0] ? `Latest clipboard: <strong style="color:var(--text)">${tele.clipboard[0].slice(0,38)}</strong>` : 'No recent notifications'}
+      </div>`;
+    document.getElementById('f-winn').onclick = () => { closeFlyout(); invoke('trigger_win_notifications'); };
+  }
+}
+
+document.getElementById('btn-start').onclick = () => cfg?.taskbarStartMode === 'windows' ? invoke('trigger_win_start') : toggleFlyout('start', 'flex-start');
+document.getElementById('btn-search').onclick = () => cfg?.taskbarSearchMode === 'windows' ? invoke('trigger_win_search') : toggleFlyout('search', 'center');
+document.getElementById('btn-qs').onclick = () => cfg?.taskbarQsMode === 'windows' ? invoke('trigger_win_action_bar') : toggleFlyout('qs', 'flex-end');
+document.getElementById('btn-notif').onclick = () => cfg?.taskbarClockMode === 'windows' ? invoke('trigger_win_notifications') : toggleFlyout('notif', 'flex-end');
 document.getElementById('btn-tray').onclick = () => invoke('trigger_win_tray_overflow');
-document.getElementById('btn-qs').onclick = () => cfg?.taskbarQsMode === 'aether' ? invoke('open_settings') : invoke('trigger_win_action_bar');
 document.getElementById('btn-desk').onclick = () => invoke('trigger_show_desktop');
-window.addEventListener('click', () => { ctx.style.display = 'none'; });
-window.addEventListener('mouseenter', () => { lastHover = Date.now(); grid.classList.remove('hidden-dock'); });
 
 function openCtx(e, app) {
   e.preventDefault();
@@ -168,19 +335,12 @@ function openCtx(e, app) {
     ctx.appendChild(b1);
   }
   if (app.hwnd) {
-    const b2 = document.createElement('button');
-    b2.textContent = 'Minimize';
-    b2.onclick = () => invoke('minimize_app', { hwnd: app.hwnd });
-    ctx.appendChild(b2);
-    const b3 = document.createElement('button');
-    b3.textContent = 'Close Window';
-    b3.style.color = '#fca5a5';
-    b3.onclick = () => invoke('close_app', { hwnd: app.hwnd });
-    ctx.appendChild(b3);
+    const b2 = document.createElement('button'); b2.textContent = 'Minimize'; b2.onclick = () => invoke('minimize_app', { hwnd: app.hwnd }); ctx.appendChild(b2);
+    const b3 = document.createElement('button'); b3.textContent = 'Close Window'; b3.style.color = '#fca5a5'; b3.onclick = () => invoke('close_app', { hwnd: app.hwnd }); ctx.appendChild(b3);
   }
   ctx.style.display = 'flex';
   ctx.style.left = Math.min(window.innerWidth - 140, Math.max(10, e.clientX - 60)) + 'px';
-  ctx.style.top = '4px';
+  ctx.style.bottom = '62px';
 }
 
 function makeAppBtn(app) {
@@ -188,14 +348,25 @@ function makeAppBtn(app) {
   b.className = 'app-btn' + (app.active ? ' active' : '') + (!app.running ? ' not-run' : '');
   b.title = `${app.title} (Right-click to Pin/Close)`;
   b.innerHTML = `<img src="${app.icon}" /><span class="ind"></span>`;
-  b.onclick = () => invoke('focus_or_launch_app', { hwnd: app.hwnd, exe: app.exe });
+  b.addEventListener('mousedown', e => {
+    if (e.button === 0) invoke('focus_or_launch_app', { hwnd: app.hwnd, exe: app.exe });
+  });
   b.oncontextmenu = e => openCtx(e, app);
   return b;
 }
 
-async function refreshApps() {
+// Smart Diffing: NEVER destroys buttons while user is clicking or hovering!
+async function refreshApps(force = false) {
   try {
     const data = await invoke('get_dock_apps');
+    dockData = data;
+    const sig = JSON.stringify({
+      p: (data.pinned || []).map(a => [a.exe, a.hwnd, a.active, a.running]),
+      r: (data.running || []).map(a => [a.exe, a.hwnd, a.active])
+    });
+    if (!force && sig === lastAppSig) return;
+    lastAppSig = sig;
+
     const pill = document.getElementById('apps-pill');
     pill.innerHTML = '';
     (data.pinned || []).forEach(a => pill.appendChild(makeAppBtn(a)));
@@ -213,18 +384,15 @@ function syncStyle() {
   if (!cfg) return;
   applyTheme(cfg, wp);
   document.body.classList.toggle('edge-top', cfg.taskbarEdge === 'top');
-  document.body.classList.remove('hov-magnify', 'hov-subtle', 'hov-off');
+  document.body.classList.remove('hov-magnify', 'hov-subtle', 'hov-off', 'style-islands', 'style-dock', 'style-full', 'align-left');
   document.body.classList.add('hov-' + (cfg.taskbarHoverEffect || 'magnify'));
-  document.documentElement.style.setProperty('--tb-icon', (cfg.taskbarIconSize || 34) + 'px');
-  document.documentElement.style.setProperty('--tb-rad', (cfg.taskbarCornerRadius || 18) + 'px');
-  document.body.classList.remove('style-islands', 'style-dock', 'style-full', 'style-floating', 'style-classic', 'style-compact', 'align-left');
   const mappedStyle = (cfg.taskbarStyle === 'floating' || cfg.taskbarStyle === 'compact') ? 'dock' : (cfg.taskbarStyle === 'classic' ? 'full' : (cfg.taskbarStyle || 'dock'));
   document.body.classList.add('style-' + mappedStyle);
-  document.getElementById('btn-desk').style.display = cfg.showDesktopCorner === false ? 'none' : 'inline-flex';
   if (cfg.taskbarAlignment === 'left') document.body.classList.add('align-left');
-  document.getElementById('left-pill').style.display = cfg.showTaskbarStart === false ? 'none' : 'inline-flex';
-  document.getElementById('right-pill').style.display = cfg.showTaskbarTray === false ? 'none' : 'inline-flex';
-  document.getElementById('grid').style.opacity = String(Math.max(0.45, (cfg.taskbarOpacity || 94) / 100));
+  document.documentElement.style.setProperty('--tb-icon', (cfg.taskbarIconSize || 34) + 'px');
+  document.documentElement.style.setProperty('--tb-rad', (cfg.taskbarCornerRadius || 18) + 'px');
+  document.getElementById('btn-desk').style.display = cfg.showDesktopCorner === false ? 'none' : 'inline-flex';
+  grid.style.opacity = String(Math.max(0.45, (cfg.taskbarOpacity || 88) / 100));
   if (cfg.taskbarVisibility === 'always') grid.classList.remove('hidden-dock');
 }
 
@@ -240,27 +408,32 @@ async function init() {
   wp = await invoke('get_wallpaper_info');
   syncStyle();
   updateClock();
-  refreshApps();
+  refreshApps(true);
 
-  listen('config-changed', e => { cfg = e.payload; syncStyle(); refreshApps(); });
+  listen('config-changed', e => { cfg = e.payload; syncStyle(); refreshApps(true); });
   listen('wallpaper-changed', e => { wp = e.payload; syncStyle(); });
   listen('telemetry', e => {
-    const t = e.payload;
-    document.getElementById('bat-txt').textContent = `${t.battery.percent}%`;
+    tele = e.payload;
+    document.getElementById('bat-txt').textContent = `${tele.battery.percent}%`;
     updateClock();
-    if (!cfg || cfg.taskbarVisibility === 'always') {
+    if (!cfg || cfg.taskbarVisibility === 'always' || openFlyout) {
       grid.classList.remove('hidden-dock');
       return;
     }
-    const d = t.desktop;
-    const atEdge = cfg.taskbarEdge === 'top' ? d.cursorY <= 12 : d.cursorY >= d.screenH - 12;
+    const d = tele.desktop;
+    const inHotZone = cfg.taskbarEdge === 'top' ? d.cursorY <= 86 : d.cursorY >= d.screenH - 86;
     const shouldHide = cfg.taskbarVisibility === 'autohide' || (cfg.taskbarVisibility === 'smart' && d.fgMaximized);
-    if (atEdge) { lastHover = Date.now(); grid.classList.remove('hidden-dock'); }
-    else if (shouldHide && Date.now() - lastHover > 550) { grid.classList.add('hidden-dock'); }
-    else if (!shouldHide) { grid.classList.remove('hidden-dock'); }
+    if (pointerInside || inHotZone) {
+      lastLeave = Date.now();
+      grid.classList.remove('hidden-dock');
+    } else if (shouldHide && Date.now() - lastLeave > 1200) {
+      grid.classList.add('hidden-dock');
+    } else if (!shouldHide) {
+      grid.classList.remove('hidden-dock');
+    }
   });
 
-  setInterval(refreshApps, 1200);
+  setInterval(() => refreshApps(false), 1400);
 }
 init();
 </script>

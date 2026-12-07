@@ -464,13 +464,22 @@ fn spawn_widget_window(app: &AppHandle, pl: &WidgetPlacement, locked: bool) {
 }
 
 #[tauri::command]
-fn toggle_widget(app: AppHandle, state: State<AppState>, id: String) {
+async fn toggle_widget(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
     let label = format!("widget-{}", id);
-    let mut cfg = state.config.lock().unwrap();
     if let Some(win) = app.get_webview_window(&label) {
         let _ = win.close();
-        cfg.active_widgets.retain(|w| w.id != id);
-    } else {
+        let clone = {
+            let mut cfg = state.config.lock().unwrap();
+            cfg.active_widgets.retain(|w| w.id != id);
+            cfg.save();
+            cfg.clone()
+        };
+        let _ = app.emit("config-changed", &clone);
+        return Ok(());
+    }
+
+    let (pl, locked, clone) = {
+        let mut cfg = state.config.lock().unwrap();
         let (w, h) = widget_default_size(&id);
         let idx = cfg.active_widgets.len();
         let pl = WidgetPlacement {
@@ -480,13 +489,31 @@ fn toggle_widget(app: AppHandle, state: State<AppState>, id: String) {
             width: w,
             height: h,
         };
-        spawn_widget_window(&app, &pl, cfg.widgets_locked);
-        cfg.active_widgets.push(pl);
-    }
-    cfg.save();
-    let clone = cfg.clone();
-    drop(cfg);
+        let locked = cfg.widgets_locked;
+        cfg.active_widgets.push(pl.clone());
+        cfg.save();
+        (pl, locked, cfg.clone())
+    };
+    // Lock is dropped BEFORE building the WebView2 window (prevents STA deadlock!)
+    spawn_widget_window(&app, &pl, locked);
     let _ = app.emit("config-changed", &clone);
+    Ok(())
+}
+
+#[tauri::command]
+fn set_taskbar_height(app: AppHandle, state: State<AppState>, height: f64) {
+    if let Some(tb) = app.get_webview_window("taskbar") {
+        let edge = state.config.lock().unwrap().taskbar_edge.clone();
+        if let Ok(Some(mon)) = tb.current_monitor() {
+            let scale = mon.scale_factor();
+            let sw = mon.size().width as f64 / scale;
+            let sh = mon.size().height as f64 / scale;
+            let w = (sw - 16.0).max(600.0);
+            let y = if edge == "top" { 0.0 } else { (sh - height).max(0.0) };
+            let _ = tb.set_size(LogicalSize::new(w, height));
+            let _ = tb.set_position(LogicalPosition::new(8.0, y));
+        }
+    }
 }
 
 #[tauri::command]
@@ -563,6 +590,7 @@ pub fn run() {
             load_notes,
             save_notes,
             toggle_widget,
+            set_taskbar_height,
             save_widget_pos,
             open_path
         ])

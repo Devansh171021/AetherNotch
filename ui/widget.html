@@ -111,8 +111,15 @@ function renderVitals(t) {
 async function renderWeatherWidget() {
   if (id !== 'weather') return;
   try {
-    const geo = await (await fetch('https://ipwho.is/')).json();
-    const lat = geo.latitude || 12.0, lon = geo.longitude || 79.8, city = geo.city || 'Local';
+    let lat, lon, city;
+    if (navigator.geolocation) {
+      try {
+        const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 5000 }));
+        lat = pos.coords.latitude; lon = pos.coords.longitude;
+        try { const rev = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)).json(); const a = rev.address || {}; city = a.city || a.town || a.village || 'GPS'; } catch { city = 'GPS'; }
+      } catch {}
+    }
+    if (lat === undefined) { const geo = await (await fetch('https://ipwho.is/')).json(); lat = geo.latitude || 12.0; lon = geo.longitude || 79.8; city = geo.city || 'Local'; }
     const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto`)).json();
     const f = cfg?.tempUnit === 'f';
     const c = x => f ? Math.round(x * 9 / 5 + 32) : Math.round(x);
