@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="shared/theme.css" />
+<style>
+  html, body {
+    width: 100%; height: 100%; background: transparent !important; overflow: hidden;
+    display: flex; justify-content: center; align-items: flex-start; color: var(--text);
+  }
+
+  .wrap { position: relative; transition: all 0.24s cubic-bezier(0.22, 1.12, 0.36, 1); }
+  .wrap.island { margin-top: 8px; }
+
+  /* Animated Edge Light */
+  @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  .wrap.edge-on::before {
+    content: ""; position: absolute; inset: -1.5px; border-radius: inherit; padding: 1.5px;
+    background: conic-gradient(from var(--ang, 0deg), transparent 0deg, var(--edge) 45deg, transparent 105deg);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    opacity: var(--edge-op); animation: spinEdge var(--edge-dur) linear infinite; pointer-events: none;
+  }
+  .wrap.edge-twin::before {
+    background: conic-gradient(from var(--ang, 0deg), transparent 0deg, var(--edge) 35deg, transparent 90deg, transparent 180deg, var(--edge) 215deg, transparent 270deg);
+  }
+  .wrap.edge-breathe::before { background: var(--edge); animation: breatheEdge var(--edge-dur) ease-in-out infinite; }
+  @keyframes spinEdge { to { --ang: 360deg; } }
+  @keyframes breatheEdge { 0%,100% { opacity: 0.14; } 50% { opacity: var(--edge-op); } }
+
+  .shell {
+    position: relative; background: var(--surface); border: var(--outline-w) solid var(--border);
+    backdrop-filter: blur(var(--blur));
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62);
+    overflow: hidden; transition: all 0.22s cubic-bezier(0.22, 1.12, 0.36, 1);
+  }
+
+  .st-arrow { width: 82px; height: 20px; border-radius: 0 0 11px 11px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .st-compact { width: 186px; height: 28px; border-radius: 0 0 14px 14px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .st-resting { width: 300px; height: 36px; border-radius: 0 0 17px 17px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .st-banner { width: 350px; height: 52px; border-radius: 0 0 18px 18px; display: flex; align-items: center; gap: 11px; padding: 0 16px; }
+  .st-expanded { width: 676px; height: 364px; border-radius: 0 0 24px 24px; display: flex; flex-direction: column; padding: 12px 16px 10px; }
+  .wrap.island .st-resting { border-radius: 18px; }
+  .wrap.island .st-compact { border-radius: 14px; }
+  .wrap.island .st-banner { border-radius: 22px; }
+  .wrap.island .st-expanded { border-radius: 24px; }
+
+  /* Cat Eyes */
+  .eyes { display: inline-flex; align-items: center; gap: 10px; }
+  .eye { width: 15px; height: 15px; border-radius: 50%; background: #fff; position: relative; overflow: hidden; }
+  .eye.amber { background: #f59e0b; border-radius: 55% 45% 55% 45%; }
+  .eye.jade { background: #34d399; border-radius: 55% 45% 55% 45%; }
+  .eye.bubble { width: 17px; height: 17px; }
+  .pupil { width: 7px; height: 7px; border-radius: 50%; background: #09090b; position: absolute; left: 4px; top: 4px; transition: transform 0.08s linear; }
+  .eye.amber .pupil, .eye.jade .pupil { width: 4px; height: 11px; border-radius: 99px; left: 5.5px; top: 2px; }
+
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .bat { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; }
+  .bat-box { width: 22px; height: 11px; border: 1.5px solid var(--muted); border-radius: 3px; padding: 1.5px; }
+  .bat-fill { height: 100%; border-radius: 1.5px; background: #22c55e; }
+
+  /* Expanded Header */
+  .head { display: flex; align-items: center; justify-content: space-between; height: 26px; margin-bottom: 8px; flex-shrink: 0; }
+  .h-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+  .h-sub { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+  .h-acts { display: flex; align-items: center; gap: 5px; }
+  .ibtn { width: 24px; height: 24px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .ibtn:hover, .ibtn.active { background: rgba(255,255,255,0.1); color: var(--text); border-color: var(--border); }
+  .ibtn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Body & Modules */
+  .body { flex: 1; min-height: 0; overflow: hidden; }
+  .pane { display: none; width: 100%; height: 100%; animation: fadeIn 0.16s ease; }
+  .pane.active { display: flex; flex-direction: column; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .bento-2x3 { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 9px; height: 100%; }
+  .bento-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; height: 100%; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 11px 13px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; min-height: 0; }
+  .clbl { font-size: 9.5px; font-weight: 700; letter-spacing: 0.7px; color: var(--muted); text-transform: uppercase; display: flex; justify-content: space-between; }
+  .big { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+  .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .pbtn { border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text); padding: 5px 11px; border-radius: 99px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .pbtn:hover { background: rgba(255,255,255,0.14); }
+  .pbtn.pri { background: #fff; color: #09090b; border-color: #fff; }
+  body.is-light .pbtn.pri { background: #0f172a; color: #fff; border-color: #0f172a; }
+  .pbtn.acc { background: var(--accent); color: #09090b; border-color: var(--accent); }
+
+  input, textarea, select { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 9px; color: var(--text); padding: 6px 9px; font-size: 11.5px; outline: none; user-select: text; }
+  textarea { resize: none; width: 100%; height: 100%; line-height: 1.45; }
+  .slist { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+  .slist::-webkit-scrollbar { width: 4px; }
+  .slist::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 99px; }
+  .litem { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,0.04); font-size: 11.5px; cursor: pointer; }
+  .litem:hover { background: rgba(255,255,255,0.1); }
+
+  /* Vayr Bottom Icon Dock */
+  .dock { margin-top: 9px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 6px; border-top: 1px solid var(--border); }
+  .ditem { width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .ditem:hover { color: var(--text); background: rgba(255,255,255,0.1); }
+  .ditem.active { background: #fff; color: #09090b; box-shadow: 0 4px 12px rgba(255,255,255,0.22); }
+  body.is-light .ditem.active { background: #0f172a; color: #fff; }
+  .ditem svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+  <div id="wrap" class="wrap">
+    <div id="shell" class="shell st-resting">
+      <div id="closed" style="width:100%;height:100%;display:flex;align-items:center;justify-content:space-between;"></div>
+
+      <div id="expanded" style="display:none;width:100%;height:100%;flex-direction:column;">
+        <div class="head">
+          <div class="h-title"><span id="m-t">Home</span><span class="h-sub" id="m-s">Overview</span></div>
+          <div class="h-acts">
+            <div class="bat" id="e-bat"></div>
+            <button class="ibtn" id="btn-pin" title="Pin Island"><svg viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
+            <button class="ibtn" id="btn-set" title="Open Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+            <button class="ibtn" id="btn-cls" title="Collapse"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+        </div>
+
+        <div class="body">
+          <!-- HOME -->
+          <div id="p-home" class="pane active">
+            <div class="bento-2x3">
+              <div class="card">
+                <div class="clbl"><span>Vitals</span><span>Live</span></div>
+                <div style="display:flex;justify-content:space-around">
+                  <div style="text-align:center"><div id="h-cpu" style="font-size:18px;font-weight:700">12%</div><div class="sub">CPU</div></div>
+                  <div style="text-align:center"><div id="h-ram" style="font-size:18px;font-weight:700">48%</div><div class="sub">RAM</div></div>
+                  <div style="text-align:center"><div id="h-bat" style="font-size:18px;font-weight:700;color:#4ade80">100%</div><div class="sub">BAT</div></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="clbl"><span>Weather</span><span id="h-wc">Local</span></div>
+                <div style="display:flex;align-items:baseline;gap:8px"><span id="h-wt" class="big">28°</span><span id="h-wd" class="sub">Clear</span></div>
+                <div id="h-whl" class="sub">H 31° • L 23°</div>
+              </div>
+              <div class="card">
+                <div class="clbl"><span>Focus Timer</span><span id="h-ts">Ready</span></div>
+                <div id="h-tm" class="big">25:00</div>
+                <div style="display:flex;gap:6px"><button class="pbtn pri" id="h-tb">Start</button><button class="pbtn" id="h-tr">Reset</button></div>
+              </div>
+              <div class="card">
+                <div class="clbl"><span>Clipboard</span><span id="h-cc">0 items</span></div>
+                <div id="h-cl" class="sub" style="color:var(--text)">Copy text anywhere to save here</div>
+                <button class="pbtn" style="align-self:flex-start" id="h-oc">History</button>
+              </div>
+              <div class="card">
+                <div class="clbl"><span>Wallpaper Accent</span><span>Adaptive</span></div>
+                <div style="display:flex;align-items:center;gap:8px"><span id="h-wdot" class="dot" style="width:16px;height:16px;background:var(--accent)"></span><span id="h-whex" style="font-size:13px;font-weight:700">#F27A2E</span></div>
+                <button class="pbtn" style="align-self:flex-start" id="h-wref">Sample Now</button>
+              </div>
+              <div class="card">
+                <div class="clbl"><span>Quick Actions</span><span>Windows</span></div>
+                <div style="display:flex;flex-wrap:wrap;gap:5px">
+                  <button class="pbtn" id="h-cof">Coffee</button>
+                  <button class="pbtn" id="h-srch">Search</button>
+                  <button class="pbtn" id="h-noti">Alerts</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SYSTEM -->
+          <div id="p-system" class="pane">
+            <div class="bento-2">
+              <div class="card">
+                <div class="clbl"><span>System Telemetry</span><span>Real-Time</span></div>
+                <div style="display:flex;justify-content:space-around;margin:10px 0">
+                  <div style="text-align:center"><div id="s-cpu" class="big">12%</div><div class="sub">CPU Load</div></div>
+                  <div style="text-align:center"><div id="s-ram" class="big">48%</div><div class="sub">Memory</div></div>
+                  <div style="text-align:center"><div id="s-bat" class="big" style="color:#4ade80">100%</div><div class="sub">Battery</div></div>
+                </div>
+                <div style="display:flex;gap:8px">
+                  <button class="pbtn" id="s-snd">Sound Settings</button>
+                  <button class="pbtn" id="s-net">Wi-Fi Settings</button>
+                </div>
+              </div>
+              <div class="card">
+                <div class="clbl"><span>Power &amp; Display</span><span>Controls</span></div>
+                <button class="litem" id="s-cof"><span>☕ Coffee Stay-Awake</span><span id="s-cof-st" class="sub">OFF</span></button>
+                <button class="litem" id="s-disp"><span>🖥 Display Settings</span><span class="sub">Open</span></button>
+                <button class="litem" id="s-bt"><span>ᛒ Bluetooth Devices</span><span class="sub">Open</span></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TIMERS -->
+          <div id="p-timers" class="pane">
+            <div style="display:grid;grid-template-columns:1fr 175px;gap:10px;height:100%">
+              <div class="card" style="align-items:center;justify-content:center;gap:12px">
+                <div id="t-big" style="font-size:48px;font-weight:700;font-variant-numeric:tabular-nums">25:00</div>
+                <div style="display:flex;gap:8px"><button class="pbtn pri" id="t-go">Start</button><button class="pbtn" id="t-rst">Reset</button></div>
+              </div>
+              <div class="card" style="justify-content:flex-start;gap:6px">
+                <div class="clbl"><span>Presets</span></div>
+                <button class="pbtn" data-min="25">Focus 25 min</button>
+                <button class="pbtn" data-min="5">Short 5 min</button>
+                <button class="pbtn" data-min="15">Long 15 min</button>
+                <button class="pbtn" data-min="45">Deep 45 min</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- CLIPBOARD -->
+          <div id="p-clipboard" class="pane">
+            <div class="card" style="height:100%;gap:8px">
+              <input id="c-q" type="text" placeholder="Search clipboard history..." />
+              <div id="c-list" class="slist"></div>
+            </div>
+          </div>
+
+          <!-- FILE SHELF -->
+          <div id="p-files" class="pane">
+            <div class="card" style="height:100%;gap:8px">
+              <div class="clbl"><span>File Shelf — Drop files here</span><button class="pbtn" id="f-clr">Clear</button></div>
+              <div id="f-list" class="slist"></div>
+            </div>
+          </div>
+
+          <!-- WEATHER -->
+          <div id="p-weather" class="pane">
+            <div class="bento-2">
+              <div class="card" style="justify-content:center;gap:6px">
+                <div id="w-c" class="clbl">Local Weather</div>
+                <div id="w-t" style="font-size:46px;font-weight:700">28°C</div>
+                <div id="w-d" style="font-size:13px">Clear</div>
+                <div id="w-hl" class="sub">High 31° • Low 23°</div>
+              </div>
+              <div class="card" style="justify-content:space-around">
+                <div class="clbl"><span>Conditions</span><span>Live</span></div>
+                <div style="display:flex;justify-content:space-between"><span class="sub">Humidity</span><strong id="w-h">62%</strong></div>
+                <div style="display:flex;justify-content:space-between"><span class="sub">Wind</span><strong id="w-w">11 km/h</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- UNITS -->
+          <div id="p-units" class="pane">
+            <div style="display:grid;grid-template-columns:115px 1fr;gap:10px;height:100%">
+              <div class="card" style="justify-content:flex-start;gap:4px" id="u-cats"></div>
+              <div class="card" style="gap:8px">
+                <div style="display:flex;gap:8px"><input id="u-v" type="number" value="1" style="width:105px" /><select id="u-f" style="flex:1"></select></div>
+                <div id="u-o" class="slist"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- NOTES -->
+          <div id="p-notes" class="pane">
+            <div class="card" style="height:100%;gap:6px">
+              <div class="clbl"><span>Scratchpad Notes</span><span>Auto-saved</span></div>
+              <textarea id="n-box" placeholder="Type quick notes here..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="dock" id="dock"></div>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+import { invoke, listen, applyTheme } from './shared/bridge.js';
+
+const MODS = [
+  { id:'home', t:'Home', s:'Overview', svg:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
+  { id:'system', t:'System', s:'Telemetry & Controls', svg:'<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>' },
+  { id:'timers', t:'Timers', s:'Pomodoro & Focus', svg:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/>' },
+  { id:'clipboard', t:'Clipboard', s:'History', svg:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>' },
+  { id:'files', t:'File Shelf', s:'Parked Files', svg:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>' },
+  { id:'weather', t:'Weather', s:'Local Forecast', svg:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>' },
+  { id:'units', t:'Units', s:'Converter', svg:'<path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5"/>' },
+  { id:'notes', t:'Notes', s:'Scratchpad', svg:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>' }
+];
+
+let cfg = null, wp = null, tele = null;
+let expanded = false, pinned = false, mode = 'resting', activeMod = 'home';
+let openTimer = null, closeTimer = null, banner = null, bannerTimer = null;
+let timerSec = 1500, timerTot = 1500, timerRun = false;
+let clipHist = [], shelf = [];
+let weather = { city: 'Local', tempC: 28, hiC: 31, loC: 23, desc: 'Clear', hum: 62, wind: 11 };
+
+const wrap = document.getElementById('wrap');
+const shell = document.getElementById('shell');
+const closedEl = document.getElementById('closed');
+const expEl = document.getElementById('expanded');
+
+function setBounds(m) {
+  const isIsl = cfg && cfg.notchStyle === 'island';
+  const top = isIsl ? 0 : 0;
+  if (m === 'expanded') invoke('set_notch_bounds', { width: 700, height: 392, topOffset: top });
+  else if (m === 'banner') invoke('set_notch_bounds', { width: 380, height: 74, topOffset: top });
+  else if (m === 'arrow') invoke('set_notch_bounds', { width: 110, height: 32, topOffset: top });
+  else if (m === 'compact') invoke('set_notch_bounds', { width: 215, height: 42, topOffset: top });
+  else invoke('set_notch_bounds', { width: 340, height: 64, topOffset: top });
+}
+
+function renderState() {
+  if (!cfg) return;
+  applyTheme(cfg, wp);
+  const fgMax = tele?.desktop?.fgMaximized;
+  const next = (expanded || pinned)
+    ? 'expanded'
+    : banner ? 'banner'
+    : cfg.visibilityMode === 'minimal' ? 'arrow'
+    : (cfg.visibilityMode === 'smart' && fgMax) ? (cfg.maximizedBehavior === 'arrow' ? 'arrow' : 'compact')
+    : 'resting';
+
+  if (next !== mode) { mode = next; setBounds(mode); }
+
+  wrap.className = 'wrap' + (cfg.notchStyle === 'island' ? ' island' : '');
+  const showEdge = cfg.edgeLightEnabled && (cfg.edgeLightWhen === 'always' || mode === 'expanded' || mode === 'banner');
+  if (showEdge) {
+    wrap.classList.add('edge-on');
+    if (cfg.edgeLightStyle === 'twin') wrap.classList.add('edge-twin');
+    if (cfg.edgeLightStyle === 'breathe') wrap.classList.add('edge-breathe');
+  }
+
+  const now = new Date();
+  const tStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: cfg.timeFormat !== '24h' });
+  const dStr = now.toLocaleDateString([], { weekday: 'short', day: 'numeric' });
+  const bat = tele?.battery?.percent ?? 100;
+
+  if (mode === 'expanded') {
+    shell.className = 'shell st-expanded';
+    closedEl.style.display = 'none';
+    expEl.style.display = 'flex';
+  } else {
+    closedEl.style.display = 'flex';
+    expEl.style.display = 'none';
+    if (mode === 'arrow') {
+      shell.className = 'shell st-arrow';
+      closedEl.innerHTML = `<span style="width:100%;text-align:center;font-size:11px;color:var(--muted)">⌄</span>`;
+    } else if (mode === 'banner') {
+      shell.className = 'shell st-banner';
+      closedEl.innerHTML = `<span class="dot" style="background:${banner.color};width:9px;height:9px;flex-shrink:0"></span><div style="min-width:0"><div style="font-size:12px;font-weight:700">${banner.title}</div><div class="sub">${banner.sub}</div></div>`;
+    } else if (mode === 'compact') {
+      shell.className = 'shell st-compact';
+      closedEl.innerHTML = `<span>${cfg.showClosedTime ? tStr : 'Aether'}</span><span style="color:#4ade80">${cfg.showClosedBattery ? bat + '%' : ''}</span>`;
+    } else {
+      shell.className = 'shell st-resting';
+      if (cfg.enableEyes) {
+        const cls = cfg.eyesStyle || 'amber';
+        closedEl.innerHTML = `<div style="width:100%;display:flex;justify-content:center"><div id="eyes" class="eyes"><div class="eye ${cls}"><div class="pupil"></div></div><div class="eye ${cls}"><div class="pupil"></div></div></div></div>`;
+      } else {
+        const left = `<span>${cfg.enableCatPet ? '🐱 ' : ''}${cfg.showClosedTime ? tStr : ''}${cfg.showClosedDate ? ' • ' + dStr : ''}</span>`;
+        const right = cfg.showClosedBattery ? `<span class="bat"><span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${bat}%"></span></span></span>` : '';
+        closedEl.innerHTML = left + right;
+      }
+    }
+  }
+
+  document.getElementById('e-bat').innerHTML = `<span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${bat}%"></span></span>`;
+  document.getElementById('btn-pin').classList.toggle('active', pinned);
+  buildDock();
+}
+
+function buildDock() {
+  const en = (cfg && cfg.enabledModules && cfg.enabledModules.length) ? cfg.enabledModules : MODS.map(m => m.id);
+  if (!en.includes(activeMod)) activeMod = en[0];
+  document.getElementById('dock').innerHTML = MODS.filter(m => en.includes(m.id)).map(m =>
+    `<button class="ditem ${m.id === activeMod ? 'active' : ''}" data-m="${m.id}" title="${m.t}"><svg viewBox="0 0 24 24">${m.svg}</svg></button>`
+  ).join('');
+  document.querySelectorAll('.ditem').forEach(b => b.onclick = () => switchMod(b.dataset.m));
+}
+
+function switchMod(id) {
+  activeMod = id;
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('active', p.id === 'p-' + id));
+  const m = MODS.find(x => x.id === id) || MODS[0];
+  document.getElementById('m-t').textContent = m.t;
+  document.getElementById('m-s').textContent = m.s;
+  buildDock();
+}
+
+// Hover & Click open/close
+shell.addEventListener('mouseenter', () => {
+  clearTimeout(closeTimer);
+  if (!cfg || cfg.opensOn !== 'hover' || expanded) return;
+  openTimer = setTimeout(() => { expanded = true; renderState(); }, cfg.hoverOpenDelayMs ?? 90);
+});
+shell.addEventListener('mouseleave', () => {
+  clearTimeout(openTimer);
+  if (pinned || !expanded) return;
+  closeTimer = setTimeout(() => { expanded = false; renderState(); }, cfg?.closeDelayMs ?? 260);
+});
+closedEl.addEventListener('click', () => { expanded = true; renderState(); });
+
+// Scroll wheel tab cycling
+let lastW = 0;
+window.addEventListener('wheel', e => {
+  if (mode !== 'expanded' || !cfg?.scrollSwitchesTabs) return;
+  if (Date.now() - lastW < 170) return;
+  lastW = Date.now();
+  const en = cfg.enabledModules?.length ? cfg.enabledModules : MODS.map(m => m.id);
+  const idx = en.indexOf(activeMod);
+  switchMod(en[(idx + (e.deltaY > 0 ? 1 : -1) + en.length) % en.length]);
+});
+
+// Controls
+document.getElementById('btn-pin').onclick = () => { pinned = !pinned; expanded = pinned; renderState(); };
+document.getElementById('btn-set').onclick = () => invoke('open_settings');
+document.getElementById('btn-cls').onclick = () => { pinned = false; expanded = false; renderState(); };
+document.getElementById('h-oc').onclick = () => switchMod('clipboard');
+document.getElementById('h-wref').onclick = async () => { wp = await invoke('refresh_wallpaper'); renderState(); syncWallpaperCard(); };
+document.getElementById('h-srch').onclick = () => invoke('trigger_win_search');
+document.getElementById('h-noti').onclick = () => invoke('trigger_win_notifications');
+document.getElementById('s-snd').onclick = () => invoke('open_ms_settings', { uri: 'ms-settings:sound' });
+document.getElementById('s-net').onclick = () => invoke('open_ms_settings', { uri: 'ms-settings:network-wifi' });
+document.getElementById('s-disp').onclick = () => invoke('open_ms_settings', { uri: 'ms-settings:display' });
+document.getElementById('s-bt').onclick = () => invoke('open_ms_settings', { uri: 'ms-settings:bluetooth' });
+
+async function doCoffee() {
+  const on = await invoke('toggle_coffee');
+  document.getElementById('h-cof').classList.toggle('acc', on);
+  document.getElementById('s-cof-st').textContent = on ? 'ON' : 'OFF';
+}
+document.getElementById('h-cof').onclick = doCoffee;
+document.getElementById('s-cof').onclick = doCoffee;
+
+// Timers
+function syncTimer() {
+  const s = `${String(Math.floor(timerSec/60)).padStart(2,'0')}:${String(timerSec%60).padStart(2,'0')}`;
+  document.getElementById('h-tm').textContent = s;
+  document.getElementById('t-big').textContent = s;
+  document.getElementById('h-ts').textContent = timerRun ? 'Running' : 'Ready';
+  document.getElementById('h-tb').textContent = timerRun ? 'Pause' : 'Start';
+  document.getElementById('t-go').textContent = timerRun ? 'Pause' : 'Start';
+}
+document.getElementById('h-tb').onclick = document.getElementById('t-go').onclick = () => { timerRun = !timerRun; syncTimer(); };
+document.getElementById('h-tr').onclick = document.getElementById('t-rst').onclick = () => { timerRun = false; timerSec = timerTot; syncTimer(); };
+document.querySelectorAll('[data-min]').forEach(b => b.onclick = () => { timerRun = false; timerTot = timerSec = (+b.dataset.min) * 60; syncTimer(); });
+setInterval(() => { if (timerRun && timerSec > 0) { timerSec--; syncTimer(); } }, 1000);
+
+// Clipboard
+function renderClip() {
+  const q = (document.getElementById('c-q').value || '').toLowerCase();
+  const list = clipHist.filter(t => !q || t.toLowerCase().includes(q));
+  document.getElementById('h-cc').textContent = `${clipHist.length} items`;
+  document.getElementById('h-cl').textContent = clipHist[0] || 'Copy text anywhere to save here';
+  document.getElementById('c-list').innerHTML = list.length ? list.map((t, i) =>
+    `<div class="litem" data-i="${i}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.replace(/</g,'&lt;')}</span><span class="sub">Copy</span></div>`
+  ).join('') : '<div class="sub" style="padding:10px">Clipboard history empty</div>';
+  document.querySelectorAll('#c-list .litem').forEach(el => el.onclick = () => invoke('copy_to_clipboard', { text: list[+el.dataset.i] }));
+}
+document.getElementById('c-q').oninput = renderClip;
+
+// File shelf
+function renderFiles() {
+  document.getElementById('f-list').innerHTML = shelf.length ? shelf.map((f, i) =>
+    `<div class="litem" data-fi="${i}"><span>📄 ${f.name}</span><span class="sub">Open</span></div>`
+  ).join('') : '<div class="sub" style="padding:14px;text-align:center">Drag &amp; drop files here to park them</div>';
+  document.querySelectorAll('#f-list .litem').forEach(el => el.onclick = () => invoke('open_path', { path: shelf[+el.dataset.fi].path }));
+}
+document.getElementById('f-clr').onclick = () => { shelf = []; renderFiles(); };
+
+// Notes
+document.getElementById('n-box').oninput = e => invoke('save_notes', { text: e.target.value });
+
+// Units
+const U = {
+  Length: { Meters:1, Kilometers:1000, Centimeters:0.01, Feet:0.3048, Inches:0.0254, Miles:1609.344 },
+  Weight: { Kilograms:1, Grams:0.001, Pounds:0.453592, Ounces:0.0283495 },
+  Data: { Megabytes:1, Kilobytes:0.00097656, Gigabytes:1024, Terabytes:1048576 },
+  Speed: { 'km/h':1, 'm/s':3.6, 'mph':1.60934 }
+};
+let uCat = 'Length';
+function initUnits() {
+  document.getElementById('u-cats').innerHTML = Object.keys(U).map(k => `<button class="pbtn ${k===uCat?'pri':''}" data-uc="${k}">${k}</button>`).join('');
+  document.querySelectorAll('[data-uc]').forEach(b => b.onclick = () => { uCat = b.dataset.uc; initUnits(); });
+  document.getElementById('u-f').innerHTML = Object.keys(U[uCat]).map(x => `<option value="${x}">${x}</option>`).join('');
+  renderUnits();
+}
+function renderUnits() {
+  const v = parseFloat(document.getElementById('u-v').value) || 0;
+  const f = document.getElementById('u-f').value;
+  const base = v * (U[uCat][f] || 1);
+  document.getElementById('u-o').innerHTML = Object.entries(U[uCat]).map(([k, mult]) =>
+    `<div class="litem"><span>${k}</span><strong>${+(base / mult).toPrecision(6)}</strong></div>`
+  ).join('');
+}
+document.getElementById('u-v').oninput = renderUnits;
+document.getElementById('u-f').onchange = renderUnits;
+
+function syncWallpaperCard() {
+  const hex = (wp && wp.accentHex) ? wp.accentHex : '#f27a2e';
+  document.getElementById('h-wdot').style.background = hex;
+  document.getElementById('h-whex').textContent = hex.toUpperCase();
+}
+
+function renderWeather() {
+  const f = cfg && cfg.tempUnit === 'f';
+  const conv = c => f ? Math.round(c * 9 / 5 + 32) : c;
+  const u = f ? '°F' : '°C';
+  document.getElementById('h-wc').textContent = weather.city;
+  document.getElementById('h-wt').textContent = conv(weather.tempC) + '°';
+  document.getElementById('h-wd').textContent = weather.desc;
+  document.getElementById('h-whl').textContent = `H ${conv(weather.hiC)}° • L ${conv(weather.loC)}°`;
+  document.getElementById('w-c').textContent = weather.city + ' Weather';
+  document.getElementById('w-t').textContent = conv(weather.tempC) + u;
+  document.getElementById('w-d').textContent = weather.desc;
+  document.getElementById('w-hl').textContent = `High ${conv(weather.hiC)}° • Low ${conv(weather.loC)}°`;
+  document.getElementById('w-h').textContent = weather.hum + '%';
+  document.getElementById('w-w').textContent = weather.wind + ' km/h';
+}
+
+async function fetchWeather() {
+  try {
+    const r = await fetch('https://wttr.in/?format=j1');
+    const j = await r.json();
+    const cur = j.current_condition[0];
+    weather.tempC = parseInt(cur.temp_C) || 28;
+    weather.hum = parseInt(cur.humidity) || 60;
+    weather.wind = parseInt(cur.windspeedKmph) || 10;
+    weather.desc = cur.weatherDesc[0].value || 'Clear';
+    weather.city = j.nearest_area[0].areaName[0].value || 'Local';
+    weather.hiC = parseInt(j.weather[0].maxtempC) || weather.tempC + 3;
+    weather.loC = parseInt(j.weather[0].mintempC) || weather.tempC - 4;
+    renderWeather();
+  } catch {}
+}
+
+async function init() {
+  cfg = await invoke('get_config');
+  wp = await invoke('get_wallpaper_info');
+  document.getElementById('n-box').value = await invoke('load_notes');
+  initUnits();
+  renderFiles();
+  syncWallpaperCard();
+  renderWeather();
+  renderState();
+  fetchWeather();
+
+  listen('config-changed', e => { cfg = e.payload; renderWeather(); renderState(); });
+  listen('wallpaper-changed', e => { wp = e.payload; syncWallpaperCard(); renderState(); });
+  listen('hud-event', e => {
+    if (!cfg?.showEventsOverApps) return;
+    banner = e.payload;
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => { banner = null; renderState(); }, 2300);
+    renderState();
+  });
+  listen('tauri://drag-drop', e => {
+    const paths = e.payload?.paths || [];
+    paths.forEach(p => { const name = p.split(/[\\/]/).pop(); shelf.unshift({ path: p, name }); });
+    renderFiles();
+  });
+  listen('telemetry', e => {
+    tele = e.payload;
+    document.getElementById('h-cpu').textContent = tele.cpu + '%';
+    document.getElementById('h-ram').textContent = tele.ram + '%';
+    document.getElementById('h-bat').textContent = tele.battery.percent + '%';
+    document.getElementById('s-cpu').textContent = tele.cpu + '%';
+    document.getElementById('s-ram').textContent = tele.ram + '%';
+    document.getElementById('s-bat').textContent = tele.battery.percent + '%';
+    clipHist = tele.clipboard || [];
+    renderClip();
+    renderState();
+
+    // Cursor tracking for Cat Eyes
+    const ew = document.getElementById('eyes');
+    if (ew && tele.desktop) {
+      const nx = Math.max(-1, Math.min(1, (tele.desktop.cursorX - tele.desktop.screenW / 2) / 420));
+      const ny = Math.max(-1, Math.min(1, tele.desktop.cursorY / 320));
+      ew.querySelectorAll('.pupil').forEach(p => { p.style.transform = `translate(${(nx*3.5).toFixed(1)}px, ${(ny*3.5).toFixed(1)}px)`; });
+    }
+  });
+}
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="shared/theme.css" />
+<style>
+  html, body {
+    width: 100%; height: 100%; background: transparent !important; overflow: hidden;
+    display: flex; align-items: flex-end; justify-content: center; padding: 0 10px 8px;
+  }
+  body.edge-top { align-items: flex-start; padding: 8px 10px 0; }
+
+  .bar-grid {
+    width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+    transition: transform 0.24s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.2s ease;
+  }
+  .bar-grid.hidden-dock { transform: translateY(72px); opacity: 0; pointer-events: none; }
+  body.edge-top .bar-grid.hidden-dock { transform: translateY(-72px); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--surface); border: 1px solid var(--border);
+    backdrop-filter: blur(var(--blur));
+    border-radius: var(--tb-rad, 18px); padding: 5px 8px; height: 50px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .center-wrap { display: flex; justify-content: center; }
+
+  .icon-btn {
+    position: relative; width: 38px; height: 38px; border: none; background: transparent;
+    color: var(--text); border-radius: 11px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: transform 0.18s cubic-bezier(0.22, 1.35, 0.36, 1), background 0.14s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.1); }
+  body.is-light .icon-btn:hover { background: rgba(15,23,42,0.08); }
+
+  .app-btn {
+    position: relative; width: calc(var(--tb-icon, 34px) + 10px); height: calc(var(--tb-icon, 34px) + 10px);
+    border: none; background: transparent; border-radius: 12px; cursor: pointer;
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: transform 0.18s cubic-bezier(0.22, 1.35, 0.36, 1), background 0.14s;
+  }
+  .app-btn img { width: var(--tb-icon, 34px); height: var(--tb-icon, 34px); object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.45)); }
+  .app-btn:hover { background: rgba(255,255,255,0.09); }
+  body.hov-magnify .app-btn:hover { transform: translateY(-6px) scale(1.22); }
+  body.hov-subtle .app-btn:hover { transform: translateY(-3px) scale(1.08); }
+  body.edge-top.hov-magnify .app-btn:hover { transform: translateY(6px) scale(1.22); }
+
+  .ind { position: absolute; bottom: 2px; width: 4px; height: 3px; border-radius: 99px; background: rgba(255,255,255,0.45); transition: all 0.16s; }
+  .app-btn.active .ind { width: 14px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .app-btn.not-run .ind { opacity: 0; }
+
+  .sep { width: 1px; height: 22px; background: var(--border); margin: 0 4px; }
+
+  .tray-btn {
+    border: none; background: transparent; color: var(--text); border-radius: 10px;
+    padding: 5px 9px; height: 38px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11.5px; font-weight: 600; transition: background 0.14s;
+  }
+  .tray-btn:hover { background: rgba(255,255,255,0.09); }
+  body.is-light .tray-btn:hover { background: rgba(15,23,42,0.08); }
+
+  .clock-col { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+  .clock-t { font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .clock-d { font-size: 9.5px; color: var(--muted); }
+
+  /* Right-click menu */
+  .ctx {
+    position: fixed; z-index: 999; background: var(--card); border: 1px solid var(--border-hi);
+    border-radius: 10px; padding: 4px; display: none; flex-direction: column; gap: 2px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.65); min-width: 128px;
+  }
+  .ctx button { border: none; background: transparent; color: var(--text); font-size: 11.5px; font-weight: 600; padding: 6px 10px; border-radius: 7px; text-align: left; cursor: pointer; }
+  .ctx button:hover { background: rgba(255,255,255,0.1); }
+</style>
+</head>
+<body>
+  <div id="grid" class="bar-grid">
+    <!-- LEFT PILL: Real Windows Start + Search -->
+    <div class="pill">
+      <button class="icon-btn" title="Windows Start Menu" id="btn-start">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect x="1" y="1" width="6.2" height="6.2" rx="1.2" fill="#38bdf8"/>
+          <rect x="8.8" y="1" width="6.2" height="6.2" rx="1.2" fill="#38bdf8"/>
+          <rect x="1" y="8.8" width="6.2" height="6.2" rx="1.2" fill="#0ea5e9"/>
+          <rect x="8.8" y="8.8" width="6.2" height="6.2" rx="1.2" fill="#0ea5e9"/>
+        </svg>
+      </button>
+      <button class="icon-btn" title="Windows Search (Win+S)" id="btn-search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      </button>
+    </div>
+
+    <!-- CENTER PILL: Crisp Windows App Icons Only -->
+    <div class="center-wrap">
+      <div class="pill" id="apps-pill" style="padding: 5px 10px;">
+        <span style="font-size:11px;color:var(--muted);padding:0 8px">Loading apps...</span>
+      </div>
+    </div>
+
+    <!-- RIGHT PILL: Quick Settings + Battery + Clock + Windows Notification Center -->
+    <div class="pill">
+      <button class="tray-btn" title="Sound &amp; Network Settings" id="btn-qs">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <span id="bat-txt" style="color:#4ade80;font-size:11px">100%</span>
+      </button>
+      <div class="sep"></div>
+      <button class="tray-btn" title="Windows Notifications &amp; Calendar (Win+N)" id="btn-notif">
+        <div class="clock-col">
+          <span class="clock-t" id="clk-t">12:45 PM</span>
+          <span class="clock-d" id="clk-d">Dec 7</span>
+        </div>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="ctx" class="ctx"></div>
+
+<script type="module">
+import { invoke, listen, applyTheme } from './shared/bridge.js';
+
+let cfg = null;
+let wp = null;
+let lastHover = Date.now();
+const grid = document.getElementById('grid');
+const ctx = document.getElementById('ctx');
+
+document.getElementById('btn-start').onclick = () => invoke('trigger_win_start');
+document.getElementById('btn-search').onclick = () => invoke('trigger_win_search');
+document.getElementById('btn-notif').onclick = () => invoke('trigger_win_notifications');
+document.getElementById('btn-qs').onclick = () => invoke('open_ms_settings', { uri: 'ms-settings:sound' });
+window.addEventListener('click', () => { ctx.style.display = 'none'; });
+window.addEventListener('mouseenter', () => { lastHover = Date.now(); grid.classList.remove('hidden-dock'); });
+
+function openCtx(e, app) {
+  e.preventDefault();
+  ctx.innerHTML = '';
+  if (app.exe) {
+    const b1 = document.createElement('button');
+    b1.textContent = app.pinned ? 'Unpin from Dock' : 'Pin to Dock';
+    b1.onclick = () => invoke('toggle_pin_app', { exe: app.exe });
+    ctx.appendChild(b1);
+  }
+  if (app.hwnd) {
+    const b2 = document.createElement('button');
+    b2.textContent = 'Minimize';
+    b2.onclick = () => invoke('minimize_app', { hwnd: app.hwnd });
+    ctx.appendChild(b2);
+    const b3 = document.createElement('button');
+    b3.textContent = 'Close Window';
+    b3.style.color = '#fca5a5';
+    b3.onclick = () => invoke('close_app', { hwnd: app.hwnd });
+    ctx.appendChild(b3);
+  }
+  ctx.style.display = 'flex';
+  ctx.style.left = Math.min(window.innerWidth - 140, Math.max(10, e.clientX - 60)) + 'px';
+  ctx.style.top = '4px';
+}
+
+function makeAppBtn(app) {
+  const b = document.createElement('button');
+  b.className = 'app-btn' + (app.active ? ' active' : '') + (!app.running ? ' not-run' : '');
+  b.title = `${app.title} (Right-click to Pin/Close)`;
+  b.innerHTML = `<img src="${app.icon}" /><span class="ind"></span>`;
+  b.onclick = () => invoke('focus_or_launch_app', { hwnd: app.hwnd, exe: app.exe });
+  b.oncontextmenu = e => openCtx(e, app);
+  return b;
+}
+
+async function refreshApps() {
+  try {
+    const data = await invoke('get_dock_apps');
+    const pill = document.getElementById('apps-pill');
+    pill.innerHTML = '';
+    (data.pinned || []).forEach(a => pill.appendChild(makeAppBtn(a)));
+    if ((data.pinned || []).length > 0 && (data.running || []).length > 0) {
+      const s = document.createElement('div'); s.className = 'sep'; pill.appendChild(s);
+    }
+    (data.running || []).forEach(a => pill.appendChild(makeAppBtn(a)));
+    if (pill.children.length === 0) {
+      pill.innerHTML = '<span style="font-size:11px;color:var(--muted);padding:0 8px">No running apps</span>';
+    }
+  } catch {}
+}
+
+function syncStyle() {
+  if (!cfg) return;
+  applyTheme(cfg, wp);
+  document.body.classList.toggle('edge-top', cfg.taskbarEdge === 'top');
+  document.body.classList.remove('hov-magnify', 'hov-subtle', 'hov-off');
+  document.body.classList.add('hov-' + (cfg.taskbarHoverEffect || 'magnify'));
+  document.documentElement.style.setProperty('--tb-icon', (cfg.taskbarIconSize || 34) + 'px');
+  document.documentElement.style.setProperty('--tb-rad', (cfg.taskbarCornerRadius || 18) + 'px');
+  if (cfg.taskbarVisibility === 'always') grid.classList.remove('hidden-dock');
+}
+
+function updateClock() {
+  const now = new Date();
+  const is24 = cfg && cfg.timeFormat === '24h';
+  document.getElementById('clk-t').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: !is24 });
+  document.getElementById('clk-d').textContent = now.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+async function init() {
+  cfg = await invoke('get_config');
+  wp = await invoke('get_wallpaper_info');
+  syncStyle();
+  updateClock();
+  refreshApps();
+
+  listen('config-changed', e => { cfg = e.payload; syncStyle(); refreshApps(); });
+  listen('wallpaper-changed', e => { wp = e.payload; syncStyle(); });
+  listen('telemetry', e => {
+    const t = e.payload;
+    document.getElementById('bat-txt').textContent = `${t.battery.percent}%`;
+    updateClock();
+    if (!cfg || cfg.taskbarVisibility === 'always') {
+      grid.classList.remove('hidden-dock');
+      return;
+    }
+    const d = t.desktop;
+    const atEdge = cfg.taskbarEdge === 'top' ? d.cursorY <= 12 : d.cursorY >= d.screenH - 12;
+    const shouldHide = cfg.taskbarVisibility === 'autohide' || (cfg.taskbarVisibility === 'smart' && d.fgMaximized);
+    if (atEdge) { lastHover = Date.now(); grid.classList.remove('hidden-dock'); }
+    else if (shouldHide && Date.now() - lastHover > 550) { grid.classList.add('hidden-dock'); }
+    else if (!shouldHide) { grid.classList.remove('hidden-dock'); }
+  });
+
+  setInterval(refreshApps, 1200);
+}
+init();
+</script>
+</body>
+</html>

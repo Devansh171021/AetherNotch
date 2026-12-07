@@ -1,0 +1,446 @@
+use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
+use serde::Serialize;
+use std::collections::HashMap;
+use std::io::Cursor;
+use std::sync::{Mutex, OnceLock};
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunningApp {
+    pub hwnd: i64,
+    pub pid: u32,
+    pub title: String,
+    pub exe: String,
+    pub icon: String,
+    pub active: bool,
+    pub running: bool,
+    pub pinned: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BatteryStatus {
+    pub percent: u8,
+    pub charging: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesktopState {
+    pub cursor_x: i32,
+    pub cursor_y: i32,
+    pub screen_w: i32,
+    pub screen_h: i32,
+    pub fg_maximized: bool,
+    pub fg_fullscreen: bool,
+}
+
+static ICON_CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+
+fn icon_cache() -> &'static Mutex<HashMap<String, String>> {
+    ICON_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+#[cfg(windows)]
+mod imp {
+    use super::*;
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use std::ptr::{null, null_mut};
+    use windows_sys::Win32::Foundation::{BOOL, CloseHandle, HWND, LPARAM, POINT, RECT};
+    use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
+    use windows_sys::Win32::Graphics::Gdi::{
+        CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO,
+        BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
+    };
+    use windows_sys::Win32::System::Power::{
+        GetSystemPowerStatus, SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED,
+        ES_SYSTEM_REQUIRED, SYSTEM_POWER_STATUS,
+    };
+    use windows_sys::Win32::System::Registry::{
+        RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
+        KEY_SET_VALUE, REG_SZ,
+    };
+    use windows_sys::Win32::System::Threading::{
+        GetCurrentProcessId, OpenProcess, QueryFullProcessImageNameW,
+        PROCESS_QUERY_LIMITED_INFORMATION,
+    };
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        keybd_event, KEYEVENTF_KEYUP, VK_LWIN,
+    };
+    use windows_sys::Win32::UI::Shell::ExtractIconExW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        DestroyIcon, EnumWindows, FindWindowW, GetCursorPos, GetForegroundWindow, GetIconInfo,
+        GetSystemMetrics, GetWindowLongW, GetWindowRect, GetWindowTextLengthW, GetWindowTextW,
+        GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, PostMessageW,
+        SetForegroundWindow, ShowWindow, SystemParametersInfoW, GWL_EXSTYLE, HICON, ICONINFO,
+        SM_CXSCREEN, SM_CYSCREEN, SPI_GETDESKWALLPAPER, SW_HIDE, SW_MINIMIZE, SW_RESTORE, SW_SHOW,
+        WM_CLOSE, WS_EX_TOOLWINDOW,
+    };
+
+    fn to_wide(s: &str) -> Vec<u16> {
+        OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+    }
+
+    pub fn get_wallpaper_path() -> String {
+        let mut buf = vec![0u16; 512];
+        unsafe {
+            let ok = SystemParametersInfoW(
+                SPI_GETDESKWALLPAPER,
+                buf.len() as u32,
+                buf.as_mut_ptr() as *mut _,
+                0,
+            );
+            if ok != 0 {
+                let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+                return String::from_utf16_lossy(&buf[..len]);
+            }
+        }
+        String::new()
+    }
+
+    pub fn get_battery_status() -> BatteryStatus {
+        unsafe {
+            let mut sps: SYSTEM_POWER_STATUS = std::mem::zeroed();
+            if GetSystemPowerStatus(&mut sps) != 0 {
+                let pct = if sps.BatteryLifePercent <= 100 {
+                    sps.BatteryLifePercent
+                } else {
+                    100
+                };
+                return BatteryStatus {
+                    percent: pct,
+                    charging: sps.ACLineStatus == 1,
+                };
+            }
+        }
+        BatteryStatus { percent: 100, charging: true }
+    }
+
+    pub fn get_desktop_state() -> DesktopState {
+        unsafe {
+            let mut pt = POINT { x: 0, y: 0 };
+            GetCursorPos(&mut pt);
+            let sw = GetSystemMetrics(SM_CXSCREEN);
+            let sh = GetSystemMetrics(SM_CYSCREEN);
+            let fg = GetForegroundWindow();
+            let mut fg_max = false;
+            let mut fg_fs = false;
+            if !fg.is_null() {
+                let mut pid = 0u32;
+                GetWindowThreadProcessId(fg, &mut pid);
+                if pid != GetCurrentProcessId() {
+                    fg_max = IsZoomed(fg) != 0;
+                    let mut rc = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+                    if GetWindowRect(fg, &mut rc) != 0 {
+                        let w = rc.right - rc.left;
+                        let h = rc.bottom - rc.top;
+                        if w >= sw && h >= sh && !fg_max {
+                            fg_fs = true;
+                        }
+                    }
+                }
+            }
+            DesktopState {
+                cursor_x: pt.x,
+                cursor_y: pt.y,
+                screen_w: sw,
+                screen_h: sh,
+                fg_maximized: fg_max,
+                fg_fullscreen: fg_fs,
+            }
+        }
+    }
+
+    pub fn send_win_key(second_vk: Option<u8>) {
+        unsafe {
+            keybd_event(VK_LWIN as u8, 0, 0, 0);
+            if let Some(vk) = second_vk {
+                keybd_event(vk, 0, 0, 0);
+                keybd_event(vk, 0, KEYEVENTF_KEYUP, 0);
+            }
+            keybd_event(VK_LWIN as u8, 0, KEYEVENTF_KEYUP, 0);
+        }
+    }
+
+    pub fn set_native_taskbar_visible(visible: bool) {
+        let cls = to_wide("Shell_TrayWnd");
+        unsafe {
+            let hwnd = FindWindowW(cls.as_ptr(), null());
+            if !hwnd.is_null() {
+                ShowWindow(hwnd, if visible { SW_SHOW } else { SW_HIDE });
+            }
+        }
+    }
+
+    pub fn focus_window(hwnd_val: i64) {
+        if hwnd_val == 0 {
+            return;
+        }
+        unsafe {
+            let hwnd = hwnd_val as isize as HWND;
+            if IsIconic(hwnd) != 0 {
+                ShowWindow(hwnd, SW_RESTORE);
+            }
+            SetForegroundWindow(hwnd);
+        }
+    }
+
+    pub fn minimize_window(hwnd_val: i64) {
+        if hwnd_val == 0 {
+            return;
+        }
+        unsafe {
+            ShowWindow(hwnd_val as isize as HWND, SW_MINIMIZE);
+        }
+    }
+
+    pub fn close_window(hwnd_val: i64) {
+        if hwnd_val == 0 {
+            return;
+        }
+        unsafe {
+            PostMessageW(hwnd_val as isize as HWND, WM_CLOSE, 0, 0);
+        }
+    }
+
+    pub fn set_coffee_mode(enabled: bool) {
+        unsafe {
+            if enabled {
+                SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED);
+            } else {
+                SetThreadExecutionState(ES_CONTINUOUS);
+            }
+        }
+    }
+
+    pub fn set_startup_registry(enabled: bool) {
+        let subkey = to_wide(r"Software\Microsoft\Windows\CurrentVersion\Run");
+        let name = to_wide("AetherNotch");
+        unsafe {
+            let mut hkey: HKEY = null_mut();
+            if RegOpenKeyExW(HKEY_CURRENT_USER, subkey.as_ptr(), 0, KEY_SET_VALUE, &mut hkey) == 0 {
+                if enabled {
+                    if let Ok(exe) = std::env::current_exe() {
+                        let val = to_wide(&format!("\"{}\"", exe.display()));
+                        let bytes = (val.len() * 2) as u32;
+                        RegSetValueExW(hkey, name.as_ptr(), 0, REG_SZ, val.as_ptr() as *const u8, bytes);
+                    }
+                } else {
+                    RegDeleteValueW(hkey, name.as_ptr());
+                }
+                RegCloseKey(hkey);
+            }
+        }
+    }
+
+    fn get_exe_path(pid: u32) -> String {
+        unsafe {
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if h.is_null() {
+                return String::new();
+            }
+            let mut buf = vec![0u16; 512];
+            let mut len = buf.len() as u32;
+            let ok = QueryFullProcessImageNameW(h, 0, buf.as_mut_ptr(), &mut len);
+            CloseHandle(h);
+            if ok != 0 {
+                String::from_utf16_lossy(&buf[..len as usize])
+            } else {
+                String::new()
+            }
+        }
+    }
+
+    pub fn extract_exe_icon_data_uri(exe_path: &str) -> String {
+        if exe_path.is_empty() {
+            return String::new();
+        }
+        if let Ok(cache) = icon_cache().lock() {
+            if let Some(hit) = cache.get(exe_path) {
+                return hit.clone();
+            }
+        }
+
+        let wide = to_wide(exe_path);
+        let mut hicon: HICON = null_mut();
+        let uri = unsafe {
+            let count = ExtractIconExW(wide.as_ptr(), 0, &mut hicon, null_mut(), 1);
+            if count == 0 || hicon.is_null() {
+                String::new()
+            } else {
+                let res = hicon_to_png_data_uri(hicon);
+                DestroyIcon(hicon);
+                res
+            }
+        };
+
+        if let Ok(mut cache) = icon_cache().lock() {
+            if cache.len() < 160 {
+                cache.insert(exe_path.to_string(), uri.clone());
+            }
+        }
+        uri
+    }
+
+    unsafe fn hicon_to_png_data_uri(hicon: HICON) -> String {
+        let mut info: ICONINFO = std::mem::zeroed();
+        if GetIconInfo(hicon, &mut info) == 0 {
+            return String::new();
+        }
+        let hbm = info.hbmColor;
+        if hbm.is_null() {
+            if !info.hbmMask.is_null() {
+                DeleteObject(info.hbmMask as *mut _);
+            }
+            return String::new();
+        }
+
+        let mut bmp: BITMAP = std::mem::zeroed();
+        GetObjectW(hbm as *mut _, std::mem::size_of::<BITMAP>() as i32, &mut bmp as *mut _ as *mut _);
+        let w = bmp.bmWidth.max(1) as u32;
+        let h = bmp.bmHeight.max(1) as u32;
+
+        let hdc = CreateCompatibleDC(null_mut());
+        let mut bi: BITMAPINFO = std::mem::zeroed();
+        bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        bi.bmiHeader.biWidth = w as i32;
+        bi.bmiHeader.biHeight = -(h as i32); // top-down
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+
+        let mut bgra = vec![0u8; (w * h * 4) as usize];
+        let lines = GetDIBits(hdc, hbm, 0, h, bgra.as_mut_ptr() as *mut _, &mut bi, DIB_RGB_COLORS);
+        DeleteDC(hdc);
+        DeleteObject(hbm as *mut _);
+        if !info.hbmMask.is_null() {
+            DeleteObject(info.hbmMask as *mut _);
+        }
+        if lines == 0 {
+            return String::new();
+        }
+
+        // Convert BGRA -> RGBA
+        for px in bgra.chunks_exact_mut(4) {
+            px.swap(0, 2);
+        }
+
+        if let Some(img) = image::RgbaImage::from_raw(w, h, bgra) {
+            let mut png_bytes = Cursor::new(Vec::new());
+            if img.write_to(&mut png_bytes, image::ImageFormat::Png).is_ok() {
+                return format!("data:image/png;base64,{}", B64.encode(png_bytes.into_inner()));
+            }
+        }
+        String::new()
+    }
+
+    struct EnumCtx {
+        self_pid: u32,
+        fg: HWND,
+        by_key: HashMap<String, RunningApp>,
+    }
+
+    unsafe extern "system" fn enum_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let ctx = &mut *(lparam as *mut EnumCtx);
+        if IsWindowVisible(hwnd) == 0 {
+            return 1;
+        }
+        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        if (ex & WS_EX_TOOLWINDOW) != 0 {
+            return 1;
+        }
+        let mut cloaked: u32 = 0;
+        if DwmGetWindowAttribute(
+            hwnd,
+            DWMWA_CLOAKED as u32,
+            &mut cloaked as *mut _ as *mut _,
+            std::mem::size_of::<u32>() as u32,
+        ) == 0
+            && cloaked != 0
+        {
+            return 1;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        if pid == 0 || pid == ctx.self_pid {
+            return 1;
+        }
+        let len = GetWindowTextLengthW(hwnd);
+        if len <= 0 {
+            return 1;
+        }
+        let mut tbuf = vec![0u16; (len + 1) as usize];
+        GetWindowTextW(hwnd, tbuf.as_mut_ptr(), tbuf.len() as i32);
+        let title = String::from_utf16_lossy(&tbuf[..len as usize]);
+        if title == "Program Manager" || title == "Windows Input Experience" {
+            return 1;
+        }
+
+        let exe = get_exe_path(pid);
+        let icon = extract_exe_icon_data_uri(&exe);
+        if icon.is_empty() {
+            return 1; // Keep real Windows app icons only!
+        }
+
+        let key = if !exe.is_empty() { exe.to_lowercase() } else { format!("pid:{}", pid) };
+        let active = hwnd == ctx.fg;
+        let hwnd_i64 = hwnd as isize as i64;
+
+        if let Some(existing) = ctx.by_key.get_mut(&key) {
+            if active {
+                existing.hwnd = hwnd_i64;
+                existing.title = title;
+                existing.active = true;
+            }
+        } else {
+            ctx.by_key.insert(
+                key,
+                RunningApp {
+                    hwnd: hwnd_i64,
+                    pid,
+                    title,
+                    exe,
+                    icon,
+                    active,
+                    running: true,
+                    pinned: false,
+                },
+            );
+        }
+        1
+    }
+
+    pub fn list_running_apps() -> Vec<RunningApp> {
+        unsafe {
+            let mut ctx = EnumCtx {
+                self_pid: GetCurrentProcessId(),
+                fg: GetForegroundWindow(),
+                by_key: HashMap::new(),
+            };
+            EnumWindows(Some(enum_proc), &mut ctx as *mut EnumCtx as LPARAM);
+            let mut apps: Vec<RunningApp> = ctx.by_key.into_values().collect();
+            apps.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase()));
+            apps
+        }
+    }
+}
+
+#[cfg(not(windows))]
+mod imp {
+    use super::*;
+    pub fn get_wallpaper_path() -> String { String::new() }
+    pub fn get_battery_status() -> BatteryStatus { BatteryStatus { percent: 100, charging: true } }
+    pub fn get_desktop_state() -> DesktopState { DesktopState { cursor_x: 0, cursor_y: 0, screen_w: 1920, screen_h: 1080, fg_maximized: false, fg_fullscreen: false } }
+    pub fn send_win_key(_: Option<u8>) {}
+    pub fn set_native_taskbar_visible(_: bool) {}
+    pub fn focus_window(_: i64) {}
+    pub fn minimize_window(_: i64) {}
+    pub fn close_window(_: i64) {}
+    pub fn set_coffee_mode(_: bool) {}
+    pub fn set_startup_registry(_: bool) {}
+    pub fn extract_exe_icon_data_uri(_: &str) -> String { String::new() }
+    pub fn list_running_apps() -> Vec<RunningApp> { vec![] }
+}
+
+pub use imp::*;

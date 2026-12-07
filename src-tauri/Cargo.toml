@@ -1,0 +1,37 @@
+[package]
+name = "aethernotch"
+version = "5.0.0"
+description = "Obsidian Glass Dynamic Island, 3-Pill Taskbar Dock, Wallpaper-Adaptive Themes & Desktop Suite for Windows"
+authors = ["Devansh <Devansh171021>"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "aethernotch_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = "0.33"
+arboard = "3"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }
+base64 = "0.22"
+dirs = "5"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
+    "Win32_System_Power",
+    "Win32_System_Threading",
+    "Win32_System_Registry",
+] }

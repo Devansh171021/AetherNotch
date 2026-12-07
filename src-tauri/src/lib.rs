@@ -1,0 +1,452 @@
+mod config;
+mod wallpaper;
+mod win32;
+
+use config::AppConfig;
+use serde::Serialize;
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+use std::sync::Mutex;
+use std::time::Duration;
+use sysinfo::System;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, WindowEvent};
+use wallpaper::WallpaperInfo;
+use win32::{BatteryStatus, DesktopState, RunningApp};
+
+struct AppState {
+    config: Mutex<AppConfig>,
+    wallpaper: Mutex<WallpaperInfo>,
+    clipboard: Mutex<Vec<String>>,
+    coffee_on: Mutex<bool>,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LiveTelemetry {
+    cpu: u32,
+    ram: u32,
+    battery: BatteryStatus,
+    desktop: DesktopState,
+    wallpaper: WallpaperInfo,
+    clipboard: Vec<String>,
+    coffee_on: bool,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DockPayload {
+    pinned: Vec<RunningApp>,
+    running: Vec<RunningApp>,
+}
+
+#[tauri::command]
+fn get_config(state: State<AppState>) -> AppConfig {
+    state.config.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn get_wallpaper_info(state: State<AppState>) -> WallpaperInfo {
+    state.wallpaper.lock().unwrap().clone()
+}
+
+#[tauri::command]
+fn refresh_wallpaper(app: AppHandle, state: State<AppState>) -> WallpaperInfo {
+    let wp = wallpaper::sample_active_wallpaper();
+    *state.wallpaper.lock().unwrap() = wp.clone();
+    let _ = app.emit("wallpaper-changed", &wp);
+    wp
+}
+
+#[tauri::command]
+fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
+    win32::set_startup_registry(cfg.launch_at_startup);
+    win32::set_native_taskbar_visible(!(cfg.enable_taskbar && cfg.hide_native_taskbar));
+    cfg.save();
+    *state.config.lock().unwrap() = cfg.clone();
+
+    if let Some(notch) = app.get_webview_window("notch") {
+        if cfg.enable_notch {
+            let _ = notch.show();
+        } else {
+            let _ = notch.hide();
+        }
+    }
+    if let Some(tb) = app.get_webview_window("taskbar") {
+        if cfg.enable_taskbar {
+            position_taskbar(&tb, &cfg);
+            let _ = tb.show();
+        } else {
+            let _ = tb.hide();
+        }
+    }
+    let _ = app.emit("config-changed", &cfg);
+}
+
+#[tauri::command]
+fn set_notch_bounds(app: AppHandle, width: f64, height: f64, top_offset: f64) {
+    if let Some(notch) = app.get_webview_window("notch") {
+        if let Ok(Some(mon)) = notch.current_monitor() {
+            let scale = mon.scale_factor();
+            let sw = mon.size().width as f64 / scale;
+            let x = ((sw - width) / 2.0).round();
+            let _ = notch.set_size(LogicalSize::new(width, height));
+            let _ = notch.set_position(LogicalPosition::new(x, top_offset));
+        }
+    }
+}
+
+#[tauri::command]
+fn open_settings(app: AppHandle) {
+    if let Some(win) = app.get_webview_window("settings") {
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+    }
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    win32::set_native_taskbar_visible(true);
+    win32::set_coffee_mode(false);
+    app.exit(0);
+}
+
+#[tauri::command]
+fn trigger_win_start() {
+    win32::send_win_key(None);
+}
+
+#[tauri::command]
+fn trigger_win_search() {
+    win32::send_win_key(Some(0x53)); // S
+}
+
+#[tauri::command]
+fn trigger_win_notifications() {
+    win32::send_win_key(Some(0x4E)); // N
+}
+
+#[tauri::command]
+fn open_ms_settings(uri: String) {
+    #[cfg(windows)]
+    {
+        let _ = Command::new("cmd").args(["/C", "start", "", &uri]).spawn();
+    }
+}
+
+#[tauri::command]
+fn get_dock_apps(state: State<AppState>) -> DockPayload {
+    let cfg = state.config.lock().unwrap().clone();
+    let all_running = win32::list_running_apps();
+
+    let mut pinned = Vec::new();
+    let mut pinned_lower = std::collections::HashSet::new();
+
+    for exe in &cfg.pinned_app_paths {
+        if !Path::new(exe).exists() {
+            continue;
+        }
+        let key = exe.to_lowercase();
+        pinned_lower.insert(key.clone());
+        if let Some(r) = all_running.iter().find(|a| a.exe.to_lowercase() == key) {
+            let mut item = r.clone();
+            item.pinned = true;
+            pinned.push(item);
+        } else {
+            let icon = win32::extract_exe_icon_data_uri(exe);
+            if !icon.is_empty() {
+                let title = Path::new(exe)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("App")
+                    .to_string();
+                pinned.push(RunningApp {
+                    hwnd: 0,
+                    pid: 0,
+                    title,
+                    exe: exe.clone(),
+                    icon,
+                    active: false,
+                    running: false,
+                    pinned: true,
+                });
+            }
+        }
+    }
+
+    let running: Vec<RunningApp> = all_running
+        .into_iter()
+        .filter(|a| !pinned_lower.contains(&a.exe.to_lowercase()))
+        .take(14)
+        .collect();
+
+    DockPayload { pinned, running }
+}
+
+#[tauri::command]
+fn focus_or_launch_app(hwnd: i64, exe: String) {
+    if hwnd != 0 {
+        win32::focus_window(hwnd);
+    } else if !exe.is_empty() && Path::new(&exe).exists() {
+        let _ = Command::new(&exe).spawn();
+    }
+}
+
+#[tauri::command]
+fn minimize_app(hwnd: i64) {
+    win32::minimize_window(hwnd);
+}
+
+#[tauri::command]
+fn close_app(hwnd: i64) {
+    win32::close_window(hwnd);
+}
+
+#[tauri::command]
+fn toggle_pin_app(app: AppHandle, state: State<AppState>, exe: String) {
+    if exe.is_empty() {
+        return;
+    }
+    let mut cfg = state.config.lock().unwrap();
+    let lower = exe.to_lowercase();
+    if cfg.pinned_app_paths.iter().any(|p| p.to_lowercase() == lower) {
+        cfg.pinned_app_paths.retain(|p| p.to_lowercase() != lower);
+    } else {
+        cfg.pinned_app_paths.push(exe);
+    }
+    cfg.save();
+    let clone = cfg.clone();
+    drop(cfg);
+    let _ = app.emit("config-changed", &clone);
+}
+
+#[tauri::command]
+fn copy_to_clipboard(text: String) {
+    if let Ok(mut cb) = arboard::Clipboard::new() {
+        let _ = cb.set_text(text);
+    }
+}
+
+#[tauri::command]
+fn toggle_coffee(state: State<AppState>) -> bool {
+    let mut guard = state.coffee_on.lock().unwrap();
+    *guard = !*guard;
+    win32::set_coffee_mode(*guard);
+    *guard
+}
+
+#[tauri::command]
+fn load_notes() -> String {
+    fs::read_to_string(AppConfig::notes_path()).unwrap_or_default()
+}
+
+#[tauri::command]
+fn save_notes(text: String) {
+    let path = AppConfig::notes_path();
+    if let Some(p) = path.parent() {
+        let _ = fs::create_dir_all(p);
+    }
+    let _ = fs::write(path, text);
+}
+
+#[tauri::command]
+fn open_path(path: String) {
+    #[cfg(windows)]
+    {
+        let _ = Command::new("cmd").args(["/C", "start", "", &path]).spawn();
+    }
+}
+
+fn position_taskbar(tb: &tauri::WebviewWindow, cfg: &AppConfig) {
+    if let Ok(Some(mon)) = tb.current_monitor() {
+        let scale = mon.scale_factor();
+        let sw = mon.size().width as f64 / scale;
+        let sh = mon.size().height as f64 / scale;
+        let w = (sw - 16.0).max(600.0);
+        let h = 84.0;
+        let y = if cfg.taskbar_edge == "top" { 0.0 } else { sh - h };
+        let _ = tb.set_size(LogicalSize::new(w, h));
+        let _ = tb.set_position(LogicalPosition::new(8.0, y));
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let cfg = AppConfig::load();
+    let wp = wallpaper::sample_active_wallpaper();
+
+    tauri::Builder::default()
+        .manage(AppState {
+            config: Mutex::new(cfg.clone()),
+            wallpaper: Mutex::new(wp),
+            clipboard: Mutex::new(Vec::new()),
+            coffee_on: Mutex::new(false),
+        })
+        .invoke_handler(tauri::generate_handler![
+            get_config,
+            save_config,
+            get_wallpaper_info,
+            refresh_wallpaper,
+            set_notch_bounds,
+            open_settings,
+            quit_app,
+            trigger_win_start,
+            trigger_win_search,
+            trigger_win_notifications,
+            open_ms_settings,
+            get_dock_apps,
+            focus_or_launch_app,
+            minimize_app,
+            close_app,
+            toggle_pin_app,
+            copy_to_clipboard,
+            toggle_coffee,
+            load_notes,
+            save_notes,
+            open_path
+        ])
+        .setup(move |app| {
+            // System Tray with Cozy Cat Icon
+            let open_i = MenuItem::with_id(app, "open", "Open AetherNotch Settings", true, None::<&str>)?;
+            let toggle_n = MenuItem::with_id(app, "notch", "Toggle Dynamic Island", true, None::<&str>)?;
+            let toggle_t = MenuItem::with_id(app, "taskbar", "Toggle Obsidian Taskbar", true, None::<&str>)?;
+            let quit_i = MenuItem::with_id(app, "quit", "Quit AetherNotch", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open_i, &toggle_n, &toggle_t, &quit_i])?;
+
+            let mut tray_builder = TrayIconBuilder::new()
+                .menu(&menu)
+                .tooltip("AetherNotch — Click to open Settings")
+                .on_menu_event(|app, ev| match ev.id.as_ref() {
+                    "open" => open_settings(app.clone()),
+                    "notch" => {
+                        let st = app.state::<AppState>();
+                        let mut c = st.config.lock().unwrap().clone();
+                        c.enable_notch = !c.enable_notch;
+                        save_config(app.clone(), st, c);
+                    }
+                    "taskbar" => {
+                        let st = app.state::<AppState>();
+                        let mut c = st.config.lock().unwrap().clone();
+                        c.enable_taskbar = !c.enable_taskbar;
+                        save_config(app.clone(), st, c);
+                    }
+                    "quit" => quit_app(app.clone()),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        open_settings(tray.app_handle().clone());
+                    }
+                });
+
+            if let Some(icon) = app.default_window_icon() {
+                tray_builder = tray_builder.icon(icon.clone());
+            }
+            let _ = tray_builder.build(app);
+
+            // Hide Settings to tray when user closes it
+            if let Some(settings) = app.get_webview_window("settings") {
+                let s_clone = settings.clone();
+                settings.on_window_event(move |ev| {
+                    if let WindowEvent::CloseRequested { api, .. } = ev {
+                        api.prevent_close();
+                        let _ = s_clone.hide();
+                    }
+                });
+            }
+
+            // Position Notch & Taskbar on startup
+            if let Some(notch) = app.get_webview_window("notch") {
+                set_notch_bounds(app.handle().clone(), 340.0, 64.0, 0.0);
+                if cfg.enable_notch {
+                    let _ = notch.show();
+                } else {
+                    let _ = notch.hide();
+                }
+            }
+            if let Some(tb) = app.get_webview_window("taskbar") {
+                position_taskbar(&tb, &cfg);
+                if cfg.enable_taskbar {
+                    let _ = tb.show();
+                } else {
+                    let _ = tb.hide();
+                }
+            }
+
+            // Background telemetry, clipboard & wallpaper-change watcher
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                let mut sys = System::new_all();
+                let mut last_clip = String::new();
+                let mut last_wp_path = String::new();
+                let mut tick: u64 = 0;
+
+                loop {
+                    std::thread::sleep(Duration::from_millis(650));
+                    tick += 1;
+
+                    sys.refresh_cpu_usage();
+                    sys.refresh_memory();
+                    let cpu = sys.global_cpu_usage().round() as u32;
+                    let total_mem = sys.total_memory().max(1);
+                    let ram = ((sys.used_memory() as f64 / total_mem as f64) * 100.0).round() as u32;
+
+                    // Clipboard poll
+                    if let Ok(mut cb) = arboard::Clipboard::new() {
+                        if let Ok(txt) = cb.get_text() {
+                            let trimmed = txt.trim().to_string();
+                            if !trimmed.is_empty() && trimmed != last_clip {
+                                last_clip = trimmed.clone();
+                                let st = handle.state::<AppState>();
+                                let mut hist = st.clipboard.lock().unwrap();
+                                hist.retain(|x| x != &trimmed);
+                                hist.insert(0, trimmed.clone());
+                                hist.truncate(20);
+                                let _ = handle.emit("hud-event", serde_json::json!({
+                                    "title": "Copied to Clipboard",
+                                    "sub": trimmed.chars().take(46).collect::<String>(),
+                                    "color": "#f27a2e"
+                                }));
+                            }
+                        }
+                    }
+
+                    // Wallpaper watcher (every ~5s)
+                    if tick % 8 == 1 {
+                        let cur_wp = win32::get_wallpaper_path();
+                        if !cur_wp.is_empty() && cur_wp != last_wp_path {
+                            last_wp_path = cur_wp;
+                            let wp_info = wallpaper::sample_active_wallpaper();
+                            let st = handle.state::<AppState>();
+                            *st.wallpaper.lock().unwrap() = wp_info.clone();
+                            let _ = handle.emit("wallpaper-changed", &wp_info);
+                        }
+                    }
+
+                    let st = handle.state::<AppState>();
+                    let payload = LiveTelemetry {
+                        cpu,
+                        ram,
+                        battery: win32::get_battery_status(),
+                        desktop: win32::get_desktop_state(),
+                        wallpaper: st.wallpaper.lock().unwrap().clone(),
+                        clipboard: st.clipboard.lock().unwrap().clone(),
+                        coffee_on: *st.coffee_on.lock().unwrap(),
+                    };
+                    let _ = handle.emit("telemetry", &payload);
+                }
+            });
+
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running AetherNotch");
+}
