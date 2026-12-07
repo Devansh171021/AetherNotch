@@ -100,8 +100,7 @@ public sealed class WebWidgetWindow : Window
             HwndSource.FromHwnd(hwnd)?.AddHook(WndProc);
             try
             {
-                string userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AetherNotch", "WebView2");
-                var env = await CoreWebView2Environment.CreateAsync(null, userData);
+                var env = await App.GetSharedWebView2EnvironmentAsync();
                 await _webView.EnsureCoreWebView2Async(env);
                 _webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                 _webView.CoreWebView2.Settings.AreDevToolsEnabled = false;

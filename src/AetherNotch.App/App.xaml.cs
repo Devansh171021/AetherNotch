@@ -1,6 +1,7 @@
 using System.IO;
 using System.Threading;
 using System.Windows;
+using Microsoft.Web.WebView2.Core;
 using AetherNotch.App.Core;
 using AetherNotch.App.Plugins;
 using AetherNotch.App.Tools;
@@ -13,6 +14,18 @@ public partial class App : Application
 {
     private Mutex? _singleInstanceMutex;
     private TrayIconService? _trayIcon;
+    private static Task<CoreWebView2Environment>? _sharedWebEnvTask;
+
+    public static Task<CoreWebView2Environment> GetSharedWebView2EnvironmentAsync()
+    {
+        if (_sharedWebEnvTask == null)
+        {
+            string userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AetherNotch", "WebView2");
+            Directory.CreateDirectory(userData);
+            _sharedWebEnvTask = CoreWebView2Environment.CreateAsync(null, userData);
+        }
+        return _sharedWebEnvTask;
+    }
 
     public AppConfig Config { get; private set; } = new();
     public ThemeManager ThemeManager { get; } = new();

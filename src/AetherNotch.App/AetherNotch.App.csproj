@@ -12,7 +12,7 @@
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <AssemblyName>AetherNotch</AssemblyName>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>4.0.1</Version>
+    <Version>4.1.0</Version>
     <Authors>Devansh</Authors>
     <Description>Open-source Glass Bento Dynamic Island, Control Center, WASAPI Audio-Reactive Widgets Studio, Per-App Audio Mixer, Customizable Taskbar, and Plugin Hub</Description>
   </PropertyGroup>

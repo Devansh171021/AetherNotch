@@ -109,12 +109,7 @@ public static class ControlCenterHtml
 </style>
 </head>
 <body>
-  <div class="titlebar">
-    <div class="drag-zone" onmousedown="send({cmd:'winDrag'})">AetherNotch • v4.0.0</div>
-    <button class="win-btn" onclick="send({cmd:'winMin'})">—</button>
-    <button class="win-btn" onclick="send({cmd:'winMax'})">□</button>
-    <button class="win-btn close" onclick="send({cmd:'winClose'})">✕</button>
-  </div>
+
 
   <div class="layout">
     <aside>

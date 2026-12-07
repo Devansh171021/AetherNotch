@@ -46,13 +46,16 @@ public partial class ControlCenterWindow : Window
     {
         try
         {
-            string userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AetherNotch", "WebView2");
-            var env = await CoreWebView2Environment.CreateAsync(null, userData);
+            var env = await App.GetSharedWebView2EnvironmentAsync();
             await Web.EnsureCoreWebView2Async(env);
             Web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             Web.CoreWebView2.Settings.AreDevToolsEnabled = false;
             Web.CoreWebView2.WebMessageReceived += OnWebMessage;
-            Web.NavigateToString(ControlCenterHtml.Content);
+            string uiDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AetherNotch", "ui");
+            Directory.CreateDirectory(uiDir);
+            string htmlPath = Path.Combine(uiDir, "settings.html");
+            File.WriteAllText(htmlPath, ControlCenterHtml.Content);
+            Web.Source = new Uri(htmlPath);
             _registryCache = await _app.PluginHost.FetchGitHubRegistryAsync();
             PushStateToUi();
         }

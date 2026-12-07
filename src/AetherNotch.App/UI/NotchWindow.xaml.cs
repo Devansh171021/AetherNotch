@@ -1,14 +1,15 @@
 using System.Diagnostics;
 using System.IO;
-using System.Net.Http;
 using System.Runtime.InteropServices;
-using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media.Imaging;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using Microsoft.Web.WebView2.Core;
 using AetherNotch.App.Core;
+using AetherNotch.App.Plugins;
 using AetherNotch.App.Tools;
 using WinForms = System.Windows.Forms;
 
@@ -21,95 +22,81 @@ public partial class NotchWindow : Window
     private const int DBT_DEVICEARRIVAL = 0x8000;
     private const int DBT_DEVICEREMOVECOMPLETE = 0x8004;
 
-    [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X; public int Y; }
     [DllImport("user32.dll")] private static extern bool AddClipboardFormatListener(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern bool RemoveClipboardFormatListener(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern short GetKeyState(int nVirtKey);
-    [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT lpPoint);
 
     private readonly App _app;
-    private readonly DispatcherTimer _pollTimer;
-    private readonly DispatcherTimer _slowTimer;
+    private readonly DispatcherTimer _stateTimer;
     private readonly DispatcherTimer _focusTimer;
     private readonly DispatcherTimer _bannerTimer;
+    private readonly DispatcherTimer _hoverOpenTimer;
+    private readonly DispatcherTimer _hoverCloseTimer;
     private GlobalHotkeyManager? _hotkeys;
-    private static readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(6) };
 
-    private bool _ready;
+    private bool _hovered;
     private bool _pinned;
-    private bool _expanded;
-    private bool _cursorInside;
-    private long _hoverEnterTick;
-    private long _hoverLeaveTick;
-
     private bool _bannerActive;
-    private string _bannerTitle = "";
-    private string _bannerSub = "";
-    private string _bannerColor = "#f27a2e";
-
+    private bool _updatingVolumeUi;
     private bool _lastCaps;
     private bool _lastNum;
-    private string _lastMode = "";
+    private string _currentMode = "";
 
     private int _timerSec = 25 * 60;
     private int _timerTotal = 25 * 60;
     private bool _timerRunning;
-    private bool _stopwatchMode;
-    private int _stopwatchSec;
     private readonly List<string> _shelfFiles = new();
+    private int _activeTab;
+    private long _lastWheelTick;
 
-    private string _weatherCity = "Local";
-    private int _weatherTempC = 28;
-    private string _weatherDesc = "Clear";
-    private int _weatherHighC = 31;
-    private int _weatherLowC = 23;
-    private int _weatherHumidity = 62;
-    private int _weatherWindKmh = 11;
-
-    private string _cachedAlbumB64 = "";
-    private string _cachedAlbumKey = "";
-    private SystemStatsSnapshot _lastStats = new(0, 0, 0, 0);
+    private static readonly (string Title, string Sub)[] TabMeta =
+    {
+        ("Home", "Overview"),
+        ("System & Audio", "Per-App Mixer & Outputs"),
+        ("Media", "Now Playing"),
+        ("Timers", "Pomodoro & Focus"),
+        ("Clipboard", "Recent History"),
+        ("File Shelf", "Parked Files"),
+        ("Notes", "Auto-Saved Scratchpad"),
+        ("Plugins", "Open Ecosystem")
+    };
 
     public NotchWindow(App app)
     {
         _app = app;
         InitializeComponent();
+        LoadNotes();
         Loaded += OnLoaded;
         Closed += OnClosed;
 
-        _app.MediaService.MediaChanged += _ => Dispatcher.Invoke(PushLiveState);
-        _app.PluginHost.PluginTileUpdated += (_, _) => Dispatcher.Invoke(PushLiveState);
+        _app.MediaService.MediaChanged += snap => Dispatcher.Invoke(() => UpdateMediaUi(snap));
+        _app.PluginHost.PluginTileUpdated += (_, _) => Dispatcher.Invoke(RenderPluginTiles);
 
-        _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(55) };
-        _pollTimer.Tick += (_, _) => PollCursorAndState();
-        _pollTimer.Start();
-
-        _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _slowTimer.Tick += (_, _) =>
-        {
-            _lastStats = _app.Telemetry.Sample();
-            CheckLockKeys();
-            PushLiveState();
-        };
-        _slowTimer.Start();
+        _stateTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+        _stateTimer.Tick += (_, _) => EvaluateState();
+        _stateTimer.Start();
 
         _focusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _focusTimer.Tick += (_, _) =>
         {
-            if (_stopwatchMode && _timerRunning) _stopwatchSec++;
-            else if (_timerRunning)
-            {
-                if (_timerSec > 0) _timerSec--;
-                else { _timerRunning = false; ShowBanner("Focus Complete", "Take a short break", "#34d399"); }
-            }
+            if (!_timerRunning) return;
+            if (_timerSec > 0) _timerSec--;
+            else { _timerRunning = false; ShowBanner("Focus Complete!", "Take a short break", Color.FromRgb(52, 211, 153)); }
+            SyncTimerUi();
         };
         _focusTimer.Start();
 
-        _bannerTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2400) };
-        _bannerTimer.Tick += (_, _) => { _bannerTimer.Stop(); _bannerActive = false; PushLiveState(); };
+        _bannerTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2200) };
+        _bannerTimer.Tick += (_, _) => { _bannerTimer.Stop(); _bannerActive = false; EvaluateState(); };
+
+        _hoverOpenTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
+        _hoverOpenTimer.Tick += (_, _) => { _hoverOpenTimer.Stop(); _hovered = true; SyncVolumeFromSystem(); EvaluateState(); };
+
+        _hoverCloseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(240) };
+        _hoverCloseTimer.Tick += (_, _) => { _hoverCloseTimer.Stop(); _hovered = false; EvaluateState(); };
     }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    private void OnLoaded(object sender, RoutedEventArgs e)
     {
         GlassBackdrop.ApplyToolWindowStyle(this);
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
@@ -126,30 +113,14 @@ public partial class NotchWindow : Window
         _hotkeys.Register(GlobalHotkeyManager.MOD_CONTROL | GlobalHotkeyManager.MOD_ALT, 0x44, LaunchDrawOverlay);
         _hotkeys.Register(GlobalHotkeyManager.MOD_CONTROL | GlobalHotkeyManager.MOD_ALT, 0x54, LaunchOcrCapture);
 
-        PositionWindow(340, 68);
-        await InitWebViewAsync();
-        _ = FetchWeatherAsync();
-    }
-
-    private async Task InitWebViewAsync()
-    {
-        try
-        {
-            string userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AetherNotch", "WebView2");
-            var env = await CoreWebView2Environment.CreateAsync(null, userData);
-            await Web.EnsureCoreWebView2Async(env);
-            Web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-            Web.CoreWebView2.Settings.AreDevToolsEnabled = false;
-            Web.CoreWebView2.WebMessageReceived += OnWebMessage;
-            Web.NavigateToString(NotchHtml.Content);
-        }
-        catch (Exception ex) { App.LogError("NotchWebView", ex); }
+        SyncVolumeFromSystem();
+        UpdateMediaUi(_app.MediaService.Current);
+        ApplyLiveConfig();
     }
 
     private void OnClosed(object? sender, EventArgs e)
     {
-        _pollTimer.Stop();
-        _slowTimer.Stop();
+        _stateTimer.Stop();
         _focusTimer.Stop();
         _hotkeys?.Dispose();
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
@@ -158,112 +129,38 @@ public partial class NotchWindow : Window
 
     public void ApplyLiveConfig()
     {
-        _lastMode = "";
-        PushLiveState();
+        var c = _app.Config;
+        bool isLight = c.ThemePreset == "silver";
+        byte alpha = (byte)Math.Clamp((int)Math.Round((double)c.ClosedOpacity * 2.55), 140, 252);
+        RootShell.Background = new SolidColorBrush(isLight ? Color.FromArgb(alpha, 244, 244, 246) : Color.FromArgb(alpha, 9, 9, 11));
+
+        Color borderCol = Color.FromArgb(36, 255, 255, 255);
+        if (c.EdgeLightEnabled && !string.IsNullOrWhiteSpace(c.EdgeLightColor))
+        {
+            try { borderCol = (Color)ColorConverter.ConvertFromString(c.EdgeLightColor); borderCol.A = (byte)Math.Clamp(c.EdgeLightIntensity * 2, 60, 220); }
+            catch { }
+        }
+        RootShell.BorderBrush = new SolidColorBrush(borderCol);
+        RootShell.BorderThickness = new Thickness(c.OutlineEnabled ? Math.Clamp(c.OutlineWidth, 1, 3) : 0);
+
+        // Eyes style
+        Color eyeCol = c.EyesStyle switch
+        {
+            "jade" => Color.FromRgb(52, 211, 153),
+            "classic" or "bubble" => Colors.White,
+            _ => Color.FromRgb(245, 158, 11)
+        };
+        LeftEye.Background = RightEye.Background = new SolidColorBrush(eyeCol);
+
+        _currentMode = "";
+        EvaluateState();
     }
 
     private void TogglePinned()
     {
         _pinned = !_pinned;
-        _expanded = _pinned;
-        PushLiveState();
-    }
-
-    private void PollCursorAndState()
-    {
-        if (!_app.Config.EnableDynamicIsland || !_ready) return;
-
-        IntPtr hwnd = new WindowInteropHelper(this).Handle;
-        var mon = _app.WindowMonitor.Evaluate(
-            hwnd,
-            isHovered: false,
-            isPinned: false,
-            shrinkOnMaximized: _app.Config.VisibilityMode == "smart",
-            expandOnDesktop: false,
-            hideOnFullscreen: _app.Config.HideOnFullscreen);
-
-        if (mon == NotchDisplayState.HiddenFullscreen || _app.Config.VisibilityMode == "hidden")
-        {
-            if (IsVisible && !_pinned) Hide();
-            return;
-        }
-        if (!IsVisible) Show();
-
-        if (!GetCursorPos(out POINT pt)) return;
-        var src = PresentationSource.FromVisual(this);
-        double dpiX = src?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
-        double dpiY = src?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
-        double cx = pt.X / dpiX;
-        double cy = pt.Y / dpiY;
-
-        bool inside = cx >= Left - 6 && cx <= Left + Width + 6 && cy >= Top && cy <= Top + Height + 6;
-        long now = Environment.TickCount64;
-
-        if (inside && !_cursorInside)
-        {
-            _cursorInside = true;
-            _hoverEnterTick = now;
-        }
-        else if (!inside && _cursorInside)
-        {
-            _cursorInside = false;
-            _hoverLeaveTick = now;
-        }
-
-        if (_app.Config.OpensOn == "hover")
-        {
-            if (_cursorInside && !_expanded && now - _hoverEnterTick >= Math.Clamp(_app.Config.HoverOpenDelayMs, 0, 800))
-                _expanded = true;
-            else if (!_cursorInside && _expanded && !_pinned && now - _hoverLeaveTick >= Math.Clamp(_app.Config.CloseDelayMs, 40, 1200))
-                _expanded = false;
-        }
-
-        string mode = _expanded || _pinned
-            ? "expanded"
-            : _bannerActive
-                ? "banner"
-                : _app.Config.VisibilityMode == "minimal"
-                    ? "arrow"
-                    : (mon == NotchDisplayState.CompactNotch ? (_app.Config.MaximizedBehavior == "arrow" ? "arrow" : "compact") : "resting");
-
-        if (mode != _lastMode)
-        {
-            _lastMode = mode;
-            double scale = Math.Clamp(_app.Config.NotchSizePercent / 100.0, 0.75, 1.3);
-            switch (mode)
-            {
-                case "expanded": PositionWindow(700, 386); break;
-                case "banner":   PositionWindow(380, 74); break;
-                case "arrow":    PositionWindow(130, 32); break;
-                case "compact":  PositionWindow(Math.Round(210 * scale), 42); break;
-                default:         PositionWindow(Math.Round(340 * scale), 64); break;
-            }
-            PushLiveState();
-        }
-
-        // Send normalized eye-tracking coordinates when Eyes are enabled and notch is closed
-        if (_app.Config.EnableEyes && mode != "expanded" && Web.CoreWebView2 != null)
-        {
-            double nx = Math.Clamp((cx - (Left + Width / 2.0)) / 420.0, -1, 1);
-            double ny = Math.Clamp((cy - (Top + Height / 2.0)) / 320.0, -1, 1);
-            _ = Web.CoreWebView2.ExecuteScriptAsync($"window.setEyePos && window.setEyePos({nx:F2},{ny:F2},{(_cursorInside ? "true" : "false")});");
-        }
-    }
-
-    private void PositionWindow(double w, double h)
-    {
-        Width = w;
-        Height = h;
-        Left = Math.Round((SystemParameters.PrimaryScreenWidth - w) / 2.0);
-        Top = 0;
-    }
-
-    private void CheckLockKeys()
-    {
-        bool caps = (GetKeyState(0x14) & 1) != 0;
-        bool num = (GetKeyState(0x90) & 1) != 0;
-        if (caps != _lastCaps) { _lastCaps = caps; ShowBanner(caps ? "Caps Lock ON" : "Caps Lock OFF", "Keyboard lock", caps ? "#34d399" : "#94a3b8"); }
-        else if (num != _lastNum) { _lastNum = num; ShowBanner(num ? "Num Lock ON" : "Num Lock OFF", "Keyboard lock", num ? "#34d399" : "#94a3b8"); }
+        PinBtn.Style = (Style)FindResource(_pinned ? "DockTabActiveBtn" : "DockTabBtn");
+        EvaluateState();
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -276,7 +173,8 @@ public partial class NotchWindow : Window
                 {
                     string txt = Clipboard.GetText();
                     _app.SystemServices.RecordClipboardText(txt);
-                    ShowBanner("Copied to Clipboard", txt.Replace('\n', ' ').Trim(), _app.ThemeManager.AccentHex);
+                    RenderClipboardList();
+                    ShowBanner("Copied to Clipboard", txt.Replace('\n', ' ').Trim(), _app.ThemeManager.Current.Accent);
                 }
             }
             catch { }
@@ -284,167 +182,316 @@ public partial class NotchWindow : Window
         else if (msg == WM_DEVICECHANGE)
         {
             int wp = wParam.ToInt32();
-            if (wp == DBT_DEVICEARRIVAL) ShowBanner("USB Connected", "Hardware device attached", "#34d399");
-            else if (wp == DBT_DEVICEREMOVECOMPLETE) ShowBanner("USB Removed", "Hardware device disconnected", "#f59e0b");
+            if (wp == DBT_DEVICEARRIVAL) ShowBanner("USB Connected", "Hardware device attached", Color.FromRgb(52, 211, 153));
+            else if (wp == DBT_DEVICEREMOVECOMPLETE) ShowBanner("USB Removed", "Hardware disconnected", Color.FromRgb(245, 158, 11));
         }
         return IntPtr.Zero;
     }
 
-    private void ShowBanner(string title, string sub, string color)
+    private void ShowBanner(string title, string sub, Color dotColor)
     {
         if (!_app.Config.ShowEventsOverApps) return;
-        _bannerTitle = title;
-        _bannerSub = sub.Length > 48 ? sub[..47] + "…" : sub;
-        _bannerColor = color;
+        BannerTitleText.Text = title;
+        BannerSubText.Text = sub;
+        BannerDot.Fill = new SolidColorBrush(dotColor);
         _bannerActive = true;
         _bannerTimer.Stop();
         _bannerTimer.Start();
-        PushLiveState();
+        EvaluateState();
     }
 
-    private async void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    private void OnShellMouseEnter(object sender, MouseEventArgs e)
     {
-        try
-        {
-            using var doc = JsonDocument.Parse(e.TryGetWebMessageAsString());
-            var root = doc.RootElement;
-            string cmd = root.GetProperty("cmd").GetString() ?? "";
+        _hoverCloseTimer.Stop();
+        if (_app.Config.OpensOn != "hover") return;
+        int delay = Math.Clamp(_app.Config.HoverOpenDelayMs, 0, 800);
+        if (delay <= 15) { _hovered = true; SyncVolumeFromSystem(); EvaluateState(); }
+        else { _hoverOpenTimer.Interval = TimeSpan.FromMilliseconds(delay); _hoverOpenTimer.Start(); }
+    }
 
-            switch (cmd)
+    private void OnShellMouseLeave(object sender, MouseEventArgs e)
+    {
+        _hoverOpenTimer.Stop();
+        int delay = Math.Clamp(_app.Config.CloseDelayMs, 40, 1200);
+        _hoverCloseTimer.Interval = TimeSpan.FromMilliseconds(delay);
+        _hoverCloseTimer.Start();
+    }
+
+    private void OnShellClick(object sender, MouseButtonEventArgs e)
+    {
+        if (_currentMode != "expanded")
+        {
+            _hovered = true;
+            SyncVolumeFromSystem();
+            EvaluateState();
+        }
+    }
+
+    private void OnShellMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+        {
+            _app.AudioMixer.SetMasterVolume(_app.AudioMixer.MasterVolume + (e.Delta > 0 ? 0.05f : -0.05f));
+            SyncVolumeFromSystem();
+            e.Handled = true;
+            return;
+        }
+        if (_currentMode != "expanded" || !_app.Config.ScrollSwitchesTabs) return;
+        long now = Environment.TickCount64;
+        if (now - _lastWheelTick < 160) { e.Handled = true; return; }
+        _lastWheelTick = now;
+        int next = (_activeTab + (e.Delta < 0 ? 1 : -1) + 8) % 8;
+        SetActiveTab(next);
+        e.Handled = true;
+    }
+
+    private void EvaluateState()
+    {
+        bool caps = (GetKeyState(0x14) & 1) != 0;
+        bool num = (GetKeyState(0x90) & 1) != 0;
+        if (caps != _lastCaps) { _lastCaps = caps; ShowBanner(caps ? "Caps Lock ON" : "Caps Lock OFF", "Keyboard lock", caps ? Color.FromRgb(52, 211, 153) : Color.FromRgb(148, 163, 184)); }
+        else if (num != _lastNum) { _lastNum = num; ShowBanner(num ? "Num Lock ON" : "Num Lock OFF", "Keyboard lock", num ? Color.FromRgb(52, 211, 153) : Color.FromRgb(148, 163, 184)); }
+
+        var c = _app.Config;
+        string fmt = c.TimeFormat == "24h" ? "HH:mm" : "h:mm tt";
+        string nowStr = DateTime.Now.ToString(fmt);
+        int bat = (int)Math.Round((double)Math.Clamp(WinForms.SystemInformation.PowerStatus.BatteryLifePercent * 100f, 0f, 100f));
+
+        CompactClockText.Text = _timerRunning ? $"{_timerSec / 60:D2}:{_timerSec % 60:D2}" : nowStr;
+        CompactBatText.Text = c.ShowClosedBattery ? $"{bat}%" : "";
+        RestingBatText.Text = c.ShowClosedBattery ? $"{bat}%" : "";
+        HubBatText.Text = $"{bat}%";
+        HomeBatText.Text = $"{bat}%";
+
+        var stats = _app.Telemetry.Sample();
+        HomeCpuText.Text = $"{Math.Round((double)stats.CpuPercent)}%";
+        HomeRamText.Text = $"{Math.Round((double)stats.RamPercent)}%";
+
+        bool mic = c.ShowClosedPrivacy && SystemServices.IsPrivacyDeviceInUse("microphone");
+        bool cam = c.ShowClosedPrivacy && SystemServices.IsPrivacyDeviceInUse("webcam");
+        CompactMicDot.Visibility = RestingMicDot.Visibility = mic ? Visibility.Visible : Visibility.Collapsed;
+        CompactCamDot.Visibility = RestingCamDot.Visibility = cam ? Visibility.Visible : Visibility.Collapsed;
+
+        EyesPanel.Visibility = c.EnableEyes ? Visibility.Visible : Visibility.Collapsed;
+        RestingInfoPanel.Visibility = c.EnableEyes ? Visibility.Collapsed : Visibility.Visible;
+        if (!c.EnableEyes)
+        {
+            var snap = _app.MediaService.Current;
+            if (c.ShowClosedNowPlaying && snap.HasSession) RestingLeftText.Text = snap.Title;
+            else RestingLeftText.Text = (c.EnableCatPet ? "🐱 " : "") + (c.ShowClosedTime ? nowStr : "AetherNotch") + (c.ShowClosedDate ? $" • {DateTime.Now:ddd d}" : "");
+        }
+
+        IntPtr hwnd = new WindowInteropHelper(this).Handle;
+        var mon = _app.WindowMonitor.Evaluate(hwnd, _hovered, _pinned,
+            shrinkOnMaximized: c.VisibilityMode == "smart",
+            expandOnDesktop: false,
+            hideOnFullscreen: c.HideOnFullscreen);
+
+        if (mon == NotchDisplayState.HiddenFullscreen || (c.VisibilityMode == "hidden" && !_pinned))
+        {
+            if (IsVisible) Hide();
+            return;
+        }
+        if (c.EnableDynamicIsland && !IsVisible) Show();
+
+        string mode = (_hovered || _pinned)
+            ? "expanded"
+            : _bannerActive
+                ? "banner"
+                : c.VisibilityMode == "minimal"
+                    ? "arrow"
+                    : (mon == NotchDisplayState.CompactNotch ? (c.MaximizedBehavior == "arrow" ? "arrow" : "compact") : "resting");
+
+        if (mode == _currentMode) return;
+        _currentMode = mode;
+
+        ArrowView.Visibility = mode == "arrow" ? Visibility.Visible : Visibility.Collapsed;
+        CompactView.Visibility = mode == "compact" ? Visibility.Visible : Visibility.Collapsed;
+        RestingView.Visibility = mode == "resting" ? Visibility.Visible : Visibility.Collapsed;
+        BannerView.Visibility = mode == "banner" ? Visibility.Visible : Visibility.Collapsed;
+        HubView.Visibility = mode == "expanded" ? Visibility.Visible : Visibility.Collapsed;
+
+        bool isIsland = c.NotchStyle == "island";
+        double topOff = isIsland ? 8 : 0;
+        double scale = Math.Clamp(c.NotchSizePercent / 100.0, 0.75, 1.3);
+
+        switch (mode)
+        {
+            case "arrow":
+                AnimateShell(100, 30, 0, new CornerRadius(0, 0, 10, 10));
+                break;
+            case "compact":
+                AnimateShell(Math.Round(196 * scale), 38, isIsland ? 4 : 0, isIsland ? new CornerRadius(14) : new CornerRadius(0, 0, 14, 14));
+                break;
+            case "banner":
+                AnimateShell(356, 62, topOff, isIsland ? new CornerRadius(20) : new CornerRadius(0, 0, 18, 18));
+                break;
+            case "expanded":
+                AnimateShell(690, 368, topOff, isIsland ? new CornerRadius(24) : new CornerRadius(0, 0, 24, 24));
+                break;
+            default:
+                AnimateShell(Math.Round(304 * scale), 48, topOff, isIsland ? new CornerRadius(18) : new CornerRadius(0, 0, 16, 16));
+                break;
+        }
+    }
+
+    private void AnimateShell(double targetW, double targetH, double targetTop, CornerRadius radius)
+    {
+        RootShell.CornerRadius = radius;
+        double targetLeft = Math.Round((SystemParameters.PrimaryScreenWidth - targetW) / 2.0);
+        var dur = TimeSpan.FromMilliseconds(210);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        BeginAnimation(WidthProperty, new DoubleAnimation(targetW, dur) { EasingFunction = ease });
+        BeginAnimation(HeightProperty, new DoubleAnimation(targetH, dur) { EasingFunction = ease });
+        BeginAnimation(LeftProperty, new DoubleAnimation(targetLeft, dur) { EasingFunction = ease });
+        BeginAnimation(TopProperty, new DoubleAnimation(targetTop, dur) { EasingFunction = ease });
+    }
+
+    private void SetActiveTab(int idx)
+    {
+        _activeTab = idx;
+        HeaderTitle.Text = TabMeta[idx].Title;
+        HeaderSub.Text = "  •  " + TabMeta[idx].Sub;
+
+        UIElement[] panes = { PaneHome, PaneSystem, PaneMedia, PaneTimers, PaneClipboard, PaneFiles, PaneNotes, PanePlugins };
+        Button[] btns = { DockBtn0, DockBtn1, DockBtn2, DockBtn3, DockBtn4, DockBtn5, DockBtn6, DockBtn7 };
+        for (int i = 0; i < panes.Length; i++)
+        {
+            panes[i].Visibility = i == idx ? Visibility.Visible : Visibility.Collapsed;
+            btns[i].Style = (Style)FindResource(i == idx ? "DockTabActiveBtn" : "DockTabBtn");
+        }
+        if (idx == 1) RefreshMixerUi();
+        if (idx == 4) RenderClipboardList();
+        if (idx == 5) RenderFilesList();
+        if (idx == 7) RenderPluginTiles();
+    }
+
+    private void OnDockTab0(object s, RoutedEventArgs e) => SetActiveTab(0);
+    private void OnDockTab1(object s, RoutedEventArgs e) => SetActiveTab(1);
+    private void OnDockTab2(object s, RoutedEventArgs e) => SetActiveTab(2);
+    private void OnDockTab3(object s, RoutedEventArgs e) => SetActiveTab(3);
+    private void OnDockTab4(object s, RoutedEventArgs e) => SetActiveTab(4);
+    private void OnDockTab5(object s, RoutedEventArgs e) => SetActiveTab(5);
+    private void OnDockTab6(object s, RoutedEventArgs e) => SetActiveTab(6);
+    private void OnDockTab7(object s, RoutedEventArgs e) => SetActiveTab(7);
+    private void OnOpenClipTabClick(object s, RoutedEventArgs e) => SetActiveTab(4);
+    private void OnOpenSystemTabClick(object s, RoutedEventArgs e) => SetActiveTab(1);
+    private void OnPinClick(object s, RoutedEventArgs e) => TogglePinned();
+    private void OnOpenSettingsClick(object s, RoutedEventArgs e) => _app.ShowControlCenter();
+    private void OnCloseHubClick(object s, RoutedEventArgs e) { _pinned = false; _hovered = false; EvaluateState(); }
+
+    // ---- Media & Audio ----
+    private void UpdateMediaUi(MediaSnapshot snap)
+    {
+        MediaArtImg.Source = snap.AlbumArt;
+        HomeMediaTitle.Text = snap.HasSession ? snap.Title : "No media playing";
+        HomeMediaArtist.Text = snap.HasSession ? (string.IsNullOrWhiteSpace(snap.Artist) ? "Now Playing" : snap.Artist) : "Spotify, YouTube...";
+        MediaTitleBig.Text = snap.HasSession ? snap.Title : "Nothing Playing";
+        MediaArtistBig.Text = snap.HasSession ? (string.IsNullOrWhiteSpace(snap.Artist) ? "Now Playing" : snap.Artist) : "Play Spotify, YouTube, or any media app";
+        MediaLyricBig.Text = snap.LyricLine ?? "";
+        HomePlayBtn.Content = snap.IsPlaying ? "\uE769" : "\uE768";
+        MediaPlayBigBtn.Content = snap.IsPlaying ? "⏸ Pause" : "▶ Play";
+    }
+
+    private async void OnPrevClick(object s, RoutedEventArgs e) => await _app.MediaService.PreviousAsync();
+    private async void OnPlayPauseClick(object s, RoutedEventArgs e) => await _app.MediaService.TogglePlayPauseAsync();
+    private async void OnNextClick(object s, RoutedEventArgs e) => await _app.MediaService.NextAsync();
+
+    private void SyncVolumeFromSystem()
+    {
+        _updatingVolumeUi = true;
+        int pct = (int)Math.Round((double)_app.AudioMixer.MasterVolume * 100.0);
+        HomeVolSlider.Value = pct;
+        HomeVolPct.Text = _app.AudioMixer.IsMuted ? "Muted" : $"{pct}%";
+        HomeMuteBtn.Content = _app.AudioMixer.IsMuted ? "Unmute" : "Mute";
+        _updatingVolumeUi = false;
+    }
+
+    private void OnMasterVolumeChanged(object s, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_updatingVolumeUi || _app == null || HomeVolPct == null) return;
+        int pct = (int)Math.Round(e.NewValue);
+        HomeVolPct.Text = $"{pct}%";
+        _app.AudioMixer.SetMasterVolume(pct / 100f);
+    }
+    private void OnMuteClick(object s, RoutedEventArgs e) { _app.AudioMixer.ToggleMute(); SyncVolumeFromSystem(); }
+    private void OnRefreshMixerClick(object s, RoutedEventArgs e) => RefreshMixerUi();
+
+    private void RefreshMixerUi()
+    {
+        AppMixerList.Children.Clear();
+        var sessions = _app.AudioMixer.GetActiveSessions();
+        if (sessions.Count == 0)
+        {
+            AppMixerList.Children.Add(new TextBlock { Text = "No active audio apps right now", Foreground = new SolidColorBrush(Color.FromRgb(139, 143, 156)), FontSize = 11 });
+        }
+        else
+        {
+            foreach (var sess in sessions)
             {
-                case "ready":
-                    _ready = true;
-                    PushLiveState();
-                    break;
-                case "openClick":
-                    _expanded = true;
-                    PushLiveState();
-                    break;
-                case "closeClick":
-                    _pinned = false;
-                    _expanded = false;
-                    PushLiveState();
-                    break;
-                case "togglePin":
-                    TogglePinned();
-                    break;
-                case "openSettings":
-                    _app.ShowControlCenter();
-                    break;
-                case "mediaPrev": await _app.MediaService.PreviousAsync(); break;
-                case "mediaPlayPause": await _app.MediaService.TogglePlayPauseAsync(); break;
-                case "mediaNext": await _app.MediaService.NextAsync(); break;
-                case "setMasterVol":
-                    _app.AudioMixer.SetMasterVolume((float)(root.GetProperty("val").GetDouble() / 100.0));
-                    PushLiveState();
-                    break;
-                case "toggleMute":
-                    _app.AudioMixer.ToggleMute();
-                    PushLiveState();
-                    break;
-                case "setAppVol":
-                    _app.AudioMixer.SetAppVolume(root.GetProperty("pid").GetInt32(), (float)(root.GetProperty("val").GetDouble() / 100.0));
-                    break;
-                case "setOutput":
-                    _app.AudioMixer.SetDefaultOutputDevice(root.GetProperty("id").GetString() ?? "");
-                    PushLiveState();
-                    break;
-                case "timerToggle":
-                    _timerRunning = !_timerRunning;
-                    PushLiveState();
-                    break;
-                case "timerReset":
-                    _timerRunning = false;
-                    _timerSec = _timerTotal;
-                    _stopwatchSec = 0;
-                    PushLiveState();
-                    break;
-                case "timerPreset":
-                    _stopwatchMode = root.GetProperty("mode").GetString() == "stopwatch";
-                    int mins = root.GetProperty("mins").GetInt32();
-                    _timerRunning = false;
-                    _timerTotal = mins * 60;
-                    _timerSec = _timerTotal;
-                    _stopwatchSec = 0;
-                    PushLiveState();
-                    break;
-                case "copyText":
-                    Clipboard.SetText(root.GetProperty("text").GetString() ?? "");
-                    ShowBanner("Copied", "Saved to clipboard", _app.ThemeManager.AccentHex);
-                    break;
-                case "saveNotes":
-                    SaveNotes(root.GetProperty("text").GetString() ?? "");
-                    break;
-                case "browseFiles":
-                    var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Add files to AetherNotch Shelf" };
-                    if (dlg.ShowDialog() == true)
-                    {
-                        foreach (string f in dlg.FileNames) if (!_shelfFiles.Contains(f)) _shelfFiles.Insert(0, f);
-                        PushLiveState();
-                    }
-                    break;
-                case "openFile":
-                    string fp = root.GetProperty("path").GetString() ?? "";
-                    if (File.Exists(fp)) Process.Start(new ProcessStartInfo(fp) { UseShellExecute = true });
-                    break;
-                case "clearFiles":
-                    _shelfFiles.Clear();
-                    PushLiveState();
-                    break;
-                case "tool":
-                    RunQuickTool(root.GetProperty("name").GetString() ?? "");
-                    break;
-                case "pluginEvent":
-                    _app.PluginHost.SendMessage(
-                        root.GetProperty("pluginId").GetString() ?? "",
-                        new { type = "event", id = root.GetProperty("id").GetString(), kind = root.GetProperty("kind").GetString(), value = root.GetProperty("val").ToString() });
-                    break;
+                var row = new Grid { Margin = new Thickness(0, 0, 0, 7) };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(95) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var lbl = new TextBlock { Text = sess.DisplayName, Foreground = Brushes.White, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+                var sld = new Slider { Minimum = 0, Maximum = 100, Value = Math.Round((double)sess.Volume * 100.0), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                int pid = sess.ProcessId;
+                sld.ValueChanged += (_, ev) => _app.AudioMixer.SetAppVolume(pid, (float)(ev.NewValue / 100.0));
+                Grid.SetColumn(lbl, 0); Grid.SetColumn(sld, 1);
+                row.Children.Add(lbl); row.Children.Add(sld);
+                AppMixerList.Children.Add(row);
             }
         }
-        catch (Exception ex) { App.LogError("NotchWebMsg", ex); }
-    }
 
-    private void RunQuickTool(string name)
-    {
-        switch (name)
+        OutputDeviceList.Children.Clear();
+        foreach (var dev in _app.AudioMixer.GetOutputDevices())
         {
-            case "color": LaunchColorPicker(); break;
-            case "draw": LaunchDrawOverlay(); break;
-            case "ocr": LaunchOcrCapture(); break;
-            case "coffee":
-                bool next = !_app.SystemServices.CoffeeEnabled;
-                _app.SystemServices.SetCoffeeMode(next);
-                ShowBanner(next ? "Coffee Stay-Awake ON" : "Coffee OFF", next ? "PC stays awake" : "Normal sleep", "#f59e0b");
-                break;
-            case "memo":
-                string msg = _app.VoiceMemo.ToggleRecording();
-                ShowBanner(_app.VoiceMemo.IsRecording ? "Recording Memo" : "Memo Saved", msg, _app.VoiceMemo.IsRecording ? "#ef4444" : "#34d399");
-                break;
-            case "launcher":
-                _app.ToggleLauncher();
-                break;
+            var btn = new Button
+            {
+                Content = (dev.IsDefault ? "● " : "") + dev.FriendlyName,
+                Style = (Style)FindResource(dev.IsDefault ? "WhitePillBtn" : "PillBtn"),
+                Margin = new Thickness(0, 0, 0, 6),
+                HorizontalContentAlignment = HorizontalAlignment.Left
+            };
+            string id = dev.Id;
+            btn.Click += (_, _) => { _app.AudioMixer.SetDefaultOutputDevice(id); RefreshMixerUi(); };
+            OutputDeviceList.Children.Add(btn);
         }
-        PushLiveState();
     }
 
-    private void LaunchColorPicker()
+    // ---- Timer ----
+    private void SyncTimerUi()
     {
-        var win = new ColorPickerWindow((hex, _) =>
-        {
-            _app.SystemServices.RecordClipboardText(hex);
-            ShowBanner($"Color {hex}", "Copied to clipboard", hex);
-        });
-        win.Show();
+        string s = $"{_timerSec / 60:D2}:{_timerSec % 60:D2}";
+        HomeTimerText.Text = TimerBigText.Text = s;
+        HomeTimerBtn.Content = TimerBigBtn.Content = _timerRunning ? "Pause" : "Start";
     }
-    private void LaunchDrawOverlay() => new DrawOverlayWindow(_app.ThemeManager.Current.Accent).Show();
-    private void LaunchOcrCapture()
+    private void OnTimerToggleClick(object s, RoutedEventArgs e) { _timerRunning = !_timerRunning; SyncTimerUi(); }
+    private void OnTimerResetClick(object s, RoutedEventArgs e) { _timerRunning = false; _timerSec = _timerTotal; SyncTimerUi(); }
+    private void SetPreset(int m) { _timerRunning = false; _timerTotal = _timerSec = m * 60; SyncTimerUi(); }
+    private void OnPreset25Click(object s, RoutedEventArgs e) => SetPreset(25);
+    private void OnPreset5Click(object s, RoutedEventArgs e) => SetPreset(5);
+    private void OnPreset15Click(object s, RoutedEventArgs e) => SetPreset(15);
+    private void OnPreset45Click(object s, RoutedEventArgs e) => SetPreset(45);
+
+    // ---- Clipboard, Files, Notes, Plugins & Tools ----
+    private void RenderClipboardList()
     {
-        var win = new OcrCaptureWindow(txt =>
+        var list = _app.SystemServices.ClipboardHistory;
+        HomeClipLatest.Text = list.Count > 0 ? list[0] : "Copy text anywhere to save here";
+        ClipboardList.Children.Clear();
+        foreach (string item in list.Take(12))
         {
-            _app.SystemServices.RecordClipboardText(txt);
-            ShowBanner("OCR Extracted", txt.Replace('\n', ' '), _app.ThemeManager.AccentHex);
-        });
-        win.Show();
+            string full = item;
+            var btn = new Button
+            {
+                Content = item.Replace('\n', ' ').Trim(),
+                Style = (Style)FindResource("PillBtn"),
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 5)
+            };
+            btn.Click += (_, _) => { Clipboard.SetText(full); ShowBanner("Copied", full, _app.ThemeManager.Current.Accent); };
+            ClipboardList.Children.Add(btn);
+        }
     }
 
     private void OnFilesDropped(object sender, DragEventArgs e)
@@ -452,107 +499,67 @@ public partial class NotchWindow : Window
         if (e.Data.GetDataPresent(DataFormats.FileDrop) && e.Data.GetData(DataFormats.FileDrop) is string[] files)
         {
             foreach (string f in files) if (!_shelfFiles.Contains(f)) _shelfFiles.Insert(0, f);
-            ShowBanner("Parked on File Shelf", $"{files.Length} file(s) added", _app.ThemeManager.AccentHex);
-            PushLiveState();
+            RenderFilesList();
+            ShowBanner("Added to File Shelf", $"{files.Length} file(s) parked", _app.ThemeManager.Current.Accent);
+        }
+    }
+    private void OnBrowseFilesClick(object s, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Multiselect = true, Title = "Add files to AetherNotch Shelf" };
+        if (dlg.ShowDialog() == true) { foreach (string f in dlg.FileNames) if (!_shelfFiles.Contains(f)) _shelfFiles.Insert(0, f); RenderFilesList(); }
+    }
+    private void OnClearFilesClick(object s, RoutedEventArgs e) { _shelfFiles.Clear(); RenderFilesList(); }
+    private void RenderFilesList()
+    {
+        FilesList.Children.Clear();
+        if (_shelfFiles.Count == 0) { FilesList.Children.Add(new TextBlock { Text = "Shelf is empty — drag files onto the island or click Browse", Foreground = new SolidColorBrush(Color.FromRgb(139, 143, 156)), FontSize = 11 }); return; }
+        foreach (string f in _shelfFiles)
+        {
+            string path = f;
+            var btn = new Button { Content = "📄 " + Path.GetFileName(f), Style = (Style)FindResource("PillBtn"), HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 0, 5) };
+            btn.Click += (_, _) => { if (File.Exists(path)) Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); };
+            FilesList.Children.Add(btn);
         }
     }
 
     private static string NotesPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AetherNotch", "notes.md");
-    private static string LoadNotes() { try { return File.Exists(NotesPath) ? File.ReadAllText(NotesPath) : ""; } catch { return ""; } }
-    private static void SaveNotes(string txt) { try { Directory.CreateDirectory(Path.GetDirectoryName(NotesPath)!); File.WriteAllText(NotesPath, txt); } catch { } }
+    private void LoadNotes() { try { if (File.Exists(NotesPath)) NotesBox.Text = File.ReadAllText(NotesPath); } catch { } }
+    private void OnNotesChanged(object s, TextChangedEventArgs e) { try { Directory.CreateDirectory(Path.GetDirectoryName(NotesPath)!); File.WriteAllText(NotesPath, NotesBox.Text); } catch { } }
 
-    private async Task FetchWeatherAsync()
+    private void RenderPluginTiles()
     {
-        try
+        PluginTilesPanel.Children.Clear();
+        var tiles = _app.PluginHost.GetTilesSnapshot();
+        if (tiles.Count == 0) { PluginTilesPanel.Children.Add(new TextBlock { Text = "No active plugin tiles. Open Settings → Plugins to install.", Foreground = new SolidColorBrush(Color.FromRgb(139, 143, 156)), FontSize = 11 }); return; }
+        foreach (var kv in tiles)
         {
-            _http.DefaultRequestHeaders.UserAgent.ParseAdd("AetherNotch/4.0");
-            string json = await _http.GetStringAsync("https://wttr.in/?format=j1");
-            using var doc = JsonDocument.Parse(json);
-            var cur = doc.RootElement.GetProperty("current_condition")[0];
-            _weatherTempC = int.TryParse(cur.GetProperty("temp_C").GetString(), out int tc) ? tc : 28;
-            _weatherHumidity = int.TryParse(cur.GetProperty("humidity").GetString(), out int hm) ? hm : 60;
-            _weatherWindKmh = int.TryParse(cur.GetProperty("windspeedKmph").GetString(), out int ws) ? ws : 10;
-            _weatherDesc = cur.GetProperty("weatherDesc")[0].GetProperty("value").GetString() ?? "Clear";
-            var area = doc.RootElement.GetProperty("nearest_area")[0];
-            _weatherCity = area.GetProperty("areaName")[0].GetProperty("value").GetString() ?? "Local";
-            var w0 = doc.RootElement.GetProperty("weather")[0];
-            _weatherHighC = int.TryParse(w0.GetProperty("maxtempC").GetString(), out int hi) ? hi : _weatherTempC + 3;
-            _weatherLowC = int.TryParse(w0.GetProperty("mintempC").GetString(), out int lo) ? lo : _weatherTempC - 4;
-            Dispatcher.Invoke(PushLiveState);
-        }
-        catch { }
-    }
-
-    private string GetAlbumArtBase64(MediaSnapshot snap)
-    {
-        string key = $"{snap.Title}|{snap.Artist}";
-        if (key == _cachedAlbumKey) return _cachedAlbumB64;
-        _cachedAlbumKey = key;
-        if (snap.AlbumArt == null) { _cachedAlbumB64 = ""; return ""; }
-        try
-        {
-            var enc = new PngBitmapEncoder();
-            enc.Frames.Add(BitmapFrame.Create(snap.AlbumArt));
-            using var ms = new MemoryStream();
-            enc.Save(ms);
-            _cachedAlbumB64 = "data:image/png;base64," + Convert.ToBase64String(ms.ToArray());
-        }
-        catch { _cachedAlbumB64 = ""; }
-        return _cachedAlbumB64;
-    }
-
-    private void PushLiveState()
-    {
-        if (!_ready || Web.CoreWebView2 == null) return;
-        try
-        {
-            var now = DateTime.Now;
-            string timeFmt = _app.Config.TimeFormat == "24h" ? "HH:mm" : (_app.Config.TimeFormat == "12h" ? "h:mm tt" : "h:mm tt");
-            var power = WinForms.SystemInformation.PowerStatus;
-            int batPct = (int)Math.Round((double)Math.Clamp(power.BatteryLifePercent * 100f, 0f, 100f));
-            bool charging = power.PowerLineStatus == WinForms.PowerLineStatus.Online;
-
-            var snap = _app.MediaService.Current;
-            int dispTemp = _app.Config.TempUnit == "f" ? (int)Math.Round(_weatherTempC * 9.0 / 5.0 + 32) : _weatherTempC;
-            int dispHi = _app.Config.TempUnit == "f" ? (int)Math.Round(_weatherHighC * 9.0 / 5.0 + 32) : _weatherHighC;
-            int dispLo = _app.Config.TempUnit == "f" ? (int)Math.Round(_weatherLowC * 9.0 / 5.0 + 32) : _weatherLowC;
-
-            var payload = new
+            string pid = kv.Key;
+            PluginTilesPanel.Children.Add(new Border
             {
-                mode = string.IsNullOrEmpty(_lastMode) ? "resting" : _lastMode,
-                pinned = _pinned,
-                accent = _app.ThemeManager.AccentHex,
-                config = _app.Config,
-                time = now.ToString(timeFmt),
-                shortDate = now.ToString("ddd, d MMM"),
-                battery = batPct,
-                charging,
-                micActive = _app.Config.ShowClosedPrivacy && SystemServices.IsPrivacyDeviceInUse("microphone"),
-                camActive = _app.Config.ShowClosedPrivacy && SystemServices.IsPrivacyDeviceInUse("webcam"),
-                coffeeOn = _app.SystemServices.CoffeeEnabled,
-                memoRec = _app.VoiceMemo.IsRecording,
-                banner = new { active = _bannerActive, title = _bannerTitle, sub = _bannerSub, color = _bannerColor },
-                stats = new { cpu = Math.Round((double)_lastStats.CpuPercent), ram = Math.Round((double)_lastStats.RamPercent), down = Math.Round((double)_lastStats.NetDownKBps, 1), up = Math.Round((double)_lastStats.NetUpKBps, 1) },
-                media = new { has = snap.HasSession, playing = snap.IsPlaying, title = snap.Title, artist = snap.Artist, lyric = snap.LyricLine ?? "", art = GetAlbumArtBase64(snap) },
-                spectrum = _app.WasapiLoopback.GetBandsCopy().Take(20).ToArray(),
-                audio = new
-                {
-                    master = (int)Math.Round((double)_app.AudioMixer.MasterVolume * 100.0),
-                    muted = _app.AudioMixer.IsMuted,
-                    apps = _app.AudioMixer.GetActiveSessions().Take(6).Select(a => new { pid = a.ProcessId, name = a.DisplayName, vol = (int)Math.Round((double)a.Volume * 100.0), muted = a.IsMuted }),
-                    outputs = _app.AudioMixer.GetOutputDevices().Select(d => new { id = d.Id, name = d.FriendlyName, isDefault = d.IsDefault })
-                },
-                timer = new { sec = _stopwatchMode ? _stopwatchSec : _timerSec, total = _timerTotal, running = _timerRunning, stopwatch = _stopwatchMode },
-                clipboard = _app.SystemServices.ClipboardHistory.Take(14).ToList(),
-                files = _shelfFiles.Select(f => new { path = f, name = Path.GetFileName(f) }),
-                notes = LoadNotes(),
-                weather = new { city = _weatherCity, temp = dispTemp, hi = dispHi, lo = dispLo, unit = _app.Config.TempUnit == "f" ? "°F" : "°C", desc = _weatherDesc, hum = _weatherHumidity, wind = _weatherWindKmh },
-                plugins = _app.PluginHost.GetTilesSnapshot().Select(kv => new { id = kv.Key, title = kv.Key })
-            };
-
-            string json = JsonSerializer.Serialize(payload);
-            _ = Web.CoreWebView2.ExecuteScriptAsync($"window.updateNotch && window.updateNotch({json});");
+                Style = (Style)FindResource("ObsCard"),
+                Margin = new Thickness(0, 0, 8, 8),
+                Child = DeclarativeUiRenderer.Render(kv.Value, (evId, kind, val) => _app.PluginHost.SendMessage(pid, new { type = "event", id = evId, kind, value = val }))
+            });
         }
-        catch { }
+    }
+
+    private void LaunchColorPicker() => new ColorPickerWindow((hex, col) => { _app.SystemServices.RecordClipboardText(hex); RenderClipboardList(); ShowBanner($"Color {hex}", "Copied to clipboard", col); }).Show();
+    private void LaunchDrawOverlay() => new DrawOverlayWindow(_app.ThemeManager.Current.Accent).Show();
+    private void LaunchOcrCapture() => new OcrCaptureWindow(txt => { _app.SystemServices.RecordClipboardText(txt); RenderClipboardList(); ShowBanner("OCR Extracted", txt.Replace('\n', ' '), _app.ThemeManager.Current.Accent); }).Show();
+    private void OnColorPickerClick(object s, RoutedEventArgs e) => LaunchColorPicker();
+    private void OnDrawClick(object s, RoutedEventArgs e) => LaunchDrawOverlay();
+    private void OnOcrClick(object s, RoutedEventArgs e) => LaunchOcrCapture();
+    private void OnCoffeeClick(object s, RoutedEventArgs e)
+    {
+        bool next = !_app.SystemServices.CoffeeEnabled;
+        _app.SystemServices.SetCoffeeMode(next);
+        CoffeeBtn.Style = (Style)FindResource(next ? "WhitePillBtn" : "PillBtn");
+        ShowBanner(next ? "Coffee ON" : "Coffee OFF", next ? "PC stays awake" : "Normal sleep", Color.FromRgb(245, 158, 11));
+    }
+    private void OnVoiceMemoClick(object s, RoutedEventArgs e)
+    {
+        string msg = _app.VoiceMemo.ToggleRecording();
+        MemoBtn.Content = _app.VoiceMemo.IsRecording ? "⏹ Stop" : "Memo";
+        ShowBanner(_app.VoiceMemo.IsRecording ? "Recording Memo" : "Memo Saved", msg, _app.VoiceMemo.IsRecording ? Color.FromRgb(239, 68, 68) : Color.FromRgb(52, 211, 153));
     }
 }

@@ -2,12 +2,14 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Shapes;
 using System.Windows.Threading;
-using Microsoft.Web.WebView2.Core;
 using AetherNotch.App.Core;
+using WinForms = System.Windows.Forms;
 
 namespace AetherNotch.App.UI;
 
@@ -19,6 +21,10 @@ public partial class TaskbarWindow : Window
     private const int SW_MINIMIZE = 6;
     private const int SW_RESTORE = 9;
     private const uint WM_CLOSE = 0x0010;
+    private const byte VK_LWIN = 0x5B;
+    private const byte VK_S = 0x53;
+    private const byte VK_N = 0x4E;
+    private const uint KEYEVENTF_KEYUP = 0x0002;
 
     private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
     [StructLayout(LayoutKind.Sequential)] private struct POINT { public int X; public int Y; }
@@ -36,12 +42,13 @@ public partial class TaskbarWindow : Window
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
     [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hWnd, int idx);
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT lpPoint);
+    [DllImport("user32.dll")] private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hwnd, int attr, out int val, int size);
 
     private readonly App _app;
     private readonly DispatcherTimer _refreshTimer;
     private readonly DispatcherTimer _hoverTimer;
-    private bool _ready;
+    private readonly QuickSettingsFlyout _flyout;
     private bool _autoHidden;
     private long _lastHoverTick;
     private double _shownTop;
@@ -51,41 +58,41 @@ public partial class TaskbarWindow : Window
     {
         _app = app;
         InitializeComponent();
-        Loaded += OnLoaded;
+        _flyout = new QuickSettingsFlyout(app);
+        Loaded += (_, _) => GlassBackdrop.ApplyToolWindowStyle(this);
 
-        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1100) };
-        _refreshTimer.Tick += (_, _) => PushDockState();
+        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.0) };
+        _refreshTimer.Tick += (_, _) => RefreshBar();
         _refreshTimer.Start();
 
         _hoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(55) };
         _hoverTimer.Tick += (_, _) => CheckAutoHideHover();
         _hoverTimer.Start();
-    }
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
-    {
-        GlassBackdrop.ApplyToolWindowStyle(this);
         ApplyConfig();
-        try
-        {
-            string userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AetherNotch", "WebView2");
-            var env = await CoreWebView2Environment.CreateAsync(null, userData);
-            await Web.EnsureCoreWebView2Async(env);
-            Web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-            Web.CoreWebView2.Settings.AreDevToolsEnabled = false;
-            Web.CoreWebView2.WebMessageReceived += OnWebMessage;
-            Web.NavigateToString(TaskbarHtml.Content);
-        }
-        catch (Exception ex) { App.LogError("TaskbarWebView", ex); }
     }
 
     public void ApplyConfig()
     {
         var c = _app.Config;
-        Width = Math.Min(920, SystemParameters.PrimaryScreenWidth - 40);
-        Height = 96; // room for hover lift + floating tooltips
-        Left = Math.Round((SystemParameters.PrimaryScreenWidth - Width) / 2.0);
-        _shownTop = c.TaskbarEdge == "top" ? 2 : SystemParameters.PrimaryScreenHeight - Height - 2;
+        double rad = Math.Clamp(c.TaskbarCornerRadius, 8, 26);
+        byte alpha = (byte)Math.Clamp((int)Math.Round(c.TaskbarOpacity * 2.55), 140, 252);
+        bool isLight = c.ThemePreset == "silver";
+        var bg = new SolidColorBrush(isLight ? Color.FromArgb(alpha, 244, 244, 246) : Color.FromArgb(alpha, 9, 9, 11));
+        var bd = new SolidColorBrush(isLight ? Color.FromArgb(42, 15, 23, 42) : Color.FromArgb(36, 255, 255, 255));
+
+        foreach (var pill in new[] { LeftPill, CenterPill, RightPill })
+        {
+            pill.CornerRadius = new CornerRadius(rad);
+            pill.Background = bg;
+            pill.BorderBrush = bd;
+            pill.Height = Math.Clamp(c.TaskbarIconSize + 12, 42, 58);
+        }
+
+        Width = SystemParameters.PrimaryScreenWidth - 16;
+        Height = Math.Clamp(c.TaskbarIconSize + 28, 58, 76);
+        Left = 8;
+        _shownTop = c.TaskbarEdge == "top" ? 4 : SystemParameters.PrimaryScreenHeight - Height - 4;
         _hiddenTop = c.TaskbarEdge == "top" ? -Height - 8 : SystemParameters.PrimaryScreenHeight + 8;
 
         if (c.TaskbarVisibility == "always")
@@ -104,7 +111,7 @@ public partial class TaskbarWindow : Window
         }
 
         SetNativeTaskbarVisible(!(c.EnableCustomTaskbar && c.HideNativeTaskbar));
-        PushDockState();
+        RefreshBar();
     }
 
     public void RestoreNativeTaskbar() => SetNativeTaskbarVisible(true);
@@ -130,12 +137,7 @@ public partial class TaskbarWindow : Window
 
         if (!shouldHideWhenAway)
         {
-            if (_autoHidden)
-            {
-                _autoHidden = false;
-                IsHitTestVisible = true;
-                AnimateDock(_shownTop, 1.0);
-            }
+            if (_autoHidden) { _autoHidden = false; IsHitTestVisible = true; AnimateDock(_shownTop, 1.0); }
             return;
         }
 
@@ -149,17 +151,12 @@ public partial class TaskbarWindow : Window
         double scrH = SystemParameters.PrimaryScreenHeight;
         bool atTop = _app.Config.TaskbarEdge == "top";
         bool atEdge = atTop ? cy <= 8 : cy >= scrH - 8;
-        bool overDock = !_autoHidden && cx >= Left && cx <= Left + Width && cy >= _shownTop && cy <= _shownTop + Height;
+        bool overDock = !_autoHidden && cx >= Left && cx <= Left + Width && cy >= _shownTop - 8 && cy <= _shownTop + Height + 8;
 
-        if (atEdge || overDock)
+        if (atEdge || overDock || _flyout.IsVisible)
         {
             _lastHoverTick = Environment.TickCount64;
-            if (_autoHidden)
-            {
-                _autoHidden = false;
-                IsHitTestVisible = true;
-                AnimateDock(_shownTop, 1.0);
-            }
+            if (_autoHidden) { _autoHidden = false; IsHitTestVisible = true; AnimateDock(_shownTop, 1.0); }
         }
         else if (!_autoHidden && Environment.TickCount64 - _lastHoverTick > 420)
         {
@@ -171,168 +168,175 @@ public partial class TaskbarWindow : Window
 
     private void AnimateDock(double targetTop, double targetOp)
     {
-        var dur = TimeSpan.FromMilliseconds(210);
+        var dur = TimeSpan.FromMilliseconds(200);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
         BeginAnimation(TopProperty, new DoubleAnimation(targetTop, dur) { EasingFunction = ease });
         BeginAnimation(OpacityProperty, new DoubleAnimation(targetOp, dur) { EasingFunction = ease });
     }
 
-    private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    private void RefreshBar()
     {
-        try
-        {
-            using var doc = JsonDocument.Parse(e.TryGetWebMessageAsString());
-            var root = doc.RootElement;
-            string cmd = root.GetProperty("cmd").GetString() ?? "";
+        if (!IsVisible) return;
+        string fmt = _app.Config.TimeFormat == "24h" ? "HH:mm" : "h:mm tt";
+        TrayClock.Text = DateTime.Now.ToString(fmt);
+        TrayDate.Text = DateTime.Now.ToString("MMM d");
+        int bat = (int)Math.Round((double)Math.Clamp(WinForms.SystemInformation.PowerStatus.BatteryLifePercent * 100f, 0f, 100f));
+        TrayBat.Text = $"{bat}%";
 
-            switch (cmd)
-            {
-                case "ready":
-                    _ready = true;
-                    PushDockState();
-                    break;
-                case "focus":
-                    long hv = root.GetProperty("hwnd").GetInt64();
-                    string exe = root.TryGetProperty("exe", out var exEl) ? (exEl.GetString() ?? "") : "";
-                    if (hv != 0)
-                    {
-                        IntPtr target = new(hv);
-                        if (IsIconic(target)) ShowWindow(target, SW_RESTORE);
-                        SetForegroundWindow(target);
-                    }
-                    else if (!string.IsNullOrEmpty(exe) && File.Exists(exe))
-                    {
-                        Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
-                    }
-                    break;
-                case "volDelta":
-                    int pid = root.GetProperty("pid").GetInt32();
-                    double delta = root.GetProperty("delta").GetDouble();
-                    if (pid > 0)
-                    {
-                        var cur = _app.AudioMixer.GetActiveSessions().FirstOrDefault(s => s.ProcessId == pid);
-                        if (cur != null) _app.AudioMixer.SetAppVolume(pid, cur.Volume + (float)delta);
-                    }
-                    break;
-                case "pinToggle":
-                    string p = root.GetProperty("exe").GetString() ?? "";
-                    if (!string.IsNullOrEmpty(p))
-                    {
-                        if (_app.Config.PinnedAppPaths.Any(x => x.Equals(p, StringComparison.OrdinalIgnoreCase)))
-                            _app.Config.PinnedAppPaths.RemoveAll(x => x.Equals(p, StringComparison.OrdinalIgnoreCase));
-                        else
-                            _app.Config.PinnedAppPaths.Add(p);
-                        _app.Config.Save();
-                        PushDockState();
-                    }
-                    break;
-                case "minimize":
-                    long mhv = root.GetProperty("hwnd").GetInt64();
-                    if (mhv != 0) ShowWindow(new IntPtr(mhv), SW_MINIMIZE);
-                    break;
-                case "closeApp":
-                    long chv = root.GetProperty("hwnd").GetInt64();
-                    if (chv != 0) PostMessage(new IntPtr(chv), WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
-                    break;
-            }
+        IntPtr fg = GetForegroundWindow();
+        uint selfPid = (uint)Environment.ProcessId;
+        var runningByKey = new Dictionary<string, (IntPtr hwnd, uint pid, string title, string exe, ImageSource icon, bool active)>(StringComparer.OrdinalIgnoreCase);
+
+        EnumWindows((hwnd, _) =>
+        {
+            if (!IsWindowVisible(hwnd)) return true;
+            if ((GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) return true;
+            if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0) return true;
+
+            uint pid = WindowIconHelper.GetProcessId(hwnd);
+            if (pid == 0 || pid == selfPid) return true;
+
+            int len = GetWindowTextLength(hwnd);
+            if (len <= 0) return true;
+            var sb = new StringBuilder(len + 1);
+            GetWindowText(hwnd, sb, sb.Capacity);
+            string title = sb.ToString();
+            if (title is "Program Manager" or "Windows Input Experience") return true;
+
+            var icon = WindowIconHelper.GetWindowIcon(hwnd);
+            if (icon == null) return true;
+
+            string exe = WindowIconHelper.GetProcessExePath(pid) ?? "";
+            string key = !string.IsNullOrEmpty(exe) ? exe : $"pid:{pid}";
+            bool active = hwnd == fg;
+            if (runningByKey.TryGetValue(key, out var ex))
+                runningByKey[key] = (active ? hwnd : ex.hwnd, pid, active ? title : ex.title, exe, icon, ex.active || active);
+            else
+                runningByKey[key] = (hwnd, pid, title, exe, icon, active);
+            return true;
+        }, IntPtr.Zero);
+
+        AppsDock.Children.Clear();
+        double iconSz = Math.Clamp(_app.Config.TaskbarIconSize - 10, 20, 34);
+        var pinnedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool anyPinned = false;
+
+        foreach (string exePath in _app.Config.PinnedAppPaths)
+        {
+            if (!File.Exists(exePath)) continue;
+            pinnedSet.Add(exePath);
+            bool isRun = runningByKey.TryGetValue(exePath, out var r);
+            ImageSource? icon = isRun ? r.icon : null;
+            if (icon == null) continue;
+            AppsDock.Children.Add(BuildAppIconButton(r.hwnd, r.pid, r.title, exePath, icon, isRun, isRun && r.active, true, iconSz));
+            anyPinned = true;
         }
-        catch { }
+
+        var unpinned = runningByKey.Where(kv => !pinnedSet.Contains(kv.Key)).Take(12).ToList();
+        if (anyPinned && unpinned.Count > 0)
+            AppsDock.Children.Add(new Border { Width = 1, Height = 22, Background = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255)), Margin = new Thickness(5, 0, 5, 0) });
+
+        foreach (var kv in unpinned)
+            AppsDock.Children.Add(BuildAppIconButton(kv.Value.hwnd, kv.Value.pid, kv.Value.title, kv.Value.exe, kv.Value.icon, true, kv.Value.active, false, iconSz));
     }
 
-    private void PushDockState()
+    private Button BuildAppIconButton(IntPtr hwnd, uint pid, string title, string exe, ImageSource icon, bool running, bool active, bool pinned, double iconSz)
     {
-        if (!_ready || !IsVisible || Web.CoreWebView2 == null) return;
-        try
+        var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+        stack.Children.Add(new Image { Source = icon, Width = iconSz, Height = iconSz, Margin = new Thickness(0, 1, 0, 2) });
+        stack.Children.Add(new Rectangle
         {
-            IntPtr fg = GetForegroundWindow();
-            uint selfPid = (uint)Environment.ProcessId;
+            Width = active ? 14 : (running ? 4 : 0),
+            Height = 3,
+            RadiusX = 1.5, RadiusY = 1.5,
+            Fill = active ? (Brush)FindResource("IslandAccentBrush") : new SolidColorBrush(Color.FromArgb(110, 255, 255, 255)),
+            HorizontalAlignment = HorizontalAlignment.Center
+        });
 
-            // Group running Windows app windows by exe path (or pid)
-            var runningByKey = new Dictionary<string, (long hwnd, uint pid, string title, string exe, string icon, bool active, int count)>(StringComparer.OrdinalIgnoreCase);
+        var btn = new Button
+        {
+            Content = stack,
+            Style = (Style)FindResource("DockIconBtn"),
+            Width = iconSz + 14,
+            Height = iconSz + 14,
+            Margin = new Thickness(2, 0, 2, 0),
+            ToolTip = $"{title}\n(Scroll to adjust app volume • Right-click to Pin/Close)"
+        };
 
-            EnumWindows((hwnd, _) =>
+        btn.MouseEnter += (_, _) => AnimateIconHover(btn, true);
+        btn.MouseLeave += (_, _) => AnimateIconHover(btn, false);
+        btn.Click += (_, _) =>
+        {
+            if (hwnd != IntPtr.Zero) { if (IsIconic(hwnd)) ShowWindow(hwnd, SW_RESTORE); SetForegroundWindow(hwnd); }
+            else if (!string.IsNullOrEmpty(exe) && File.Exists(exe)) Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
+        };
+        btn.MouseWheel += (_, e) =>
+        {
+            if (pid > 0)
             {
-                if (!IsWindowVisible(hwnd)) return true;
-                if ((GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) return true;
-                if (DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0) return true;
-
-                uint pid = WindowIconHelper.GetProcessId(hwnd);
-                if (pid == 0 || pid == selfPid) return true;
-
-                int len = GetWindowTextLength(hwnd);
-                if (len <= 0) return true;
-                var sb = new StringBuilder(len + 1);
-                GetWindowText(hwnd, sb, sb.Capacity);
-                string title = sb.ToString();
-                if (title is "Program Manager" or "Windows Input Experience") return true;
-
-                string? icon = WindowIconHelper.GetWindowIconBase64(hwnd);
-                if (string.IsNullOrEmpty(icon)) return true; // Windows app icons only!
-
-                string exe = WindowIconHelper.GetProcessExePath(pid) ?? "";
-                string key = !string.IsNullOrEmpty(exe) ? exe : $"pid:{pid}";
-                bool isActive = hwnd == fg;
-
-                if (runningByKey.TryGetValue(key, out var ex))
-                {
-                    runningByKey[key] = (isActive ? hwnd.ToInt64() : ex.hwnd, pid, isActive ? title : ex.title, exe, icon, ex.active || isActive, ex.count + 1);
-                }
-                else
-                {
-                    runningByKey[key] = (hwnd.ToInt64(), pid, title, exe, icon, isActive, 1);
-                }
-                return true;
-            }, IntPtr.Zero);
-
-            var pinnedList = new List<object>();
-            var pinnedSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string exePath in _app.Config.PinnedAppPaths)
-            {
-                if (!File.Exists(exePath)) continue;
-                pinnedSet.Add(exePath);
-                bool isRun = runningByKey.TryGetValue(exePath, out var r);
-                string? icon = isRun ? r.icon : WindowIconHelper.GetIconBase64FromExePath(exePath);
-                if (string.IsNullOrEmpty(icon)) continue;
-                pinnedList.Add(new
-                {
-                    hwnd = isRun ? r.hwnd : 0L,
-                    pid = isRun ? (int)r.pid : 0,
-                    title = isRun ? r.title : Path.GetFileNameWithoutExtension(exePath),
-                    exe = exePath,
-                    icon,
-                    running = isRun,
-                    active = isRun && r.active,
-                    count = isRun ? r.count : 0,
-                    pinned = true
-                });
+                var cur = _app.AudioMixer.GetActiveSessions().FirstOrDefault(s => s.ProcessId == (int)pid);
+                if (cur != null) _app.AudioMixer.SetAppVolume((int)pid, cur.Volume + (e.Delta > 0 ? 0.06f : -0.06f));
             }
+        };
 
-            var runningList = runningByKey
-                .Where(kv => !pinnedSet.Contains(kv.Key))
-                .Take(14)
-                .Select(kv => new
-                {
-                    hwnd = kv.Value.hwnd,
-                    pid = (int)kv.Value.pid,
-                    title = kv.Value.title,
-                    exe = kv.Value.exe,
-                    icon = kv.Value.icon,
-                    running = true,
-                    active = kv.Value.active,
-                    count = kv.Value.count,
-                    pinned = false
-                }).ToList();
-
-            var payload = new
+        var ctx = new ContextMenu();
+        if (!string.IsNullOrEmpty(exe))
+        {
+            var miPin = new MenuItem { Header = pinned ? "Unpin from Dock" : "Pin to Dock" };
+            miPin.Click += (_, _) =>
             {
-                accent = _app.ThemeManager.AccentHex,
-                config = _app.Config,
-                pinned = pinnedList,
-                running = runningList
+                if (pinned) _app.Config.PinnedAppPaths.RemoveAll(x => x.Equals(exe, StringComparison.OrdinalIgnoreCase));
+                else _app.Config.PinnedAppPaths.Add(exe);
+                _app.Config.Save();
+                RefreshBar();
             };
-            string json = JsonSerializer.Serialize(payload);
-            _ = Web.CoreWebView2.ExecuteScriptAsync($"window.updateDock && window.updateDock({json});");
+            ctx.Items.Add(miPin);
         }
-        catch { }
+        if (hwnd != IntPtr.Zero)
+        {
+            var miMin = new MenuItem { Header = "Minimize" };
+            miMin.Click += (_, _) => ShowWindow(hwnd, SW_MINIMIZE);
+            var miClose = new MenuItem { Header = "Close Window" };
+            miClose.Click += (_, _) => PostMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+            ctx.Items.Add(miMin);
+            ctx.Items.Add(miClose);
+        }
+        btn.ContextMenu = ctx;
+        return btn;
+    }
+
+    private void AnimateIconHover(Button btn, bool enter)
+    {
+        if (_app.Config.TaskbarHoverEffect == "off") return;
+        double scale = enter ? (_app.Config.TaskbarHoverEffect == "magnify" ? 1.22 : 1.08) : 1.0;
+        double lift = enter ? (_app.Config.TaskbarEdge == "top" ? 3 : -4) : 0;
+        if (btn.RenderTransform is TransformGroup tg && tg.Children.Count == 2
+            && tg.Children[0] is ScaleTransform st && tg.Children[1] is TranslateTransform tt)
+        {
+            var dur = TimeSpan.FromMilliseconds(140);
+            st.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(scale, dur));
+            st.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(scale, dur));
+            tt.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(lift, dur));
+        }
+    }
+
+    private static void SendWinKeyCombo(byte? secondKey)
+    {
+        keybd_event(VK_LWIN, 0, 0, UIntPtr.Zero);
+        if (secondKey.HasValue)
+        {
+            keybd_event(secondKey.Value, 0, 0, UIntPtr.Zero);
+            keybd_event(secondKey.Value, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+        }
+        keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+    }
+
+    private void OnWindowsStartClick(object s, RoutedEventArgs e) => SendWinKeyCombo(null);
+    private void OnSearchClick(object s, RoutedEventArgs e) => SendWinKeyCombo(VK_S);
+    private void OnNotificationCenterClick(object s, RoutedEventArgs e) => SendWinKeyCombo(VK_N);
+    private void OnQuickSettingsClick(object s, RoutedEventArgs e)
+    {
+        if (_flyout.IsVisible) _flyout.Hide();
+        else _flyout.ShowAnchored(_app.Config.TaskbarEdge == "top");
     }
 }
