@@ -13,26 +13,49 @@
   }
   .w-root.clear { background: transparent; border: none; backdrop-filter: none; box-shadow: none; }
   .drag-bar {
-    position: fixed; top: 8px; right: 10px; z-index: 20; display: flex; align-items: center; gap: 5px;
+    position: fixed; top: 8px; right: 8px; z-index: 20; display: flex; align-items: center; gap: 4px;
     opacity: 0; transition: opacity 0.16s;
   }
   body:hover .drag-bar { opacity: 1; }
   body.locked .drag-bar { display: none !important; }
   .pill {
-    padding: 2px 8px; border-radius: 99px; background: rgba(9,9,11,0.85); border: 1px solid rgba(255,255,255,0.18);
-    color: #f4f4f6; font-size: 10px; font-weight: 600; cursor: grab;
+    padding: 2px 7px; border-radius: 99px; background: rgba(9,9,11,0.88); border: 1px solid rgba(255,255,255,0.2);
+    color: #f4f4f6; font-size: 9.5px; font-weight: 700; cursor: grab;
   }
-  .xbtn {
-    width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.18);
-    background: rgba(9,9,11,0.85); color: #fca5a5; font-size: 11px; cursor: pointer;
+  .szbtn {
+    width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(9,9,11,0.88); color: #f4f4f6; font-size: 11px; font-weight: 700; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
   }
+  .szbtn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .xbtn {
+    width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(9,9,11,0.88); color: #fca5a5; font-size: 11px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .xbtn:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
   .muted { color: var(--muted); }
+  .mbtn {
+    border: 1px solid var(--border); background: rgba(255,255,255,0.07); color: var(--text);
+    border-radius: 8px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .mbtn:hover { background: rgba(255,255,255,0.16); }
+  .mbtn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 10px; width: 100%; }
+  .cal-c { padding: 3px 0; border-radius: 6px; }
+  .cal-c.hd { color: var(--muted); font-size: 9px; font-weight: 700; }
+  .cal-c.td { background: var(--accent); color: #fff; font-weight: 800; }
+  textarea.note-in {
+    width: 100%; flex: 1; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text); padding: 8px; font-size: 11.5px; resize: none; outline: none; user-select: text;
+  }
 </style>
 </head>
 <body>
   <div class="drag-bar">
-    <span class="pill" data-tauri-drag-region>⋮⋮ Drag</span>
+    <button class="szbtn" id="btn-sm" title="Smaller">−</button>
+    <span class="pill" id="sz-lbl" data-tauri-drag-region>100%</span>
+    <button class="szbtn" id="btn-lg" title="Larger">+</button>
     <button class="xbtn" id="btn-close" title="Remove widget">✕</button>
   </div>
   <div id="mount" class="w-root" data-tauri-drag-region></div>
@@ -40,12 +63,36 @@
 <script type="module">
 import { invoke, listen, getWin, applyTheme } from './shared/bridge.js';
 
+const QUOTES = [
+  ['Simplicity is the ultimate sophistication.', 'Leonardo da Vinci'],
+  ['Make it work, make it right, make it fast.', 'Kent Beck'],
+  ['Focus is saying no to a hundred good ideas.', 'Steve Jobs'],
+  ['Small disciplined steps beat occasional sprints.', 'AetherNotch'],
+  ['Design is not just what it looks like — it is how it works.', 'Steve Jobs'],
+  ['Perfection is achieved when there is nothing left to take away.', 'Antoine de Saint-Exupéry']
+];
+
 const id = new URLSearchParams(location.search).get('id') || 'monolith';
 const mount = document.getElementById('mount');
 const win = getWin();
-let cfg = null, wp = null;
+let cfg = null, wp = null, curScale = 1.0;
+let pomoSec = 1500, pomoRun = false, quoteIdx = new Date().getDate() % QUOTES.length;
+let noteLoaded = false, noteTimer = null;
 
 document.getElementById('btn-close').onclick = () => invoke('toggle_widget', { id });
+document.getElementById('btn-sm').onclick = () => setScale(curScale - 0.15);
+document.getElementById('btn-lg').onclick = () => setScale(curScale + 0.15);
+
+function setScale(s) {
+  curScale = Math.max(0.65, Math.min(1.8, Math.round(s * 20) / 20));
+  applyScale();
+  invoke('resize_widget', { id, scale: curScale });
+}
+
+function applyScale() {
+  mount.style.zoom = String(curScale);
+  document.getElementById('sz-lbl').textContent = Math.round(curScale * 100) + '%';
+}
 
 // Save widget position whenever user finishes dragging
 win.onMoved(async ({ payload }) => {
@@ -95,17 +142,92 @@ function renderClockStatic() {
     mount.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700"><span>${now.getFullYear()} PROGRESS</span><span style="color:var(--accent)">${pct.toFixed(1)}%</span></div>
       <div style="height:8px;border-radius:99px;background:rgba(255,255,255,0.1);overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--accent);border-radius:99px"></div></div>
       <div class="muted" style="font-size:11px">Day ${day} of 365 • ${365 - day} days remaining</div>`;
+  } else if (id === 'mini-calendar') {
+    const y = now.getFullYear(), m = now.getMonth(), td = now.getDate();
+    const first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+    const ml = now.toLocaleDateString([], { month: 'long', year: 'numeric' });
+    let cells = ['S','M','T','W','T','F','S'].map(x => `<div class="cal-c hd">${x}</div>`).join('');
+    for (let i = 0; i < first; i++) cells += `<div class="cal-c"></div>`;
+    for (let d = 1; d <= days; d++) cells += `<div class="cal-c ${d===td?'td':''}">${d}</div>`;
+    mount.style.gap = '8px';
+    mount.innerHTML = `<div style="font-size:12px;font-weight:700;display:flex;justify-content:space-between"><span>${ml}</span><span style="color:var(--accent)">${sd}</span></div><div class="cal-g">${cells}</div>`;
+  } else if (id === 'analog-clock') {
+    const sec = now.getSeconds(), min = now.getMinutes() + sec / 60, hr = (now.getHours() % 12) + min / 60;
+    const hA = hr * 30, mA = min * 6, sA = sec * 6;
+    mount.style.alignItems = 'center';
+    let ticks = '';
+    for (let i = 0; i < 12; i++) ticks += `<line x1="50" y1="8" x2="50" y2="${i%3===0?15:12}" stroke="rgba(255,255,255,${i%3===0?0.75:0.3})" stroke-width="${i%3===0?2:1.2}" transform="rotate(${i*30} 50 50)"/>`;
+    mount.innerHTML = `<svg width="142" height="142" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="45" fill="rgba(0,0,0,0.22)" stroke="var(--border-hi)" stroke-width="1.5"/>
+      ${ticks}
+      <line x1="50" y1="50" x2="50" y2="25" stroke="#fff" stroke-width="3" stroke-linecap="round" transform="rotate(${hA} 50 50)"/>
+      <line x1="50" y1="50" x2="50" y2="16" stroke="rgba(255,255,255,0.85)" stroke-width="2" stroke-linecap="round" transform="rotate(${mA} 50 50)"/>
+      <line x1="50" y1="56" x2="50" y2="14" stroke="var(--accent)" stroke-width="1.3" stroke-linecap="round" transform="rotate(${sA} 50 50)"/>
+      <circle cx="50" cy="50" r="3" fill="var(--accent)"/>
+    </svg>`;
+  } else if (id === 'quote') {
+    const [qt, au] = QUOTES[quoteIdx % QUOTES.length];
+    mount.style.gap = '6px'; mount.style.cursor = 'pointer';
+    mount.innerHTML = `<div style="font-size:12.5px;font-family:Georgia,serif;font-style:italic;line-height:1.4">“${qt}”</div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:10.5px">— ${au}</span><span class="muted" style="font-size:9.5px">Click to shuffle</span></div>`;
+    mount.onclick = () => { quoteIdx = (quoteIdx + 1) % QUOTES.length; renderClockStatic(); };
   }
 }
 
-function renderVitals(t) {
-  if (id !== 'vitals') return;
-  const ring = (val, lbl, col) => {
-    const off = (176 * (1 - Math.min(100, Math.max(0, val)) / 100)).toFixed(1);
-    return `<div style="text-align:center"><svg width="66" height="66" viewBox="0 0 68 68"><circle cx="34" cy="34" r="28" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5"/><circle cx="34" cy="34" r="28" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="${off}" transform="rotate(-90 34 34)"/><text x="34" y="38" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">${val}%</text></svg><div class="muted" style="font-size:10px">${lbl}</div></div>`;
+function renderPomodoro() {
+  if (id !== 'pomodoro') return;
+  const mm = String(Math.floor(pomoSec / 60)).padStart(2, '0');
+  const ss = String(pomoSec % 60).padStart(2, '0');
+  const off = (251 * (1 - pomoSec / 1500)).toFixed(1);
+  mount.style.alignItems = 'center'; mount.style.gap = '8px';
+  mount.innerHTML = `<div style="position:relative;width:94px;height:94px;display:flex;align-items:center;justify-content:center">
+      <svg width="94" height="94" viewBox="0 0 94 94" style="position:absolute;inset:0">
+        <circle cx="47" cy="47" r="40" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5"/>
+        <circle cx="47" cy="47" r="40" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="${off}" transform="rotate(-90 47 47)"/>
+      </svg>
+      <div style="font-size:20px;font-weight:800;font-variant-numeric:tabular-nums">${mm}:${ss}</div>
+    </div>
+    <div style="display:flex;gap:6px"><button class="mbtn pri" id="pm-go">${pomoRun?'Pause':'Start'}</button><button class="mbtn" id="pm-rst">Reset</button></div>`;
+  document.getElementById('pm-go').onclick = () => { pomoRun = !pomoRun; renderPomodoro(); };
+  document.getElementById('pm-rst').onclick = () => { pomoRun = false; pomoSec = 1500; renderPomodoro(); };
+}
+
+async function initStickyNote() {
+  if (id !== 'sticky-note' || noteLoaded) return;
+  noteLoaded = true;
+  mount.style.gap = '6px'; mount.style.justifyContent = 'flex-start';
+  const txt = await invoke('load_notes').catch(() => '');
+  mount.innerHTML = `<div style="font-size:10.5px;font-weight:700;color:var(--accent);letter-spacing:0.6px">STICKY NOTE • AUTO-SAVED</div>
+    <textarea class="note-in" id="sn-box" placeholder="Write a quick note..."></textarea>`;
+  const box = document.getElementById('sn-box');
+  box.value = txt || '';
+  box.oninput = () => {
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => invoke('save_notes', { text: box.value }), 350);
   };
-  mount.style.flexDirection = 'row'; mount.style.alignItems = 'center'; mount.style.justifyContent = 'space-around';
-  mount.innerHTML = ring(t.cpu, 'CPU', 'var(--accent)') + ring(t.ram, 'RAM', '#a78bfa') + ring(t.battery.percent, 'BAT', '#4ade80');
+}
+
+function renderTelemetryWidgets(t) {
+  if (id === 'vitals') {
+    const ring = (val, lbl, col) => {
+      const off = (176 * (1 - Math.min(100, Math.max(0, val)) / 100)).toFixed(1);
+      return `<div style="text-align:center"><svg width="66" height="66" viewBox="0 0 68 68"><circle cx="34" cy="34" r="28" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5"/><circle cx="34" cy="34" r="28" fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="${off}" transform="rotate(-90 34 34)"/><text x="34" y="38" text-anchor="middle" fill="currentColor" font-size="13" font-weight="700">${val}%</text></svg><div class="muted" style="font-size:10px">${lbl}</div></div>`;
+    };
+    mount.style.flexDirection = 'row'; mount.style.alignItems = 'center'; mount.style.justifyContent = 'space-around';
+    mount.innerHTML = ring(t.cpu, 'CPU', 'var(--accent)') + ring(t.ram, 'RAM', '#a78bfa') + ring(t.battery.percent, 'BAT', '#4ade80');
+  } else if (id === 'now-playing') {
+    const m = t.media || {};
+    mount.style.flexDirection = 'row'; mount.style.alignItems = 'center'; mount.style.gap = '12px';
+    mount.innerHTML = `<div style="width:68px;height:68px;border-radius:12px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;font-size:24px">${m.albumArt?`<img src="${m.albumArt}" style="width:100%;height:100%;object-fit:cover"/>`:'♪'}</div>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+        <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.hasSession&&m.title?m.title:'Nothing Playing'}</div>
+        <div class="muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.artist||'Play Spotify or YouTube'}</div>
+        <div style="display:flex;gap:5px;margin-top:2px"><button class="mbtn" id="np-p">⏮</button><button class="mbtn pri" id="np-pp">${m.isPlaying?'⏸':'▶'}</button><button class="mbtn" id="np-n">⏭</button></div>
+      </div>`;
+    document.getElementById('np-p').onclick = () => invoke('media_action', { action: 'prev' });
+    document.getElementById('np-pp').onclick = () => invoke('media_action', { action: 'playpause' });
+    document.getElementById('np-n').onclick = () => invoke('media_action', { action: 'next' });
+  }
 }
 
 async function renderWeatherWidget() {
@@ -133,23 +255,40 @@ async function renderWeatherWidget() {
   }
 }
 
+function syncPlacementScale() {
+  const pl = (cfg?.activeWidgets || []).find(w => w.id === id);
+  if (pl && typeof pl.scale === 'number') {
+    curScale = pl.scale;
+    applyScale();
+  }
+}
+
 async function init() {
   cfg = await invoke('get_config');
   wp = await invoke('get_wallpaper_info');
   applyTheme(cfg, wp);
+  syncPlacementScale();
   document.body.classList.toggle('locked', !!cfg.widgetsLocked);
   renderClockStatic();
+  renderPomodoro();
+  initStickyNote();
   renderWeatherWidget();
-  setInterval(renderClockStatic, 5000);
+
+  setInterval(() => {
+    if (id === 'analog-clock') renderClockStatic();
+    if (id === 'pomodoro' && pomoRun && pomoSec > 0) { pomoSec--; renderPomodoro(); }
+  }, 1000);
+  setInterval(() => { if (id !== 'analog-clock') renderClockStatic(); }, 5000);
 
   listen('config-changed', e => {
     cfg = e.payload;
     applyTheme(cfg, wp);
+    syncPlacementScale();
     document.body.classList.toggle('locked', !!cfg.widgetsLocked);
     renderClockStatic();
   });
   listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); });
-  listen('telemetry', e => renderVitals(e.payload));
+  listen('telemetry', e => renderTelemetryWidgets(e.payload));
 }
 init();
 </script>

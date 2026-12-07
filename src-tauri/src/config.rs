@@ -3,6 +3,7 @@ use std::fs;
 use std::path::PathBuf;
 
 fn default_true() -> bool { true }
+fn default_scale() -> f64 { 1.0 }
 fn default_overview_cards() -> Vec<String> {
     vec![
         "vitals".into(),
@@ -22,6 +23,8 @@ pub struct WidgetPlacement {
     pub top: f64,
     pub width: f64,
     pub height: f64,
+    #[serde(default = "default_scale")]
+    pub scale: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -127,6 +130,10 @@ pub struct AppConfig {
 
     #[serde(default)]
     pub v58_native_bar_migrated: bool,
+    #[serde(default = "default_true")]
+    pub enable_global_hotkeys: bool,
+    #[serde(default)]
+    pub installed_plugins: Vec<String>,
 
     // Widgets
     pub widgets_locked: bool,
@@ -222,6 +229,8 @@ impl Default for AppConfig {
             taskbar_opacity: 88,
             pinned_app_paths: vec![],
             v58_native_bar_migrated: true,
+            enable_global_hotkeys: true,
+            installed_plugins: vec![],
             widgets_locked: false,
             active_widgets: vec![],
         }

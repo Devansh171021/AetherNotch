@@ -93,7 +93,7 @@ mod imp {
         PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-        keybd_event, KEYEVENTF_KEYUP, VK_LWIN,
+        keybd_event, RegisterHotKey, KEYEVENTF_KEYUP, VK_LWIN,
     };
     use windows_sys::Win32::UI::Shell::ExtractIconExW;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -102,7 +102,7 @@ mod imp {
         GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed,
         PostMessageW, SetForegroundWindow, ShowWindow, SystemParametersInfoW, GWL_EXSTYLE, HICON,
         ICONINFO, SM_CXSCREEN, SM_CYSCREEN, SPI_GETDESKWALLPAPER, SW_HIDE, SW_MINIMIZE,
-        SW_RESTORE, SW_SHOW, WM_CLOSE, WS_EX_TOOLWINDOW,
+        GetMessageW, MSG, SW_RESTORE, SW_SHOW, WM_CLOSE, WM_HOTKEY, WS_EX_TOOLWINDOW,
     };
 
     #[link(name = "user32")]
@@ -608,6 +608,28 @@ mod imp {
         1
     }
 
+
+    pub fn start_global_hotkey_listener<F>(on_hotkey: F)
+    where
+        F: Fn(i32) + Send + 'static,
+    {
+        std::thread::spawn(move || unsafe {
+            const MOD_ALT: u32 = 0x0001;
+            const MOD_SHIFT: u32 = 0x0004;
+            const MOD_NOREPEAT: u32 = 0x4000;
+            let _ = RegisterHotKey(null_mut(), 1, MOD_ALT | MOD_NOREPEAT, 0x20);
+            let _ = RegisterHotKey(null_mut(), 2, MOD_ALT | MOD_NOREPEAT, 0x4E);
+            let _ = RegisterHotKey(null_mut(), 3, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, 0x4F);
+
+            let mut msg: MSG = std::mem::zeroed();
+            while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
+                if msg.message == WM_HOTKEY {
+                    on_hotkey(msg.wParam as i32);
+                }
+            }
+        });
+    }
+
     pub fn list_running_apps() -> Vec<RunningApp> {
         unsafe {
             let mut ctx = EnumCtx {
@@ -642,6 +664,7 @@ mod imp {
     pub fn set_coffee_mode(_: bool) {}
     pub fn set_startup_registry(_: bool) {}
     pub fn extract_exe_icon_data_uri(_: &str) -> String { String::new() }
+    pub fn start_global_hotkey_listener<F: Fn(i32) + Send + 'static>(_: F) {}
     pub fn list_running_apps() -> Vec<RunningApp> { vec![] }
 }
 

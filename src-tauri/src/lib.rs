@@ -176,18 +176,48 @@ fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
     let _ = app.emit("config-changed", &cfg);
 }
 
+fn pick_notch_monitor(app: &AppHandle, mode: &str) -> Option<tauri::Monitor> {
+    let monitors = app.available_monitors().unwrap_or_default();
+    if monitors.is_empty() {
+        return app.primary_monitor().ok().flatten();
+    }
+    if mode == "cursor" {
+        let ds = win32::get_desktop_state();
+        for m in &monitors {
+            let mx = m.position().x;
+            let my = m.position().y;
+            let mw = m.size().width as i32;
+            let mh = m.size().height as i32;
+            if ds.cursor_x >= mx && ds.cursor_x < mx + mw && ds.cursor_y >= my && ds.cursor_y < my + mh {
+                return Some(m.clone());
+            }
+        }
+    } else if mode == "secondary" && monitors.len() > 1 {
+        let primary_name = app.primary_monitor().ok().flatten().and_then(|p| p.name().cloned());
+        if let Some(sec) = monitors.iter().find(|m| m.name() != primary_name.as_ref()) {
+            return Some(sec.clone());
+        }
+    }
+    app.primary_monitor().ok().flatten().or_else(|| monitors.into_iter().next())
+}
+
 #[tauri::command]
 fn set_notch_bounds(app: AppHandle, state: State<AppState>, width: f64, height: f64, top_offset: f64) {
     if let Some(notch) = app.get_webview_window("notch") {
-        let pos_pct = state.config.lock().unwrap().notch_position as f64;
-        if let Ok(Some(mon)) = notch.current_monitor() {
+        let (pos_pct, mode) = {
+            let c = state.config.lock().unwrap();
+            (c.notch_position as f64, c.monitor_mode.clone())
+        };
+        if let Some(mon) = pick_notch_monitor(&app, &mode) {
             let scale = mon.scale_factor();
+            let mx = mon.position().x as f64 / scale;
+            let my = mon.position().y as f64 / scale;
             let sw = mon.size().width as f64 / scale;
             let center_x = (sw - width) / 2.0;
             let max_shift = (sw - width) * 0.42;
-            let x = (center_x + (pos_pct / 100.0) * max_shift).clamp(8.0, (sw - width - 8.0).max(8.0)).round();
+            let x = mx + (center_x + (pos_pct / 100.0) * max_shift).clamp(8.0, (sw - width - 8.0).max(8.0)).round();
             let _ = notch.set_size(LogicalSize::new(width, height));
-            let _ = notch.set_position(LogicalPosition::new(x, top_offset));
+            let _ = notch.set_position(LogicalPosition::new(x, my + top_offset));
         }
     }
 }
@@ -840,6 +870,12 @@ fn widget_default_size(id: &str) -> (f64, f64) {
         "vitals" => (290.0, 130.0),
         "year-progress" => (270.0, 110.0),
         "weather" => (250.0, 140.0),
+        "now-playing" => (310.0, 118.0),
+        "mini-calendar" => (250.0, 235.0),
+        "pomodoro" => (240.0, 195.0),
+        "sticky-note" => (260.0, 190.0),
+        "analog-clock" => (190.0, 190.0),
+        "quote" => (300.0, 130.0),
         _ => (260.0, 150.0),
     }
 }
@@ -850,9 +886,10 @@ fn spawn_widget_window(app: &AppHandle, pl: &WidgetPlacement, locked: bool) {
         return;
     }
     let url = WebviewUrl::App(format!("widget.html?id={}", pl.id).into());
+    let sc = pl.scale.clamp(0.65, 1.8);
     if let Ok(win) = WebviewWindowBuilder::new(app, &label, url)
         .title("")
-        .inner_size(pl.width, pl.height)
+        .inner_size((pl.width * sc).round(), (pl.height * sc).round())
         .position(pl.left, pl.top)
         .decorations(false)
         .transparent(true)
@@ -890,6 +927,7 @@ async fn toggle_widget(app: AppHandle, state: State<'_, AppState>, id: String) -
             top: 86.0 + ((idx / 3) as f64) * 195.0,
             width: w,
             height: h,
+            scale: 1.0,
         };
         let locked = cfg.widgets_locked;
         cfg.active_widgets.push(pl.clone());
@@ -943,6 +981,170 @@ fn trigger_win_emoji() {
 fn open_touch_keyboard() {
     #[cfg(windows)]
     { let _ = Command::new("cmd").args(["/C", "start", "", "tabtip.exe"]).spawn(); }
+}
+
+
+#[tauri::command]
+fn resize_widget(app: AppHandle, state: State<AppState>, id: String, scale: f64) {
+    let sc = scale.clamp(0.65, 1.8);
+    let (new_w, new_h, clone) = {
+        let mut cfg = state.config.lock().unwrap();
+        let mut sz = (260.0, 150.0);
+        if let Some(pl) = cfg.active_widgets.iter_mut().find(|w| w.id == id) {
+            pl.scale = sc;
+            sz = ((pl.width * sc).round(), (pl.height * sc).round());
+        }
+        cfg.save();
+        (sz.0, sz.1, cfg.clone())
+    };
+    if let Some(win) = app.get_webview_window(&format!("widget-{}", id)) {
+        let _ = win.set_size(LogicalSize::new(new_w, new_h));
+    }
+    let _ = app.emit("config-changed", &clone);
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateInfo {
+    has_update: bool,
+    current_version: String,
+    latest_version: String,
+    download_url: String,
+    release_notes: String,
+}
+
+#[tauri::command]
+async fn check_for_update() -> UpdateInfo {
+    let cur = env!("CARGO_PKG_VERSION").to_string();
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let ps = r#"
+try {
+  $r = Invoke-RestMethod -Uri 'https://api.github.com/repos/Devansh171021/AetherNotch/releases/latest' -Headers @{ 'User-Agent' = 'AetherNotch' } -TimeoutSec 8
+  $tag = ($r.tag_name -replace '^v','')
+  $asset = $r.assets | Where-Object { $_.name -like '*-setup.exe' } | Select-Object -First 1
+  $url = if ($asset) { $asset.browser_download_url } else { $r.html_url }
+  $notes = ($r.body -replace '[\r\n]+',' ')
+  if ($notes.Length -gt 140) { $notes = $notes.Substring(0, 140) + '...' }
+  Write-Output ("OK|" + $tag + "|" + $url + "|" + $notes)
+} catch { Write-Output 'ERR' }
+"#;
+        if let Ok(out) = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
+            .creation_flags(0x08000000)
+            .output()
+        {
+            let txt = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if let Some(rest) = txt.strip_prefix("OK|") {
+                let p: Vec<&str> = rest.splitn(3, '|').collect();
+                if p.len() == 3 && !p[0].is_empty() {
+                    let latest = p[0].trim().to_string();
+                    let has_update = latest != cur;
+                    return UpdateInfo {
+                        has_update,
+                        current_version: cur,
+                        latest_version: latest,
+                        download_url: p[1].trim().to_string(),
+                        release_notes: p[2].trim().to_string(),
+                    };
+                }
+            }
+        }
+    }
+    UpdateInfo {
+        has_update: false,
+        current_version: cur.clone(),
+        latest_version: cur,
+        download_url: String::new(),
+        release_notes: String::new(),
+    }
+}
+
+#[tauri::command]
+async fn download_and_install_update(app: AppHandle, url: String) -> Result<String, String> {
+    if url.is_empty() {
+        return Err("No installer URL".into());
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let esc_url = url.replace("'", "''");
+        let ps = format!(
+            "$dst = Join-Path $env:TEMP 'AetherNotch-update-setup.exe'; Invoke-WebRequest -Uri '{}' -OutFile $dst -UseBasicParsing; Start-Process $dst",
+            esc_url
+        );
+        let status = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(0x08000000)
+            .status();
+        if status.is_ok() {
+            win32::set_native_taskbar_visible(true);
+            win32::set_coffee_mode(false);
+            app.exit(0);
+            return Ok("Launching installer...".into());
+        }
+    }
+    Err("Update download failed".into())
+}
+
+#[tauri::command]
+fn toggle_plugin(app: AppHandle, state: State<AppState>, id: String) {
+    let clone = {
+        let mut cfg = state.config.lock().unwrap();
+        if cfg.installed_plugins.contains(&id) {
+            cfg.installed_plugins.retain(|x| x != &id);
+        } else {
+            cfg.installed_plugins.push(id);
+        }
+        cfg.save();
+        cfg.clone()
+    };
+    let _ = app.emit("config-changed", &clone);
+}
+
+#[tauri::command]
+fn export_settings(state: State<AppState>) -> String {
+    let cfg = state.config.lock().unwrap().clone();
+    let mut dst = dirs::desktop_dir().unwrap_or_else(|| std::path::PathBuf::from("."));
+    dst.push("AetherNotch-backup.json");
+    if let Ok(json) = serde_json::to_string_pretty(&cfg) {
+        if fs::write(&dst, json).is_ok() {
+            return dst.to_string_lossy().to_string();
+        }
+    }
+    String::new()
+}
+
+#[tauri::command]
+async fn import_settings(app: AppHandle, state: State<'_, AppState>) -> Result<bool, String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let ps = r#"
+Add-Type -AssemblyName System.Windows.Forms
+$d = New-Object System.Windows.Forms.OpenFileDialog
+$d.Filter = 'AetherNotch Backup (*.json)|*.json'
+$d.Title = 'Import AetherNotch Settings'
+if ($d.ShowDialog() -eq 'OK') { Write-Output $d.FileName }
+"#;
+        if let Ok(out) = Command::new("powershell")
+            .args(["-NoProfile", "-STA", "-WindowStyle", "Hidden", "-Command", ps])
+            .creation_flags(0x08000000)
+            .output()
+        {
+            let p = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if !p.is_empty() {
+                if let Ok(raw) = fs::read_to_string(&p) {
+                    if let Ok(parsed) = serde_json::from_str::<AppConfig>(&raw) {
+                        save_config(app, state, parsed);
+                        return Ok(true);
+                    }
+                }
+            }
+        }
+    }
+    Ok(false)
 }
 
 #[tauri::command]
@@ -1695,7 +1897,13 @@ pub fn run() {
             list_bluetooth_devices,
             get_file_index,
             search_everything,
-            trigger_reindex
+            trigger_reindex,
+            resize_widget,
+            check_for_update,
+            download_and_install_update,
+            toggle_plugin,
+            export_settings,
+            import_settings
         ])
         .setup(move |app| {
             // System Tray with Cozy Cat Icon
@@ -1787,6 +1995,19 @@ pub fn run() {
             for pl in &cfg.active_widgets {
                 spawn_widget_window(app.handle(), pl, cfg.widgets_locked);
             }
+
+            // Native Win32 Global Hotkeys (Alt+Space Search, Alt+N Island, Alt+Shift+O OCR)
+            let hk_handle = app.handle().clone();
+            win32::start_global_hotkey_listener(move |id| {
+                let enabled = hk_handle.state::<AppState>().config.lock().unwrap().enable_global_hotkeys;
+                if !enabled { return; }
+                match id {
+                    1 => toggle_floating_panel(hk_handle.clone(), "search".into()),
+                    2 => { let _ = hk_handle.emit("toggle-island", true); }
+                    3 => open_ocr_overlay(hk_handle.clone()),
+                    _ => {}
+                }
+            });
 
             // Background telemetry, clipboard & wallpaper-change watcher
             let handle = app.handle().clone();

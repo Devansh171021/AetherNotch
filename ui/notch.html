@@ -747,6 +747,7 @@ async function init() {
 
   listen('config-changed', e => { const prevCity = cfg?.weatherCityOverride; cfg = e.payload; if (cfg.weatherCityOverride !== prevCity) fetchWeather(); renderWeather(); renderState(true); });
   listen('wallpaper-changed', e => { wp = e.payload; syncWallpaperCard(); renderState(); });
+  listen('toggle-island', () => { expanded = !expanded; tucked = false; renderState(true); });
   listen('hud-event', e => {
     if (!cfg?.showEventsOverApps) return;
     banner = e.payload;
