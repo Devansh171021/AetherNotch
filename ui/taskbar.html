@@ -149,11 +149,11 @@ let lastHover = Date.now();
 const grid = document.getElementById('grid');
 const ctx = document.getElementById('ctx');
 
-document.getElementById('btn-start').onclick = () => invoke('trigger_win_start');
-document.getElementById('btn-search').onclick = () => invoke('trigger_win_search');
-document.getElementById('btn-notif').onclick = () => invoke('trigger_win_notifications');
+document.getElementById('btn-start').onclick = () => cfg?.taskbarStartMode === 'aether' ? invoke('open_settings') : invoke('trigger_win_start');
+document.getElementById('btn-search').onclick = () => cfg?.taskbarSearchMode === 'aether' ? invoke('open_settings') : invoke('trigger_win_search');
+document.getElementById('btn-notif').onclick = () => cfg?.taskbarClockMode === 'aether' ? invoke('open_settings') : invoke('trigger_win_notifications');
 document.getElementById('btn-tray').onclick = () => invoke('trigger_win_tray_overflow');
-document.getElementById('btn-qs').onclick = () => invoke('trigger_win_action_bar');
+document.getElementById('btn-qs').onclick = () => cfg?.taskbarQsMode === 'aether' ? invoke('open_settings') : invoke('trigger_win_action_bar');
 document.getElementById('btn-desk').onclick = () => invoke('trigger_show_desktop');
 window.addEventListener('click', () => { ctx.style.display = 'none'; });
 window.addEventListener('mouseenter', () => { lastHover = Date.now(); grid.classList.remove('hidden-dock'); });
@@ -217,8 +217,10 @@ function syncStyle() {
   document.body.classList.add('hov-' + (cfg.taskbarHoverEffect || 'magnify'));
   document.documentElement.style.setProperty('--tb-icon', (cfg.taskbarIconSize || 34) + 'px');
   document.documentElement.style.setProperty('--tb-rad', (cfg.taskbarCornerRadius || 18) + 'px');
-  document.body.classList.remove('style-islands', 'style-dock', 'style-full', 'align-left');
-  document.body.classList.add('style-' + (cfg.taskbarStyle || 'islands'));
+  document.body.classList.remove('style-islands', 'style-dock', 'style-full', 'style-floating', 'style-classic', 'style-compact', 'align-left');
+  const mappedStyle = (cfg.taskbarStyle === 'floating' || cfg.taskbarStyle === 'compact') ? 'dock' : (cfg.taskbarStyle === 'classic' ? 'full' : (cfg.taskbarStyle || 'dock'));
+  document.body.classList.add('style-' + mappedStyle);
+  document.getElementById('btn-desk').style.display = cfg.showDesktopCorner === false ? 'none' : 'inline-flex';
   if (cfg.taskbarAlignment === 'left') document.body.classList.add('align-left');
   document.getElementById('left-pill').style.display = cfg.showTaskbarStart === false ? 'none' : 'inline-flex';
   document.getElementById('right-pill').style.display = cfg.showTaskbarTray === false ? 'none' : 'inline-flex';

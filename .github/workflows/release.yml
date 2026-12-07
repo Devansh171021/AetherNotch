@@ -32,4 +32,3 @@ jobs:
           make_latest: true
           files: |
             src-tauri/target/release/bundle/nsis/*-setup.exe
-            src-tauri/target/release/aethernotch.exe

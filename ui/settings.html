@@ -6,92 +6,105 @@
 <style>
   html, body { width: 100%; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; display: flex; flex-direction: column; }
 
-  /* Frameless Native Drag Bar */
-  .titlebar { height: 36px; display: flex; align-items: center; justify-content: flex-end; background: var(--bg); border-bottom: 1px solid var(--border); padding: 0 8px; flex-shrink: 0; }
+  .titlebar { height: 34px; display: flex; align-items: center; justify-content: flex-end; background: var(--bg); border-bottom: 1px solid var(--border); padding: 0 8px; flex-shrink: 0; }
   .drag { flex: 1; height: 100%; display: flex; align-items: center; padding-left: 14px; font-size: 11px; color: var(--muted); }
-  .wbtn { width: 34px; height: 26px; border: none; background: transparent; color: var(--muted); border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .wbtn { width: 32px; height: 24px; border: none; background: transparent; color: var(--muted); border-radius: 6px; cursor: pointer; font-size: 11.5px; }
   .wbtn:hover { background: rgba(255,255,255,0.09); color: var(--text); }
   .wbtn.cls:hover { background: #dc2626; color: #fff; }
 
   .layout { flex: 1; display: flex; min-height: 0; }
-  aside { width: 236px; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 14px 12px; flex-shrink: 0; }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 6px 14px; }
-  .brand img { width: 32px; height: 32px; border-radius: 9px; object-fit: cover; }
-  .b-t { font-size: 14.5px; font-weight: 700; }
-  .b-s { font-size: 10.5px; color: var(--muted); }
-
-  .sbox { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 9px; padding: 6px 9px; margin-bottom: 14px; }
-  .sbox input { border: none; background: transparent; color: var(--text); font-size: 11.5px; width: 100%; outline: none; user-select: text; }
-  .sbox span { font-size: 10px; color: var(--muted); border: 1px solid var(--border); padding: 1px 5px; border-radius: 5px; }
+  aside { width: 228px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 14px 10px; flex-shrink: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 16px; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; }
+  .bt { font-size: 14px; font-weight: 700; }
+  .bs { font-size: 10.5px; color: var(--muted); }
 
   .nbtn { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: transparent; color: var(--muted); padding: 8px 10px; border-radius: 9px; font-size: 12.5px; font-weight: 500; cursor: pointer; text-align: left; margin-bottom: 2px; transition: all 0.14s; }
   .nbtn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
-  .nbtn.active { background: rgba(255,255,255,0.11); color: var(--text); font-weight: 600; }
+  .nbtn.active { background: var(--accent-soft); color: var(--text); font-weight: 600; }
+  .nbtn.active svg { stroke: var(--accent); }
   .nbtn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.85; stroke-linecap: round; stroke-linejoin: round; }
 
   .foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
   .qbtn { width: 100%; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text); padding: 7px 10px; border-radius: 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
   .qbtn:hover { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.45); }
 
-  main { flex: 1; overflow-y: auto; padding: 24px 36px 52px; }
+  main { flex: 1; overflow-y: auto; padding: 26px 38px 56px; }
   main::-webkit-scrollbar { width: 6px; }
-  main::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+  main::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
 
-  .page { display: none; max-width: 740px; }
+  .page { display: none; max-width: 760px; }
   .page.active { display: block; animation: fadeIn 0.14s ease; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
 
-  h1 { font-size: 21px; font-weight: 700; letter-spacing: -0.3px; }
-  .psub { font-size: 12px; color: var(--muted); margin: 3px 0 20px; }
-  .slbl { font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.7px; text-transform: uppercase; margin: 22px 0 10px 2px; }
+  h1 { font-size: 23px; font-weight: 700; letter-spacing: -0.35px; }
+  .psub { font-size: 12px; color: var(--muted); margin: 3px 0 22px; }
+  .slbl { font-size: 11.5px; font-weight: 600; color: var(--text); margin: 22px 0 8px 2px; opacity: 0.9; }
 
+  /* Fenn-style Grouped Card & Tinted Icon Badge Rows */
   .group { background: var(--card); border: 1px solid var(--border); border-radius: 13px; overflow: hidden; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 15px; border-bottom: 1px solid var(--border); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 15px; border-bottom: 1px solid var(--border); }
   .row:last-child { border-bottom: none; }
-  .rt { font-size: 12.5px; font-weight: 600; }
-  .rd { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .r-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .ico-box {
+    width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .ico-box svg { width: 15px; height: 15px; stroke: var(--accent); fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .rt { font-size: 12.5px; font-weight: 600; color: var(--text); }
+  .rd { font-size: 11px; color: var(--muted); margin-top: 1px; }
 
+  /* Pill Switch */
   .sw { position: relative; width: 38px; height: 21px; flex-shrink: 0; cursor: pointer; }
   .sw input { opacity: 0; width: 0; height: 0; }
-  .sw span { position: absolute; inset: 0; border-radius: 99px; background: rgba(255,255,255,0.15); transition: background 0.18s; }
-  body.is-light .sw span { background: rgba(15,23,42,0.18); }
+  .sw span { position: absolute; inset: 0; border-radius: 99px; background: #32323a; transition: background 0.18s; }
+  body.is-light .sw span { background: #cbd5e1; }
   .sw span::before { content: ""; position: absolute; width: 15px; height: 15px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: transform 0.2s cubic-bezier(0.22,1.2,0.36,1); }
   .sw input:checked + span { background: var(--accent); }
-  .sw input:checked + span::before { transform: translateX(17px); background: #09090b; }
+  .sw input:checked + span::before { transform: translateX(17px); }
 
-  .seg { display: inline-flex; background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
-  .seg button { border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; padding: 5px 10px; border-radius: 6px; cursor: pointer; }
-  .seg button.active { background: #fff; color: #09090b; }
-  body.is-light .seg button.active { background: #0f172a; color: #fff; }
+  /* Segmented Control */
+  .seg { display: inline-flex; background: rgba(255,255,255,0.06); border-radius: 99px; padding: 2px; gap: 2px; flex-shrink: 0; }
+  body.is-light .seg { background: rgba(15,23,42,0.07); }
+  .seg button { border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; padding: 5px 11px; border-radius: 99px; cursor: pointer; transition: all 0.14s; }
+  .seg button.active { background: rgba(255,255,255,0.16); color: var(--text); }
+  body.is-light .seg button.active { background: #fff; color: #0f172a; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
 
-  .rng { display: flex; align-items: center; gap: 10px; }
-  input[type=range] { accent-color: var(--accent); width: 145px; cursor: pointer; }
-  .bdg { font-size: 11px; font-weight: 600; color: var(--muted); min-width: 44px; text-align: right; }
+  /* Range Sliders */
+  .rng { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  input[type=range] { accent-color: var(--accent); width: 155px; cursor: pointer; }
+  .bdg { font-size: 11.5px; font-weight: 600; color: var(--muted); min-width: 44px; text-align: right; }
 
-  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  /* Color Dots */
+  .dots { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .cd { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.12s; }
+  .cd:hover { transform: scale(1.14); }
+  .cd.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+  .cd-none { background: #26262e; position: relative; }
+  .cd-none::after { content: ""; position: absolute; inset: 2px; border-top: 1.5px solid #9ca3af; transform: rotate(-45deg); top: 6px; }
+  input[type=color] { width: 32px; height: 20px; border: 1px solid var(--border); border-radius: 5px; background: transparent; cursor: pointer; }
+
+  /* 5 Mini Taskbar Style Thumbnails (exact match to screenshot) */
+  .tb-styles { display: flex; gap: 7px; flex-shrink: 0; }
+  .tb-thumb {
+    width: 46px; height: 30px; border-radius: 7px; background: #262632; border: 1.5px solid transparent;
+    cursor: pointer; padding: 3px; display: flex; align-items: flex-end; justify-content: center; transition: all 0.14s;
+  }
+  .tb-thumb.active { border-color: var(--accent); background: #2d2d3b; }
+  .tb-bar { height: 7px; border-radius: 3px; background: #0f1016; border: 1px solid rgba(255,255,255,0.2); width: 100%; }
+
+  /* Widgets Grid */
   .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-  .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
-  .vc { background: var(--card); border: 1.5px solid var(--border); border-radius: 13px; padding: 11px; cursor: pointer; text-align: left; color: var(--text); transition: all 0.14s; display: flex; flex-direction: column; gap: 7px; }
-  .vc:hover { background: var(--card-hi); border-color: var(--border-hi); }
+  .vc { background: var(--card); border: 1.5px solid var(--border); border-radius: 13px; padding: 13px; cursor: pointer; text-align: left; color: var(--text); display: flex; flex-direction: column; gap: 6px; }
   .vc.active { border-color: var(--accent); background: var(--card-hi); }
-  .vm { height: 54px; border-radius: 8px; background: #070709; border: 1px solid rgba(255,255,255,0.07); display: flex; justify-content: center; overflow: hidden; }
-  .vt { font-size: 12px; font-weight: 700; }
-  .vd { font-size: 10.5px; color: var(--muted); line-height: 1.35; }
-
-  .stage { height: 128px; border-radius: 14px; background: #050507; border: 1px solid var(--border); position: relative; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; }
-  .stage-tog { position: absolute; right: 12px; top: 12px; z-index: 4; }
-  .pv { background: #0e0e13; border: 1px solid var(--accent); color: #fff; transition: all 0.22s; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 11px; font-weight: 600; }
-
-  .dots { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .cd { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
-  .cd.active { border-color: #fff; }
-  .btn-p { border: none; background: var(--accent); color: #09090b; font-weight: 700; font-size: 11px; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+  .vt { font-size: 12.5px; font-weight: 700; }
+  .vd { font-size: 11px; color: var(--muted); line-height: 1.35; }
   .banner { width: 100%; max-width: 360px; border-radius: 13px; border: 1px solid var(--border); margin-bottom: 14px; }
 </style>
 </head>
 <body>
   <div class="titlebar">
-    <div class="drag" data-tauri-drag-region>AetherNotch • v5.2.1 (Tauri v2 DirectComposition)</div>
+    <div class="drag" data-tauri-drag-region>AetherNotch • v5.3.0</div>
     <button class="wbtn" id="w-min">—</button>
     <button class="wbtn" id="w-max">□</button>
     <button class="wbtn cls" id="w-cls">✕</button>
@@ -101,17 +114,14 @@
     <aside>
       <div class="brand">
         <img src="shared/logo-icon.png" alt="AetherNotch" />
-        <div><div class="b-t">AetherNotch</div><div class="b-s">Cozy Obsidian Suite</div></div>
+        <div><div class="bt">AetherNotch</div><div class="bs">v5.3 • Open Source</div></div>
       </div>
 
-      <div class="sbox"><input id="q-s" type="text" placeholder="Search settings..." /><span>Ctrl+K</span></div>
-
       <button class="nbtn active" data-p="general"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>General</button>
-      <button class="nbtn" data-p="notch"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v3a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V4"/></svg>Notch</button>
-      <button class="nbtn" data-p="appearance"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>Themes &amp; Wallpaper</button>
+      <button class="nbtn" data-p="appearance"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"/></svg>Appearance</button>
+      <button class="nbtn" data-p="taskbar"><svg viewBox="0 0 24 24"><rect x="2" y="15" width="20" height="6" rx="2"/><path d="M6 18h2M11 18h2M16 18h2"/></svg>Taskbar</button>
       <button class="nbtn" data-p="modules"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Modules</button>
-      <button class="nbtn" data-p="taskbar"><svg viewBox="0 0 24 24"><rect x="2" y="15" width="20" height="6" rx="2"/><path d="M6 18h2M11 18h2M16 18h2"/></svg>Taskbar Dock</button>
-      <button class="nbtn" data-p="widgets"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="8" rx="2"/><rect x="13" y="4" width="8" height="5" rx="2"/><rect x="13" y="11" width="8" height="9" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/></svg>Widgets Studio</button>
+      <button class="nbtn" data-p="widgets"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="8" rx="2"/><rect x="13" y="4" width="8" height="5" rx="2"/><rect x="13" y="11" width="8" height="9" rx="2"/><rect x="3" y="14" width="8" height="6" rx="2"/></svg>Widgets</button>
       <button class="nbtn" data-p="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>About</button>
 
       <div class="foot">
@@ -124,150 +134,109 @@
       <!-- GENERAL -->
       <section id="p-general" class="page active">
         <h1>General</h1>
-        <div class="psub">Startup, clock, temperature, and hover timing.</div>
+        <div class="psub">Where the notch lives and how it behaves</div>
+
+        <div class="slbl">Notch</div>
         <div class="group">
-          <div class="row"><div><div class="rt">Start AetherNotch when Windows starts</div><div class="rd">Launch automatically when you sign in to Windows</div></div><label class="sw"><input id="k-launchAtStartup" type="checkbox"><span></span></label></div>
-          <div class="row"><div><div class="rt">Time format</div></div><div class="seg" data-k="timeFormat"><button data-v="12h">12-hour</button><button data-v="24h">24-hour</button></div></div>
-          <div class="row"><div><div class="rt">Temperature unit</div></div><div class="seg" data-k="tempUnit"><button data-v="c">°C</button><button data-v="f">°F</button></div></div>
-          <div class="row"><div><div class="rt">Weather city override</div><div class="rd">Leave blank to auto-detect your exact location via geolocation</div></div><input id="inp-city" type="text" placeholder="Auto-detect location" style="width:170px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:5px 9px;font-size:11.5px;user-select:text" /></div>
-          <div class="row"><div><div class="rt">Hover open delay</div></div><div class="rng"><input id="r-hoverOpenDelayMs" type="range" min="0" max="400" step="20"><span id="v-hoverOpenDelayMs" class="bdg">90 ms</span></div></div>
-          <div class="row"><div><div class="rt">Close delay</div></div><div class="rng"><input id="r-closeDelayMs" type="range" min="40" max="900" step="20"><span id="v-closeDelayMs" class="bdg">260 ms</span></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></div><div><div class="rt">Position</div><div class="rd">Where the notch sits along the top edge</div></div></div><div class="rng"><input id="r-notchPosition" type="range" min="-100" max="100" step="5"><span id="v-notchPosition" class="bdg">Center</span></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div><div class="rt">Monitor</div><div class="rd">Which screen shows the notch</div></div></div><div class="seg" data-k="monitorMode"><button data-v="primary">Primary</button><button data-v="secondary">Secondary</button><button data-v="cursor">Follow cursor</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div><div><div class="rt">Auto-hide</div><div class="rd">Tuck the notch away; point at the top edge to bring it back</div></div></div><label class="sw"><input id="k-autoHideNotch" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M9 11l3-3 3 3"/></svg></div><div><div class="rt">Scroll up to tuck away</div><div class="rd">Scroll up on the closed notch to hide it; point at the top edge to bring it back</div></div></div><label class="sw"><input id="k-scrollToTuck" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg></div><div><div class="rt">Keep windows below it</div><div class="rd">Tuck away over maximized windows so it never covers browser tabs</div></div></div><label class="sw"><input id="k-keepWindowsBelow" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><div><div class="rt">Music in the closed notch</div><div class="rd">Shows the track title while something plays</div></div></div><label class="sw"><input id="k-musicInClosedNotch" type="checkbox"><span></span></label></div>
+        </div>
+
+        <div class="slbl">Windows</div>
+        <div class="group">
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></div><div><div class="rt">Hide in fullscreen</div><div class="rd">Fades the notch out while a game or video is fullscreen</div></div></div><label class="sw"><input id="k-hideOnFullscreen" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></div><div><div class="rt">Always on top</div><div class="rd">Keeps the notch above other windows</div></div></div><label class="sw"><input id="k-alwaysOnTop" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/></svg></div><div><div class="rt">Launch at startup</div><div class="rd">Starts AetherNotch when you sign in to Windows</div></div></div><label class="sw"><input id="k-launchAtStartup" type="checkbox"><span></span></label></div>
+        </div>
+
+        <div class="slbl">Units &amp; Weather Location</div>
+        <div class="group">
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div><div class="rt">Time &amp; Temperature</div><div class="rd">Used by the notch, weather, and widgets</div></div></div><div style="display:flex;gap:8px"><div class="seg" data-k="timeFormat"><button data-v="12h">12h</button><button data-v="24h">24h</button></div><div class="seg" data-k="tempUnit"><button data-v="c">°C</button><button data-v="f">°F</button></div></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10a8 8 0 1 0-16 0c0 6 8 10 8 10Z"/><circle cx="12" cy="12" r="3"/></svg></div><div><div class="rt">Weather city</div><div class="rd">Leave blank to auto-detect your exact location</div></div></div><input id="inp-city" type="text" placeholder="Auto-detect location" style="width:165px;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:5px 9px;font-size:11.5px;user-select:text" /></div>
         </div>
       </section>
 
-      <!-- NOTCH -->
-      <section id="p-notch" class="page">
-        <h1>Notch</h1>
-        <div class="psub">Shape, visibility, Cozy Cat eyes, and animated Edge Light.</div>
-
-        <div class="stage">
-          <div class="seg stage-tog" id="pv-seg"><button class="active" data-pv="resting">Resting</button><button data-pv="open">Open</button></div>
-          <div id="pv" class="pv" style="width:210px;height:28px;border-radius:0 0 14px 14px"><span>🐱 12:45 PM</span><span style="color:#4ade80">100%</span></div>
-        </div>
-
-        <div class="slbl">Visibility</div>
-        <div class="g2" data-ck="visibilityMode">
-          <button class="vc" data-v="always"><div class="vm"><div style="width:74px;height:14px;background:#262630;border-radius:0 0 8px 8px"></div></div><div class="vt">Always</div><div class="vd">Always on screen.</div></button>
-          <button class="vc" data-v="smart"><div class="vm"><div style="width:74px;height:14px;background:#262630;border-radius:0 0 8px 8px"></div></div><div class="vt">Smart</div><div class="vd">Full on desktop, tucked over maximized apps.</div></button>
-          <button class="vc" data-v="minimal"><div class="vm"><div style="width:30px;height:7px;background:#262630;border-radius:0 0 5px 5px"></div></div><div class="vt">Minimal</div><div class="vd">Small arrow at top; hover or click to open.</div></button>
-          <button class="vc" data-v="hidden"><div class="vm"></div><div class="vt">Hidden</div><div class="vd">Hidden until toggled from tray.</div></button>
-        </div>
-
-        <div class="slbl">Style</div>
-        <div class="g3" data-ck="notchStyle">
-          <button class="vc" data-v="line"><div class="vm"><div style="width:92px;height:5px;background:#3a3a46;border-radius:0 0 4px 4px"></div></div><div class="vt">Line</div></button>
-          <button class="vc" data-v="notch"><div class="vm"><div style="width:76px;height:16px;background:#262630;border-radius:0 0 9px 9px"></div></div><div class="vt">Notch</div></button>
-          <button class="vc" data-v="island"><div class="vm" style="padding-top:8px"><div style="width:76px;height:16px;background:#262630;border-radius:99px"></div></div><div class="vt">Island</div></button>
-        </div>
-
-        <div class="group" style="margin-top:12px">
-          <div class="row"><div><div class="rt">Show Dynamic Island</div></div><label class="sw"><input id="k-enableNotch" type="checkbox"><span></span></label></div>
-          <div class="row"><div><div class="rt">Opens on</div></div><div class="seg" data-k="opensOn"><button data-v="hover">Hover</button><button data-v="click">Click</button></div></div>
-          <div class="row"><div><div class="rt">Scroll wheel switches tabs</div></div><label class="sw"><input id="k-scrollSwitchesTabs" type="checkbox"><span></span></label></div>
-          <div class="row"><div><div class="rt">Cozy Cat badge in resting pill</div></div><label class="sw"><input id="k-enableCatPet" type="checkbox"><span></span></label></div>
-          <div class="row"><div><div class="rt">Cursor-tracking animated eyes</div></div><label class="sw"><input id="k-enableEyes" type="checkbox"><span></span></label></div>
-        </div>
-
-        <div class="slbl">Eye Style</div>
-        <div class="g4" data-ck="eyesStyle">
-          <button class="vc" data-v="amber"><div class="vt">Amber Cat</div></button>
-          <button class="vc" data-v="classic"><div class="vt">Classic</div></button>
-          <button class="vc" data-v="bubble"><div class="vt">Bubble</div></button>
-          <button class="vc" data-v="jade"><div class="vt">Jade</div></button>
-        </div>
-
-        <div class="slbl">Edge Light</div>
-        <div class="group" style="margin-bottom:10px">
-          <div class="row"><div><div class="rt">Animated Edge Light</div><div class="rd">Glowing light traveling along the notch outline</div></div><label class="sw"><input id="k-edgeLightEnabled" type="checkbox"><span></span></label></div>
-          <div class="row"><div><div class="rt">Color</div></div><div class="dots" id="edge-dots"></div></div>
-          <div class="row"><div><div class="rt">Style</div></div><div class="seg" data-k="edgeLightStyle"><button data-v="comet">Comet</button><button data-v="twin">Twin</button><button data-v="breathe">Breathe</button></div></div>
-          <div class="row"><div><div class="rt">When</div></div><div class="seg" data-k="edgeLightWhen"><button data-v="always">Always</button><button data-v="events">Events &amp; Hover</button></div></div>
-        </div>
-      </section>
-
-      <!-- THEMES & WALLPAPER -->
+      <!-- APPEARANCE -->
       <section id="p-appearance" class="page">
-        <h1>Themes &amp; Wallpaper</h1>
-        <div class="psub">Switch design aesthetics instantly or auto-adapt to your live Windows wallpaper.</div>
+        <h1>Appearance</h1>
+        <div class="psub">Theme, accent, glass material, and surface details</div>
 
-        <div class="group" style="margin-bottom:14px">
-          <div class="row">
-            <div><div class="rt">Auto-match accent &amp; Edge Light to wallpaper</div><div class="rd">Samples your active Windows wallpaper automatically (works with slideshows)</div></div>
-            <label class="sw"><input id="k-autoWallpaperAccent" type="checkbox"><span></span></label>
-          </div>
-          <div class="row">
-            <div><div class="rt">Auto-switch Dark / Light glass from wallpaper</div><div class="rd">Bright wallpapers switch to frosted light glass; dark wallpapers stay obsidian</div></div>
-            <label class="sw"><input id="k-autoWallpaperMode" type="checkbox"><span></span></label>
-          </div>
-          <div class="row">
-            <div style="display:flex;align-items:center;gap:10px"><span id="wp-dot" style="width:18px;height:18px;border-radius:50%;background:var(--accent);display:inline-block"></span><div><div class="rt">Detected Wallpaper Accent</div><div id="wp-sub" class="rd">#F27A2E • Dark wallpaper</div></div></div>
-            <button class="btn-p" id="btn-wp-ref">Resample Wallpaper</button>
-          </div>
+        <div class="slbl">Theme</div>
+        <div class="group">
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg></div><div><div class="rt">Theme</div><div class="rd">Auto follows your active wallpaper's light or dark brightness</div></div></div><div class="seg" data-k="themeMode"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 10l-5 3.6L16.5 20 12 16.6 7.5 20 9 13.6 4 10l6.1-1.2z"/></svg></div><div><div class="rt">Accent</div><div class="rd">Where the highlight color comes from</div></div></div><div class="seg" data-k="accentSource"><button data-v="wallpaper">Wallpaper</button><button data-v="windows">Windows</button><button data-v="custom">Custom</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div><div class="rt">Accent color</div><div class="rd">Picking one switches the accent to Custom</div></div></div><div class="dots" id="acc-dots"></div></div>
         </div>
 
-        <div class="slbl">Design Themes (8 Presets)</div>
-        <div class="g4" data-ck="themePreset">
-          <button class="vc" data-v="ember"><div class="vm" style="background:#0b0909"><div style="width:68px;height:16px;background:#151212;border:1px solid #f27a2e;border-radius:0 0 8px 8px"></div></div><div class="vt">Ember Cat</div></button>
-          <button class="vc" data-v="pureblack"><div class="vm" style="background:#050506"><div style="width:68px;height:16px;background:#101013;border:1px solid rgba(255,255,255,0.22);border-radius:0 0 8px 8px"></div></div><div class="vt">Pure Black</div></button>
-          <button class="vc" data-v="liquid"><div class="vm" style="background:linear-gradient(135deg,#0f172a,#1e3a5f)"><div style="width:68px;height:16px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.3);border-radius:0 0 8px 8px"></div></div><div class="vt">Liquid Glass</div></button>
-          <button class="vc" data-v="vivid"><div class="vm" style="background:#070a10"><div style="width:68px;height:16px;background:#111827;border:1px solid #38bdf8;border-radius:0 0 8px 8px"></div></div><div class="vt">Vivid</div></button>
-          <button class="vc" data-v="rose"><div class="vm" style="background:#1a0e14"><div style="width:68px;height:16px;background:#26141d;border:1px solid #fb7185;border-radius:0 0 8px 8px"></div></div><div class="vt">Rosé</div></button>
-          <button class="vc" data-v="lavender"><div class="vm" style="background:#141120"><div style="width:68px;height:16px;background:#1f1a33;border:1px solid #a78bfa;border-radius:0 0 8px 8px"></div></div><div class="vt">Lavender</div></button>
-          <button class="vc" data-v="sakura"><div class="vm" style="background:#fdf2f6"><div style="width:68px;height:16px;background:#fff;border:1px solid #ec4899;border-radius:0 0 8px 8px"></div></div><div class="vt">Sakura</div></button>
-          <button class="vc" data-v="silver"><div class="vm" style="background:#e4e5ea"><div style="width:68px;height:16px;background:#fff;border:1px solid rgba(15,23,42,0.22);border-radius:0 0 8px 8px"></div></div><div class="vt">Silver Light</div></button>
+        <div class="slbl">Notch</div>
+        <div class="group">
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="8" rx="4"/></svg></div><div><div class="rt">Shape</div><div class="rd">A floating pill, or a notch that hangs from the top edge</div></div></div><div class="seg" data-k="notchShape"><button data-v="pill">Pill</button><button data-v="notch">Notch</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div><div><div class="rt">Size</div><div class="rd">How big the closed notch is</div></div></div><div class="rng"><input id="r-notchSizePercent" type="range" min="75" max="130" step="5"><span id="v-notchSizePercent" class="bdg">100 %</span></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></div><div><div class="rt">Black notch</div><div class="rd">Keeps the closed notch black, like a camera cutout, instead of glass</div></div></div><label class="sw"><input id="k-blackNotch" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="2"/><circle cx="15" cy="12" r="2"/></svg></div><div><div class="rt">Cozy Cat eyes &amp; companion</div><div class="rd">Cursor-tracking Amber Cat eyes in the closed notch</div></div></div><label class="sw"><input id="k-enableEyes" type="checkbox"><span></span></label></div>
+        </div>
+
+        <div class="slbl">Material</div>
+        <div class="group">
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div><div><div class="rt">Material</div><div class="rd">Frosted glass over the desktop, or a solid fill</div></div></div><div class="seg" data-k="materialMode"><button data-v="glass">Glass</button><button data-v="solid">Solid</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/></svg></div><div><div class="rt">Tint</div><div class="rd">A color the glass leans toward</div></div></div><div class="dots" id="tint-dots"></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/></svg></div><div><div class="rt">Glass opacity</div><div class="rd">How much of the desktop shows through</div></div></div><div class="rng"><input id="r-glassOpacity" type="range" min="35" max="100"><span id="v-glassOpacity" class="bdg">78%</span></div></div>
+        </div>
+
+        <div class="slbl">Details</div>
+        <div class="group">
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="1"/><circle cx="12" cy="7" r="1"/><circle cx="17" cy="7" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="17" cy="12" r="1"/></svg></div><div><div class="rt">Film grain</div><div class="rd">A fine texture that keeps the glass from looking flat</div></div></div><div class="rng"><input id="r-filmGrain" type="range" min="0" max="100"><span id="v-filmGrain" class="bdg">25%</span></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg></div><div><div class="rt">Border</div><div class="rd">The rim around the notch</div></div></div><div class="rng"><input id="r-borderOpacity" type="range" min="0" max="100"><span id="v-borderOpacity" class="bdg">50%</span></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg></div><div><div class="rt">Edge Glow</div><div class="rd">Animated light along the notch rim</div></div></div><label class="sw"><input id="k-glowEnabled" type="checkbox"><span></span></label></div>
+        </div>
+      </section>
+
+      <!-- TASKBAR -->
+      <section id="p-taskbar" class="page">
+        <h1>Taskbar</h1>
+        <div class="psub">Replace or customize your taskbar with live app icons and Windows controls</div>
+
+        <div class="group">
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 17.5h2M11 17.5h2M16 17.5h2"/></svg></div><div><div class="rt">AetherNotch taskbar</div><div class="rd">A glass taskbar in place of the Windows one, with pinned &amp; live apps</div></div></div><label class="sw"><input id="k-enableTaskbar" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15h18"/></svg></div><div><div class="rt">Style</div><div id="tb-style-lbl" class="rd">Floating</div></div></div><div class="tb-styles" id="tb-thumbs"></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="16" rx="1"/><rect x="14" y="4" width="6" height="16" rx="1"/></svg></div><div><div class="rt">Apps</div><div class="rd">Center or left-align running app icons</div></div></div><div class="seg" data-k="taskbarAlignment"><button data-v="center">Center</button><button data-v="left">Left</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></div><div><div class="rt">Sync Windows pinned apps</div><div class="rd">Always keeps every app pinned in your Windows taskbar pinned here</div></div></div><label class="sw"><input id="k-syncWindowsPinned" type="checkbox"><span></span></label></div>
+        </div>
+
+        <div class="slbl">Buttons</div>
+        <div class="group">
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg></div><div><div class="rt">Start button</div><div class="rd">AetherNotch hub or Windows Start menu</div></div></div><div class="seg" data-k="taskbarStartMode"><button data-v="aether">Aether</button><button data-v="windows">Windows</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div><div><div class="rt">Search button</div><div class="rd">Open Windows Search or AetherNotch</div></div></div><div class="seg" data-k="taskbarSearchMode"><button data-v="aether">Aether</button><button data-v="windows">Windows</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="6"/><circle cx="16" cy="12" r="2"/></svg></div><div><div class="rt">Quick settings &amp; Action Bar</div><div class="rd">Wi-Fi, Bluetooth, night light, brightness and sound (Win+A)</div></div></div><div class="seg" data-k="taskbarQsMode"><button data-v="aether">Aether</button><button data-v="windows">Windows</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><div><div class="rt">Clock &amp; Notifications</div><div class="rd">Windows Notification Center &amp; Calendar (Win+N)</div></div></div><div class="seg" data-k="taskbarClockMode"><button data-v="aether">Aether</button><button data-v="windows">Windows</button></div></div>
+        </div>
+
+        <div class="slbl">Behavior</div>
+        <div class="group">
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div><div><div class="rt">Auto-hide</div><div class="rd">Always visible, Smart Dodge over maximized apps, or slide away until hover</div></div></div><div class="seg" data-k="taskbarVisibility"><button data-v="always">Off</button><button data-v="smart">Smart</button><button data-v="autohide">Auto-hide</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div><div class="rt">Show desktop corner</div><div class="rd">A handle in the right corner minimizes every window; click again to bring them back</div></div></div><label class="sw"><input id="k-showDesktopCorner" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></div><div><div class="rt">Hide the Windows taskbar</div><div class="rd">It comes back automatically when AetherNotch taskbar is off or quits</div></div></div><label class="sw"><input id="k-hideNativeTaskbar" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg></div><div><div class="rt">Hover magnification &amp; Edge</div></div></div><div style="display:flex;gap:8px"><div class="seg" data-k="taskbarHoverEffect"><button data-v="magnify">Magnify</button><button data-v="subtle">Subtle</button><button data-v="off">Off</button></div><div class="seg" data-k="taskbarEdge"><button data-v="bottom">Bottom</button><button data-v="top">Top</button></div></div></div>
         </div>
       </section>
 
       <!-- MODULES -->
       <section id="p-modules" class="page">
         <h1>Modules</h1>
-        <div class="psub">Toggle which icons appear in the Dynamic Island's bottom dock.</div>
+        <div class="psub">Choose which modules appear in your island's bottom dock</div>
         <div class="group" id="mod-rows"></div>
       </section>
 
-      <!-- TASKBAR -->
-      <section id="p-taskbar" class="page">
-        <h1>Taskbar Dock</h1>
-        <div class="psub">Choose your layout style, sync your Windows pinned apps automatically, and customize every pill.</div>
-        <div class="group" style="margin-bottom:14px">
-          <div class="row"><div><div class="rt">Enable Obsidian Taskbar</div><div class="rd">Floating glass dock along your screen edge</div></div><label class="sw"><input id="k-enableTaskbar" type="checkbox"><span></span></label></div>
-          <div class="row"><div><div class="rt">Always sync Windows pinned taskbar apps</div><div class="rd">Automatically keeps every app pinned to your Windows taskbar pinned here</div></div><label class="sw"><input id="k-syncWindowsPinned" type="checkbox"><span></span></label></div>
-          <div class="row"><div><div class="rt">Hide native Windows taskbar</div><div class="rd">Automatically restored when you turn off or quit AetherNotch</div></div><label class="sw"><input id="k-hideNativeTaskbar" type="checkbox"><span></span></label></div>
-        </div>
-
-        <div class="slbl">Layout Style</div>
-        <div class="g3" data-ck="taskbarStyle">
-          <button class="vc" data-v="islands"><div class="vm" style="align-items:flex-end;padding:8px;gap:6px"><div style="width:20px;height:10px;background:#2a2a35;border-radius:4px"></div><div style="width:46px;height:10px;background:#363644;border-radius:4px"></div><div style="width:26px;height:10px;background:#2a2a35;border-radius:4px"></div></div><div class="vt">3-Pill Islands</div><div class="vd">Separate Start, App Icons, and Tray/Action pills.</div></button>
-          <button class="vc" data-v="dock"><div class="vm" style="align-items:flex-end;padding:8px"><div style="width:94px;height:11px;background:#363644;border-radius:6px"></div></div><div class="vt">Unified Dock</div><div class="vd">Single centered macOS-style floating obsidian capsule.</div></button>
-          <button class="vc" data-v="full"><div class="vm" style="align-items:flex-end"><div style="width:100%;height:11px;background:#363644"></div></div><div class="vt">Full Glass Bar</div><div class="vd">Edge-to-edge Windows 11 obsidian glass taskbar.</div></button>
-        </div>
-
-        <div class="slbl">Visibility &amp; Auto-Hide</div>
-        <div class="g3" data-ck="taskbarVisibility">
-          <button class="vc" data-v="always"><div class="vt">Always Show</div><div class="vd">Stay floating on screen at all times.</div></button>
-          <button class="vc" data-v="smart"><div class="vt">Smart Dodge</div><div class="vd">Hides over maximized apps; reveals on hover.</div></button>
-          <button class="vc" data-v="autohide"><div class="vt">Auto-Hide</div><div class="vd">Hides when not in use; springs up on hover.</div></button>
-        </div>
-
-        <div class="slbl">Sections &amp; Geometry</div>
-        <div class="group">
-          <div class="row"><div><div class="rt">Show Windows Start &amp; Search pill</div></div><label class="sw"><input id="k-showTaskbarStart" type="checkbox"><span></span></label></div>
-          <div class="row"><div><div class="rt">Show Background Apps, Action Bar &amp; Notifications pill</div></div><label class="sw"><input id="k-showTaskbarTray" type="checkbox"><span></span></label></div>
-          <div class="row"><div><div class="rt">App icons alignment</div></div><div class="seg" data-k="taskbarAlignment"><button data-v="center">Center</button><button data-v="left">Left</button></div></div>
-          <div class="row"><div><div class="rt">Hover magnification</div></div><div class="seg" data-k="taskbarHoverEffect"><button data-v="magnify">Magnify</button><button data-v="subtle">Subtle</button><button data-v="off">Off</button></div></div>
-          <div class="row"><div><div class="rt">Screen edge</div></div><div class="seg" data-k="taskbarEdge"><button data-v="bottom">Bottom</button><button data-v="top">Top</button></div></div>
-          <div class="row"><div><div class="rt">Icon size</div></div><div class="rng"><input id="r-taskbarIconSize" type="range" min="28" max="44" step="2"><span id="v-taskbarIconSize" class="bdg">34 px</span></div></div>
-          <div class="row"><div><div class="rt">Corner radius</div></div><div class="rng"><input id="r-taskbarCornerRadius" type="range" min="8" max="26"><span id="v-taskbarCornerRadius" class="bdg">18 px</span></div></div>
-          <div class="row"><div><div class="rt">Opacity</div></div><div class="rng"><input id="r-taskbarOpacity" type="range" min="50" max="100"><span id="v-taskbarOpacity" class="bdg">94%</span></div></div>
-        </div>
-      </section>
-
-      <!-- WIDGETS STUDIO -->
+      <!-- WIDGETS -->
       <section id="p-widgets" class="page">
-        <h1>Widgets Studio</h1>
-        <div class="psub">Transparent DirectComposition desktop widgets — drag anywhere on your desktop, hover to remove.</div>
+        <h1>Widgets</h1>
+        <div class="psub">Draggable transparent desktop widgets with live telemetry &amp; location weather</div>
         <div class="group" style="margin-bottom:14px">
-          <div class="row"><div><div class="rt">Lock widgets (Click-through mode)</div><div class="rd">Prevent accidental drags once your desktop layout is perfect</div></div><label class="sw"><input id="k-widgetsLocked" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div><div><div class="rt">Lock widgets (Click-through)</div><div class="rd">Prevent accidental drags once your desktop layout is perfect</div></div></div><label class="sw"><input id="k-widgetsLocked" type="checkbox"><span></span></label></div>
         </div>
         <div class="g3" id="w-cards"></div>
       </section>
@@ -275,11 +244,11 @@
       <!-- ABOUT -->
       <section id="p-about" class="page">
         <h1>About AetherNotch</h1>
-        <div class="psub">100% free, local-first, zero-account, MIT open-source Windows desktop suite.</div>
+        <div class="psub">100% free, local-first, zero-account, MIT open-source Windows desktop suite</div>
         <img class="banner" src="shared/logo-banner.png" alt="AetherNotch Cozy Cat" />
         <div class="group">
-          <div class="row"><div><div class="rt">Version</div><div class="rd">v5.2.1 • Tauri v2 DirectComposition + Rust</div></div><span class="bdg">MIT</span></div>
-          <div class="row"><div><div class="rt">Author</div><div class="rd">Devansh (@Devansh171021)</div></div><span class="bdg">GitHub</span></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></div><div><div class="rt">Version</div><div class="rd">v5.3.0 • Tauri v2 DirectComposition + Rust</div></div></div><span class="bdg">MIT</span></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div><div class="rt">Author</div><div class="rd">Devansh (@Devansh171021)</div></div></div><span class="bdg">GitHub</span></div>
         </div>
       </section>
     </main>
@@ -288,7 +257,15 @@
 <script type="module">
 import { invoke, listen, getWin, applyTheme } from './shared/bridge.js';
 
-const EDGE_COLS = ['#f27a2e','#ffffff','#38bdf8','#a78bfa','#fb7185','#34d399','#fbbf24','#ef4444'];
+const ACC_COLS = ['#8b5cf6','#3b82f6','#14b8a6','#22c55e','#f27a2e','#ec4899','#e11d48'];
+const TINT_COLS = ['','#3b82f6','#14b8a6','#22c55e','#eab308','#ec4899','#8b5cf6'];
+const TB_STYLES = [
+  ['full','Full bar','width:100%;border-radius:2px'],
+  ['classic','Full glass','width:92%;border-radius:3px'],
+  ['floating','Floating','width:78%;border-radius:5px'],
+  ['compact','Compact','width:58%;border-radius:5px'],
+  ['islands','3-Pill Islands','width:84%;border-style:dashed;border-radius:4px']
+];
 const MOD_LIST = [
   ['home','Home','Overview bento: vitals, weather, timer, clipboard & quick actions'],
   ['system','System','Real-time CPU, RAM, battery, volume controls & coffee mode'],
@@ -296,12 +273,21 @@ const MOD_LIST = [
   ['timers','Timers','Pomodoro & focus timer presets'],
   ['clipboard','Clipboard','Live searchable Windows clipboard history'],
   ['files','File Shelf','Drag-and-drop file parking'],
-  ['weather','Weather','Live local forecast & humidity'],
+  ['weather','Weather','Exact geolocation weather, humidity & wind'],
   ['units','Units Converter','Instant length, weight, data & speed converter'],
   ['notes','Notes','Auto-saved Markdown scratchpad']
 ];
+const WIDGET_DEFS = [
+  ['monolith','Monolith Clock','Clocks','Editorial greeting, bold weekday & crisp hairlines.'],
+  ['weekday-script','Weekday Script','Clocks','Oversized time with cursive script weekday overlay.'],
+  ['neo-tokyo','Neo Tokyo','Clocks','Minimalist Katakana Japanese desktop clock.'],
+  ['greeting','Greeting','Clocks','Warm serif editorial greeting & live date.'],
+  ['vitals','System Vitals','System','CPU, RAM & Battery glowing SVG rings.'],
+  ['year-progress','Year Progress','Productivity','Clean bar tracking your progress through the year.'],
+  ['weather','Live Weather','Weather','Exact local city temperature, high/low & humidity.']
+];
 
-let cfg = null, wp = null, pvMode = 'resting';
+let cfg = null, wp = null;
 const win = getWin();
 
 document.getElementById('w-min').onclick = () => win.minimize();
@@ -316,74 +302,16 @@ document.querySelectorAll('.nbtn').forEach(b => b.onclick = () => {
   document.getElementById('p-' + b.dataset.p).classList.add('active');
 });
 
-window.addEventListener('keydown', e => {
-  if (e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); document.getElementById('q-s').focus(); }
-});
-document.getElementById('q-s').oninput = e => {
-  const q = e.target.value.trim().toLowerCase(); if (!q) return;
-  const hit = Array.from(document.querySelectorAll('.page')).find(p => p.textContent.toLowerCase().includes(q));
-  if (hit) {
-    const id = hit.id.replace('p-', '');
-    document.querySelectorAll('.nbtn').forEach(x => x.classList.toggle('active', x.dataset.p === id));
-    document.querySelectorAll('.page').forEach(x => x.classList.toggle('active', x === hit));
-  }
-};
-
 function save() { invoke('save_config', { cfg }); }
-
-function renderPv() {
-  const p = document.getElementById('pv');
-  p.style.marginTop = cfg.notchStyle === 'island' ? '10px' : '0';
-  p.style.borderColor = cfg.edgeLightEnabled ? (cfg.autoWallpaperAccent && wp ? wp.accentHex : cfg.edgeLightColor) : 'rgba(255,255,255,0.16)';
-  if (pvMode === 'open') {
-    p.style.width = '360px'; p.style.height = '102px'; p.style.borderRadius = cfg.notchStyle === 'island' ? '18px' : '0 0 18px 18px';
-    p.innerHTML = `<div style="width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:9px 0">
-      <div style="display:flex;justify-content:space-between;font-size:11px"><span>Home • Overview</span><span style="color:#4ade80">100%</span></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"><div style="background:#191922;border-radius:8px;height:34px"></div><div style="background:#191922;border-radius:8px;height:34px"></div><div style="background:#191922;border-radius:8px;height:34px"></div></div>
-      <div style="display:flex;justify-content:center;gap:8px"><span style="width:14px;height:14px;border-radius:50%;background:#fff"></span><span style="width:14px;height:14px;border-radius:50%;background:#2b2b36"></span><span style="width:14px;height:14px;border-radius:50%;background:#2b2b36"></span><span style="width:14px;height:14px;border-radius:50%;background:#2b2b36"></span></div>
-    </div>`;
-  } else {
-    p.style.width = '210px'; p.style.height = '28px'; p.style.borderRadius = cfg.notchStyle === 'island' ? '99px' : '0 0 14px 14px';
-    p.innerHTML = cfg.enableEyes ? `<span style="width:100%;text-align:center;color:${cfg.eyesStyle==='jade'?'#34d399':'#f59e0b'}">● ●</span>` : `<span>${cfg.enableCatPet?'🐱 ':''}12:45 PM</span><span style="color:#4ade80">100%</span>`;
-  }
-}
-
-document.querySelectorAll('#pv-seg button').forEach(b => b.onclick = () => {
-  pvMode = b.dataset.pv;
-  document.querySelectorAll('#pv-seg button').forEach(x => x.classList.toggle('active', x === b));
-
-  const cityInp = document.getElementById('inp-city');
-  if (cityInp && document.activeElement !== cityInp) {
-    cityInp.value = cfg.weatherCityOverride || '';
-    cityInp.onchange = () => { cfg.weatherCityOverride = cityInp.value.trim(); save(); };
-  }
-
-  const WIDGET_DEFS = [
-    ['monolith','Monolith Clock','Clocks','Editorial greeting, bold weekday & crisp hairlines.'],
-    ['weekday-script','Weekday Script','Clocks','Oversized time with cursive script weekday overlay.'],
-    ['neo-tokyo','Neo Tokyo','Clocks','Minimalist Katakana Japanese desktop clock.'],
-    ['greeting','Greeting','Clocks','Warm serif editorial greeting & live date.'],
-    ['vitals','System Vitals','System','CPU, RAM & Battery glowing SVG rings.'],
-    ['year-progress','Year Progress','Productivity','Clean bar tracking your progress through the year.'],
-    ['weather','Live Weather','Weather','Exact local city temperature, high/low & humidity.']
-  ];
-  const activeW = new Set((cfg.activeWidgets || []).map(w => w.id));
-  document.getElementById('w-cards').innerHTML = WIDGET_DEFS.map(([id, name, cat, desc]) =>
-    `<button class="vc ${activeW.has(id)?'active':''}" data-wid="${id}"><div style="font-size:9.5px;color:var(--accent);font-weight:700;text-transform:uppercase">${cat}</div><div class="vt">${name}</div><div class="vd">${desc}</div><div style="font-size:11px;font-weight:700;margin-top:4px;color:${activeW.has(id)?'var(--accent)':'var(--muted)'}">${activeW.has(id)?'Active on Desktop ✓':'+ Add to Desktop'}</div></button>`
-  ).join('');
-  document.querySelectorAll('[data-wid]').forEach(b => b.onclick = () => invoke('toggle_widget', { id: b.dataset.wid }));
-
-  renderPv();
-});
 
 function hydrate() {
   if (!cfg) return;
   applyTheme(cfg, wp);
 
   // Checkboxes
-  ['launchAtStartup','enableNotch','scrollSwitchesTabs','enableCatPet','enableEyes','edgeLightEnabled','autoWallpaperAccent','autoWallpaperMode','enableTaskbar','hideNativeTaskbar','syncWindowsPinned','showTaskbarStart','showTaskbarTray','widgetsLocked'].forEach(k => {
+  ['autoHideNotch','scrollToTuck','keepWindowsBelow','musicInClosedNotch','hideOnFullscreen','alwaysOnTop','launchAtStartup','blackNotch','enableEyes','glowEnabled','enableTaskbar','syncWindowsPinned','showDesktopCorner','hideNativeTaskbar','widgetsLocked'].forEach(k => {
     const el = document.getElementById('k-' + k);
-    if (el) { el.checked = !!cfg[k]; el.onchange = () => { cfg[k] = el.checked; save(); hydrate(); }; }
+    if (el) { el.checked = !!cfg[k]; el.onchange = () => { cfg[k] = el.checked; if (k === 'glowEnabled') cfg.edgeLightEnabled = el.checked; save(); hydrate(); }; }
   });
 
   // Segmented controls
@@ -395,41 +323,51 @@ function hydrate() {
     });
   });
 
-  // Visual cards
-  document.querySelectorAll('[data-ck]').forEach(grid => {
-    const k = grid.dataset.ck;
-    grid.querySelectorAll('.vc').forEach(c => {
-      c.classList.toggle('active', c.dataset.v === String(cfg[k]));
-      c.onclick = () => { cfg[k] = c.dataset.v; save(); hydrate(); };
-    });
-  });
-
   // Ranges
-  [['hoverOpenDelayMs',' ms'],['closeDelayMs',' ms'],['taskbarIconSize',' px'],['taskbarCornerRadius',' px'],['taskbarOpacity','%']].forEach(([k, u]) => {
-    const r = document.getElementById('r-' + k);
-    const v = document.getElementById('v-' + k);
-    if (r && v) {
-      r.value = cfg[k]; v.textContent = cfg[k] + u;
-      r.oninput = () => { cfg[k] = +r.value; v.textContent = r.value + u; save(); };
-    }
+  const posR = document.getElementById('r-notchPosition');
+  const posV = document.getElementById('v-notchPosition');
+  posR.value = cfg.notchPosition || 0;
+  posV.textContent = cfg.notchPosition === 0 ? 'Center' : (cfg.notchPosition < 0 ? `Left ${Math.abs(cfg.notchPosition)}%` : `Right ${cfg.notchPosition}%`);
+  posR.oninput = () => { cfg.notchPosition = +posR.value; posV.textContent = cfg.notchPosition === 0 ? 'Center' : (cfg.notchPosition < 0 ? `Left ${Math.abs(cfg.notchPosition)}%` : `Right ${cfg.notchPosition}%`); save(); };
+
+  [['notchSizePercent',' %'],['glassOpacity','%'],['filmGrain','%'],['borderOpacity','%']].forEach(([k, u]) => {
+    const r = document.getElementById('r-' + k), v = document.getElementById('v-' + k);
+    if (r && v) { r.value = cfg[k]; v.textContent = cfg[k] + u; r.oninput = () => { cfg[k] = +r.value; v.textContent = r.value + u; save(); hydrate(); }; }
   });
 
-  // Edge dots
-  document.getElementById('edge-dots').innerHTML = EDGE_COLS.map(col =>
-    `<span class="cd ${cfg.edgeLightColor===col?'active':''}" style="background:${col}" data-ec="${col}"></span>`
-  ).join('');
-  document.querySelectorAll('[data-ec]').forEach(d => d.onclick = () => { cfg.edgeLightColor = d.dataset.ec; save(); hydrate(); });
+  // Accent dots + custom picker
+  document.getElementById('acc-dots').innerHTML = ACC_COLS.map(c =>
+    `<span class="cd ${cfg.customAccentHex===c?'active':''}" style="background:${c}" data-ac="${c}"></span>`
+  ).join('') + `<input type="color" id="ac-pick" value="${cfg.customAccentHex||'#e11d48'}">`;
+  document.querySelectorAll('[data-ac]').forEach(d => d.onclick = () => { cfg.accentSource = 'custom'; cfg.customAccentHex = d.dataset.ac; cfg.edgeLightColor = d.dataset.ac; save(); hydrate(); });
+  document.getElementById('ac-pick').onchange = e => { cfg.accentSource = 'custom'; cfg.customAccentHex = e.target.value; cfg.edgeLightColor = e.target.value; save(); hydrate(); };
 
-  // Wallpaper badge
-  if (wp) {
-    document.getElementById('wp-dot').style.background = wp.accentHex;
-    document.getElementById('wp-sub').textContent = `${wp.accentHex.toUpperCase()} • ${wp.isLight ? 'Light wallpaper' : 'Dark wallpaper'}`;
+  // Tint dots + custom picker
+  document.getElementById('tint-dots').innerHTML = TINT_COLS.map(c =>
+    `<span class="cd ${c===''?'cd-none':''} ${cfg.tintHex===c?'active':''}" style="${c?'background:'+c:''}" data-tc="${c}"></span>`
+  ).join('') + `<input type="color" id="tc-pick" value="${cfg.tintHex||'#3b82f6'}">`;
+  document.querySelectorAll('[data-tc]').forEach(d => d.onclick = () => { cfg.tintHex = d.dataset.tc; save(); hydrate(); });
+  document.getElementById('tc-pick').onchange = e => { cfg.tintHex = e.target.value; save(); hydrate(); };
+
+  // 5 Taskbar Style thumbnails
+  const curTb = TB_STYLES.find(x => x[0] === cfg.taskbarStyle) || TB_STYLES[2];
+  document.getElementById('tb-style-lbl').textContent = curTb[1];
+  document.getElementById('tb-thumbs').innerHTML = TB_STYLES.map(([id, lbl, css]) =>
+    `<button class="tb-thumb ${cfg.taskbarStyle===id?'active':''}" title="${lbl}" data-ts="${id}"><div class="tb-bar" style="${css}"></div></button>`
+  ).join('');
+  document.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => { cfg.taskbarStyle = b.dataset.ts; save(); hydrate(); });
+
+  // Weather city
+  const cityInp = document.getElementById('inp-city');
+  if (cityInp && document.activeElement !== cityInp) {
+    cityInp.value = cfg.weatherCityOverride || '';
+    cityInp.onchange = () => { cfg.weatherCityOverride = cityInp.value.trim(); save(); };
   }
 
-  // Modules list
+  // Modules
   const en = cfg.enabledModules || [];
   document.getElementById('mod-rows').innerHTML = MOD_LIST.map(([id, t, d]) =>
-    `<div class="row"><div><div class="rt">${t}</div><div class="rd">${d}</div></div><label class="sw"><input type="checkbox" data-mod="${id}" ${en.includes(id)?'checked':''}><span></span></label></div>`
+    `<div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></div><div><div class="rt">${t}</div><div class="rd">${d}</div></div></div><label class="sw"><input type="checkbox" data-mod="${id}" ${en.includes(id)?'checked':''}><span></span></label></div>`
   ).join('');
   document.querySelectorAll('[data-mod]').forEach(el => el.onchange = () => {
     const id = el.dataset.mod;
@@ -438,32 +376,13 @@ function hydrate() {
     save(); hydrate();
   });
 
-
-  const cityInp = document.getElementById('inp-city');
-  if (cityInp && document.activeElement !== cityInp) {
-    cityInp.value = cfg.weatherCityOverride || '';
-    cityInp.onchange = () => { cfg.weatherCityOverride = cityInp.value.trim(); save(); };
-  }
-
-  const WIDGET_DEFS = [
-    ['monolith','Monolith Clock','Clocks','Editorial greeting, bold weekday & crisp hairlines.'],
-    ['weekday-script','Weekday Script','Clocks','Oversized time with cursive script weekday overlay.'],
-    ['neo-tokyo','Neo Tokyo','Clocks','Minimalist Katakana Japanese desktop clock.'],
-    ['greeting','Greeting','Clocks','Warm serif editorial greeting & live date.'],
-    ['vitals','System Vitals','System','CPU, RAM & Battery glowing SVG rings.'],
-    ['year-progress','Year Progress','Productivity','Clean bar tracking your progress through the year.'],
-    ['weather','Live Weather','Weather','Exact local city temperature, high/low & humidity.']
-  ];
+  // Widgets
   const activeW = new Set((cfg.activeWidgets || []).map(w => w.id));
   document.getElementById('w-cards').innerHTML = WIDGET_DEFS.map(([id, name, cat, desc]) =>
     `<button class="vc ${activeW.has(id)?'active':''}" data-wid="${id}"><div style="font-size:9.5px;color:var(--accent);font-weight:700;text-transform:uppercase">${cat}</div><div class="vt">${name}</div><div class="vd">${desc}</div><div style="font-size:11px;font-weight:700;margin-top:4px;color:${activeW.has(id)?'var(--accent)':'var(--muted)'}">${activeW.has(id)?'Active on Desktop ✓':'+ Add to Desktop'}</div></button>`
   ).join('');
   document.querySelectorAll('[data-wid]').forEach(b => b.onclick = () => invoke('toggle_widget', { id: b.dataset.wid }));
-
-  renderPv();
 }
-
-document.getElementById('btn-wp-ref').onclick = async () => { wp = await invoke('refresh_wallpaper'); hydrate(); };
 
 async function init() {
   cfg = await invoke('get_config');

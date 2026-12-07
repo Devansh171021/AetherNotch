@@ -20,35 +20,44 @@ pub struct AppConfig {
     pub enable_taskbar: bool,
     pub launch_at_startup: bool,
 
-    // General & Location Weather
+    // General (Fenn Parity)
+    pub notch_position: i32, // -100 (Left) .. 0 (Center) .. 100 (Right)
+    pub monitor_mode: String, // primary | secondary | cursor
+    pub auto_hide_notch: bool,
+    pub scroll_to_tuck: bool,
+    pub keep_windows_below: bool,
+    pub music_in_closed_notch: bool,
+    pub hide_on_fullscreen: bool,
+    pub always_on_top: bool,
     pub time_format: String,
     pub temp_unit: String,
     pub weather_city_override: String,
     pub hover_open_delay_ms: u64,
     pub close_delay_ms: u64,
 
-    // Notch Visibility & Style
-    pub visibility_mode: String,
-    pub maximized_behavior: String,
-    pub notch_style: String,
-    pub notch_shape: String,
-    pub notch_size_percent: u32,
-    pub opens_on: String,
-    pub hide_on_fullscreen: bool,
+    // Appearance (Fenn Parity)
+    pub theme_mode: String,          // auto | dark | light
+    pub accent_source: String,       // wallpaper | windows | custom
+    pub custom_accent_hex: String,
+    pub notch_shape: String,         // pill | notch
+    pub notch_size_percent: u32,     // 75..130
+    pub black_notch: bool,           // Pure black cutout when closed
+    pub material_mode: String,       // glass | solid
+    pub tint_hex: String,            // "" (none) or hex
+    pub glass_opacity: u32,          // 35..100
+    pub film_grain: u32,             // 0..100
+    pub grain_size: String,          // fine | medium | coarse
+    pub border_opacity: u32,         // 0..100
+    pub glow_enabled: bool,
+
+    // Cozy Cat, Eyes & Edge Light
+    pub visibility_mode: String,     // always | smart | minimal | hidden
+    pub opens_on: String,            // hover | click
     pub show_events_over_apps: bool,
     pub scroll_switches_tabs: bool,
-
-    // Cozy Cat Pet & Eyes
     pub enable_cat_pet: bool,
     pub enable_eyes: bool,
     pub eyes_style: String,
-
-    // Closed State
-    pub show_closed_time: bool,
-    pub show_closed_date: bool,
-    pub show_closed_battery: bool,
-
-    // Edge Light
     pub edge_light_enabled: bool,
     pub edge_light_style: String,
     pub edge_light_color: String,
@@ -56,34 +65,28 @@ pub struct AppConfig {
     pub edge_light_speed: String,
     pub edge_light_when: String,
 
-    // Appearance & Wallpaper-Adaptive
-    pub theme_preset: String,
-    pub auto_wallpaper_accent: bool,
-    pub auto_wallpaper_mode: bool,
-    pub closed_opacity: u32,
-    pub outline_enabled: bool,
-    pub outline_width: u32,
-    pub shadow_depth: String,
-
-    // Island Bottom Dock Modules
+    // Modules
     pub enabled_modules: Vec<String>,
 
-    // Taskbar Dock (Expanded Customization Options)
-    pub taskbar_style: String,        // islands | dock | full
-    pub taskbar_visibility: String,   // smart | autohide | always
+    // Taskbar (Fenn Parity)
+    pub taskbar_style: String,        // classic | compact | floating | islands | full
     pub taskbar_alignment: String,    // center | left
-    pub taskbar_hover_effect: String, // magnify | subtle | off
-    pub taskbar_edge: String,         // bottom | top
+    pub taskbar_start_mode: String,   // aether | windows
+    pub taskbar_search_mode: String,  // aether | windows
+    pub taskbar_qs_mode: String,      // aether | windows
+    pub taskbar_clock_mode: String,   // aether | windows
+    pub taskbar_visibility: String,   // smart | autohide | always
+    pub show_desktop_corner: bool,
+    pub hide_native_taskbar: bool,
+    pub sync_windows_pinned: bool,
+    pub taskbar_hover_effect: String,
+    pub taskbar_edge: String,
     pub taskbar_icon_size: u32,
     pub taskbar_corner_radius: u32,
     pub taskbar_opacity: u32,
-    pub hide_native_taskbar: bool,
-    pub sync_windows_pinned: bool,
-    pub show_taskbar_start: bool,
-    pub show_taskbar_tray: bool,
     pub pinned_app_paths: Vec<String>,
 
-    // Desktop Widgets Studio
+    // Widgets
     pub widgets_locked: bool,
     pub active_widgets: Vec<WidgetPlacement>,
 }
@@ -94,62 +97,64 @@ impl Default for AppConfig {
             enable_notch: true,
             enable_taskbar: false,
             launch_at_startup: false,
+            notch_position: 0,
+            monitor_mode: "primary".into(),
+            auto_hide_notch: false,
+            scroll_to_tuck: true,
+            keep_windows_below: false,
+            music_in_closed_notch: true,
+            hide_on_fullscreen: true,
+            always_on_top: true,
             time_format: "12h".into(),
             temp_unit: "c".into(),
             weather_city_override: String::new(),
             hover_open_delay_ms: 90,
             close_delay_ms: 260,
-            visibility_mode: "smart".into(),
-            maximized_behavior: "mini".into(),
-            notch_style: "notch".into(),
-            notch_shape: "default".into(),
+            theme_mode: "dark".into(),
+            accent_source: "custom".into(),
+            custom_accent_hex: "#e11d48".into(),
+            notch_shape: "notch".into(),
             notch_size_percent: 100,
+            black_notch: false,
+            material_mode: "glass".into(),
+            tint_hex: String::new(),
+            glass_opacity: 78,
+            film_grain: 25,
+            grain_size: "fine".into(),
+            border_opacity: 50,
+            glow_enabled: true,
+            visibility_mode: "smart".into(),
             opens_on: "hover".into(),
-            hide_on_fullscreen: true,
             show_events_over_apps: true,
             scroll_switches_tabs: true,
             enable_cat_pet: true,
             enable_eyes: false,
             eyes_style: "amber".into(),
-            show_closed_time: true,
-            show_closed_date: false,
-            show_closed_battery: true,
             edge_light_enabled: true,
             edge_light_style: "comet".into(),
-            edge_light_color: "#f27a2e".into(),
+            edge_light_color: "#e11d48".into(),
             edge_light_intensity: 80,
             edge_light_speed: "normal".into(),
             edge_light_when: "events".into(),
-            theme_preset: "ember".into(),
-            auto_wallpaper_accent: false,
-            auto_wallpaper_mode: false,
-            closed_opacity: 94,
-            outline_enabled: true,
-            outline_width: 1,
-            shadow_depth: "medium".into(),
             enabled_modules: vec![
-                "home".into(),
-                "system".into(),
-                "media".into(),
-                "timers".into(),
-                "clipboard".into(),
-                "files".into(),
-                "weather".into(),
-                "units".into(),
-                "notes".into(),
+                "home".into(), "system".into(), "media".into(), "timers".into(),
+                "clipboard".into(), "files".into(), "weather".into(), "units".into(), "notes".into(),
             ],
-            taskbar_style: "islands".into(),
-            taskbar_visibility: "always".into(),
+            taskbar_style: "floating".into(),
             taskbar_alignment: "center".into(),
+            taskbar_start_mode: "windows".into(),
+            taskbar_search_mode: "windows".into(),
+            taskbar_qs_mode: "windows".into(),
+            taskbar_clock_mode: "windows".into(),
+            taskbar_visibility: "always".into(),
+            show_desktop_corner: true,
+            hide_native_taskbar: false,
+            sync_windows_pinned: true,
             taskbar_hover_effect: "magnify".into(),
             taskbar_edge: "bottom".into(),
             taskbar_icon_size: 34,
             taskbar_corner_radius: 18,
-            taskbar_opacity: 94,
-            hide_native_taskbar: false,
-            sync_windows_pinned: true,
-            show_taskbar_start: true,
-            show_taskbar_tray: true,
+            taskbar_opacity: 88,
             pinned_app_paths: vec![],
             widgets_locked: false,
             active_widgets: vec![],
@@ -161,7 +166,7 @@ impl AppConfig {
     pub fn config_path() -> PathBuf {
         let mut dir = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
         dir.push("AetherNotch");
-        dir.push("config-v5.json");
+        dir.push("config-v53.json");
         dir
     }
 

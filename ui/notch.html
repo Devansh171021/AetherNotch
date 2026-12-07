@@ -325,14 +325,17 @@ function renderState() {
   const next = (expanded || pinned)
     ? 'expanded'
     : banner ? 'banner'
-    : cfg.visibilityMode === 'minimal' ? 'arrow'
-    : (cfg.visibilityMode === 'smart' && fgMax) ? (cfg.maximizedBehavior === 'arrow' ? 'arrow' : 'compact')
+    : cfg.autoHideNotch ? 'arrow'
+    : (cfg.keepWindowsBelow && fgMax) ? 'arrow'
+    : fgMax ? 'compact'
     : 'resting';
 
   if (next !== mode) { mode = next; setBounds(mode); }
 
-  wrap.className = 'wrap' + (cfg.notchStyle === 'island' ? ' island' : '');
-  const showEdge = cfg.edgeLightEnabled && (cfg.edgeLightWhen === 'always' || mode === 'expanded' || mode === 'banner');
+  const isPill = cfg.notchShape === 'pill';
+  wrap.className = 'wrap' + (isPill ? ' island' : '');
+  const showEdge = cfg.glowEnabled && (cfg.edgeLightWhen === 'always' || mode === 'expanded' || mode === 'banner');
+
   if (showEdge) {
     wrap.classList.add('edge-on');
     if (cfg.edgeLightStyle === 'twin') wrap.classList.add('edge-twin');
@@ -346,6 +349,7 @@ function renderState() {
 
   if (mode === 'expanded') {
     shell.className = 'shell st-expanded';
+    shell.style.background = '';
     closedEl.style.display = 'none';
     expEl.style.display = 'flex';
   } else {
@@ -362,12 +366,14 @@ function renderState() {
       closedEl.innerHTML = `<span>${cfg.showClosedTime ? tStr : 'Aether'}</span><span style="color:#4ade80">${cfg.showClosedBattery ? bat + '%' : ''}</span>`;
     } else {
       shell.className = 'shell st-resting';
+    shell.style.background = cfg.blackNotch ? '#000000' : '';
       if (cfg.enableEyes) {
         const cls = cfg.eyesStyle || 'amber';
         closedEl.innerHTML = `<div style="width:100%;display:flex;justify-content:center"><div id="eyes" class="eyes"><div class="eye ${cls}"><div class="pupil"></div></div><div class="eye ${cls}"><div class="pupil"></div></div></div></div>`;
       } else {
-        const left = `<span>${cfg.enableCatPet ? '🐱 ' : ''}${cfg.showClosedTime ? tStr : ''}${cfg.showClosedDate ? ' • ' + dStr : ''}</span>`;
-        const right = cfg.showClosedBattery ? `<span class="bat"><span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${bat}%"></span></span></span>` : '';
+        const playingTitle = (cfg.musicInClosedNotch && tele?.media?.hasSession && tele?.media?.title) ? `♪ ${tele.media.title}` : '';
+        const left = `<span style="max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${playingTitle || ((cfg.enableCatPet ? '🐱 ' : '') + tStr)}</span>`;
+        const right = `<span class="bat"><span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${bat}%"></span></span></span>`;
         closedEl.innerHTML = left + right;
       }
     }

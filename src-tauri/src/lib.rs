@@ -81,6 +81,7 @@ fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
     *state.config.lock().unwrap() = cfg.clone();
 
     if let Some(notch) = app.get_webview_window("notch") {
+        let _ = notch.set_always_on_top(cfg.always_on_top);
         if cfg.enable_notch {
             let _ = notch.show();
         } else {
@@ -104,12 +105,15 @@ fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
 }
 
 #[tauri::command]
-fn set_notch_bounds(app: AppHandle, width: f64, height: f64, top_offset: f64) {
+fn set_notch_bounds(app: AppHandle, state: State<AppState>, width: f64, height: f64, top_offset: f64) {
     if let Some(notch) = app.get_webview_window("notch") {
+        let pos_pct = state.config.lock().unwrap().notch_position as f64;
         if let Ok(Some(mon)) = notch.current_monitor() {
             let scale = mon.scale_factor();
             let sw = mon.size().width as f64 / scale;
-            let x = ((sw - width) / 2.0).round();
+            let center_x = (sw - width) / 2.0;
+            let max_shift = (sw - width) * 0.42;
+            let x = (center_x + (pos_pct / 100.0) * max_shift).clamp(8.0, (sw - width - 8.0).max(8.0)).round();
             let _ = notch.set_size(LogicalSize::new(width, height));
             let _ = notch.set_position(LogicalPosition::new(x, top_offset));
         }
@@ -619,7 +623,7 @@ pub fn run() {
 
             // Position Notch & Taskbar on startup
             if let Some(notch) = app.get_webview_window("notch") {
-                set_notch_bounds(app.handle().clone(), 340.0, 64.0, 0.0);
+                set_notch_bounds(app.handle().clone(), app.state::<AppState>(), 340.0, 64.0, 0.0);
                 if cfg.enable_notch {
                     let _ = notch.show();
                 } else {
