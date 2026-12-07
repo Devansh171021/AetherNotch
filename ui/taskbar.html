@@ -162,6 +162,7 @@
   body.edge-top.hov-magnify .app-btn:hover { transform: translateY(6px) scale(1.22); }
 
   .ind-row { position: absolute; bottom: 2px; display: flex; gap: 2px; align-items: center; }
+  .app-bdg { position: absolute; top: 2px; right: 2px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.5); pointer-events: none; }
   .ind { width: 4px; height: 3px; border-radius: 99px; background: rgba(255,255,255,0.48); transition: all 0.16s; }
   .app-btn.active .ind:first-child { width: 14px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
   .app-btn.not-run .ind-row { opacity: 0; }
@@ -685,7 +686,8 @@ function makeAppBtn(app) {
   b.title = `${app.title}${winCount > 1 ? ` (${winCount} windows)` : ''}`;
   const icoHtml = app.icon ? `<img src="${app.icon}" />` : `<span style="width:var(--tb-icon,34px);height:var(--tb-icon,34px);border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">${esc((app.title||'A').slice(0,2).toUpperCase())}</span>`;
   const dots = winCount > 1 ? '<span class="ind"></span><span class="ind"></span>' : '<span class="ind"></span>';
-  b.innerHTML = `${icoHtml}<span class="ind-row">${dots}</span>`;
+  const bdg = (cfg?.taskbarShowBadges !== false && winCount > 1) ? `<span class="app-bdg">${winCount}</span>` : '';
+  b.innerHTML = `${icoHtml}${bdg}<span class="ind-row">${dots}</span>`;
   if (cfg?.taskbarCombineMode === 'never') {
     b.classList.add('labeled');
     b.innerHTML += `<span class="app-lbl">${esc(app.title)}</span>`;
@@ -781,7 +783,9 @@ function syncStyle() {
   document.body.classList.add('style-' + mappedStyle);
   if (cfg.taskbarAlignment === 'left') document.body.classList.add('align-left');
   const szDelta = cfg.taskbarSizePreset === 'small' ? -6 : (cfg.taskbarSizePreset === 'large' ? 6 : 0);
-  const effSz = Math.max(22, Math.min(54, (cfg.taskbarIconSize || 34) + szDelta));
+  const appCnt = (dockData.pinned?.length || 0) + (dockData.running?.length || 0);
+  const shrink = (cfg.taskbarSmallerIcons === 'always' || (cfg.taskbarSmallerIcons === 'when_full' && appCnt >= 10)) ? -6 : 0;
+  const effSz = Math.max(20, Math.min(54, (cfg.taskbarIconSize || 34) + szDelta + shrink));
   document.documentElement.style.setProperty('--tb-icon', effSz + 'px');
   document.documentElement.style.setProperty('--tb-rad', (cfg.taskbarCornerRadius || 18) + 'px');
   document.getElementById('btn-desk').style.display = cfg.showDesktopCorner === false ? 'none' : 'inline-flex';

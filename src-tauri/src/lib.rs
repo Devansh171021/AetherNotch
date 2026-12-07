@@ -171,6 +171,12 @@ fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
     for w in &cfg.active_widgets {
         if let Some(win) = app.get_webview_window(&format!("widget-{}", w.id)) {
             let _ = win.set_ignore_cursor_events(cfg.widgets_locked);
+            #[cfg(windows)]
+            if cfg.widgets_pin_to_desktop {
+                if let Ok(hwnd) = win.hwnd() {
+                    win32::pin_window_to_desktop(hwnd.0 as isize as i64, true);
+                }
+            }
         }
     }
     let _ = app.emit("config-changed", &cfg);
@@ -972,6 +978,13 @@ fn spawn_widget_window(app: &AppHandle, pl: &WidgetPlacement, locked: bool) {
         .build()
     {
         let _ = win.set_ignore_cursor_events(locked);
+        #[cfg(windows)]
+        if let Ok(hwnd) = win.hwnd() {
+            let pin = app.state::<AppState>().config.lock().unwrap().widgets_pin_to_desktop;
+            if pin {
+                win32::pin_window_to_desktop(hwnd.0 as isize as i64, true);
+            }
+        }
     }
 }
 
@@ -2090,6 +2103,7 @@ pub fn run() {
                 let mut last_clip = String::new();
                 let mut last_wp_path = String::new();
                 let mut tick: u64 = 0;
+                let mut last_mon_key = String::new();
 
                 loop {
                     std::thread::sleep(Duration::from_millis(650));
@@ -2135,13 +2149,37 @@ pub fn run() {
 
                     // Keep Windows native taskbar hidden when enabled (Windows 11 explorer.exe re-shows it on flyouts)
                     if tick % 2 == 0 {
-                        let hide_native = {
+                        let (hide_native, pin_w, active_ids, mon_mode) = {
                             let st = handle.state::<AppState>();
                             let c = st.config.lock().unwrap();
-                            c.enable_taskbar && c.hide_native_taskbar
+                            (
+                                c.enable_taskbar && c.hide_native_taskbar,
+                                c.widgets_pin_to_desktop,
+                                c.active_widgets.iter().map(|w| w.id.clone()).collect::<Vec<_>>(),
+                                c.monitor_mode.clone(),
+                            )
                         };
                         if hide_native {
                             win32::set_native_taskbar_visible(false);
+                        }
+                        #[cfg(windows)]
+                        if pin_w && !active_ids.is_empty() {
+                            for wid in &active_ids {
+                                if let Some(w) = handle.get_webview_window(&format!("widget-{}", wid)) {
+                                    if let Ok(hwnd) = w.hwnd() {
+                                        win32::pin_window_to_desktop(hwnd.0 as isize as i64, true);
+                                    }
+                                }
+                            }
+                        }
+                        if mon_mode == "cursor" {
+                            if let Some(m) = pick_notch_monitor(&handle, "cursor") {
+                                let mk = format!("{},{}", m.position().x, m.position().y);
+                                if !last_mon_key.is_empty() && mk != last_mon_key {
+                                    let _ = handle.emit("monitor-changed", &mk);
+                                }
+                                last_mon_key = mk;
+                            }
                         }
                     }
 

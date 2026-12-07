@@ -6,6 +6,7 @@ pub struct WallpaperInfo {
     pub path: String,
     pub accent_hex: String,
     pub is_light: bool,
+    pub win_accent_hex: String,
 }
 
 impl Default for WallpaperInfo {
@@ -14,6 +15,7 @@ impl Default for WallpaperInfo {
             path: String::new(),
             accent_hex: "#f27a2e".into(),
             is_light: false,
+            win_accent_hex: crate::win32::get_windows_accent_hex(),
         }
     }
 }
@@ -79,5 +81,6 @@ pub fn sample_active_wallpaper() -> WallpaperInfo {
         path,
         accent_hex: format!("#{:02x}{:02x}{:02x}", ar, ag, ab),
         is_light,
+        win_accent_hex: crate::win32::get_windows_accent_hex(),
     }
 }

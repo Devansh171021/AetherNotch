@@ -17,15 +17,22 @@ export function applyTheme(cfg, wp) {
   if (cfg.themeMode === 'auto' && wp && wp.path) isLight = !!wp.isLight;
   document.body.classList.toggle('is-light', isLight);
 
-  // Accent: wallpaper | windows | custom
+  // Accent: wallpaper | windows (real DWM AccentColor) | custom
   let accent = cfg.customAccentHex || '#e11d48';
   if (cfg.accentSource === 'wallpaper' && wp && wp.accentHex) accent = wp.accentHex;
-  else if (cfg.accentSource === 'windows') accent = '#3b82f6';
+  else if (cfg.accentSource === 'windows') accent = (wp && wp.winAccentHex) ? wp.winAccentHex : '#3b82f6';
 
   const [ar, ag, ab] = hexToRgb(accent);
   document.documentElement.style.setProperty('--accent', accent);
   document.documentElement.style.setProperty('--accent-soft', `rgba(${ar},${ag},${ab},0.15)`);
-  document.documentElement.style.setProperty('--edge', accent);
+
+  // Edge Light Color, Intensity & Speed
+  const edgeCol = cfg.edgeLightColor || accent;
+  const edgeOp = Math.max(0.15, Math.min(1, (cfg.edgeLightIntensity ?? 80) / 100));
+  const edgeDur = cfg.edgeLightSpeed === 'slow' ? '7s' : (cfg.edgeLightSpeed === 'fast' ? '1.8s' : '3.8s');
+  document.documentElement.style.setProperty('--edge', edgeCol);
+  document.documentElement.style.setProperty('--edge-op', edgeOp.toFixed(2));
+  document.documentElement.style.setProperty('--edge-dur', edgeDur);
 
   // Material + Tint + Opacity
   const op = cfg.materialMode === 'solid' ? 0.98 : Math.max(0.35, (cfg.glassOpacity || 78) / 100);

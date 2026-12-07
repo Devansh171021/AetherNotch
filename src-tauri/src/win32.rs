@@ -85,8 +85,8 @@ mod imp {
         ES_SYSTEM_REQUIRED, SYSTEM_POWER_STATUS,
     };
     use windows_sys::Win32::System::Registry::{
-        RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
-        KEY_SET_VALUE, REG_SZ,
+        RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY,
+        HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_SZ,
     };
     use windows_sys::Win32::System::Threading::{
         GetCurrentProcessId, OpenProcess, QueryFullProcessImageNameW,
@@ -644,6 +644,56 @@ mod imp {
     }
 
 
+
+    pub fn get_windows_accent_hex() -> String {
+        let subkey = to_wide(r"Software\Microsoft\Windows\DWM");
+        let val_name = to_wide("AccentColor");
+        unsafe {
+            let mut hkey: HKEY = null_mut();
+            if RegOpenKeyExW(HKEY_CURRENT_USER, subkey.as_ptr(), 0, KEY_QUERY_VALUE, &mut hkey) == 0 {
+                let mut data: u32 = 0;
+                let mut sz: u32 = std::mem::size_of::<u32>() as u32;
+                let mut typ: u32 = 0;
+                let ok = RegQueryValueExW(
+                    hkey,
+                    val_name.as_ptr(),
+                    null_mut(),
+                    &mut typ,
+                    &mut data as *mut u32 as *mut u8,
+                    &mut sz,
+                );
+                RegCloseKey(hkey);
+                if ok == 0 && data != 0 {
+                    // DWM AccentColor is stored as 0xAABBGGRR
+                    let r = (data & 0xFF) as u8;
+                    let g = ((data >> 8) & 0xFF) as u8;
+                    let b = ((data >> 16) & 0xFF) as u8;
+                    return format!("#{:02x}{:02x}{:02x}", r, g, b);
+                }
+            }
+        }
+        "#3b82f6".into()
+    }
+
+    pub fn pin_window_to_desktop(hwnd_val: i64, pinned: bool) {
+        if hwnd_val == 0 { return; }
+        unsafe {
+            let hwnd = hwnd_val as isize as HWND;
+            if pinned {
+                if IsIconic(hwnd) != 0 {
+                    ShowWindow(hwnd, 4); // SW_SHOWNOACTIVATE
+                }
+                let hwnd_bottom = 1isize as HWND;
+                SetWindowPos(
+                    hwnd,
+                    hwnd_bottom,
+                    0, 0, 0, 0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
+                );
+            }
+        }
+    }
+
     pub fn start_global_hotkey_listener<F>(on_hotkey: F)
     where
         F: Fn(i32) + Send + 'static,
@@ -700,6 +750,8 @@ mod imp {
     pub fn set_startup_registry(_: bool) {}
     pub fn extract_exe_icon_data_uri(_: &str) -> String { String::new() }
     pub fn start_global_hotkey_listener<F: Fn(i32) + Send + 'static>(_: F) {}
+    pub fn get_windows_accent_hex() -> String { "#3b82f6".into() }
+    pub fn pin_window_to_desktop(_: i64, _: bool) {}
     pub fn list_running_apps() -> Vec<RunningApp> { vec![] }
 }
 

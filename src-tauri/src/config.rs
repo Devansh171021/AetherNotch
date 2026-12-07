@@ -136,6 +136,8 @@ pub struct AppConfig {
     pub installed_plugins: Vec<String>,
 
     // Widgets
+    #[serde(default = "default_true")]
+    pub widgets_pin_to_desktop: bool,
     pub widgets_locked: bool,
     pub active_widgets: Vec<WidgetPlacement>,
 }
@@ -231,6 +233,7 @@ impl Default for AppConfig {
             v58_native_bar_migrated: true,
             enable_global_hotkeys: true,
             installed_plugins: vec![],
+            widgets_pin_to_desktop: true,
             widgets_locked: false,
             active_widgets: vec![],
         }
