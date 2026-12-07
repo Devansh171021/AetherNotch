@@ -125,6 +125,9 @@ pub struct AppConfig {
     pub taskbar_opacity: u32,
     pub pinned_app_paths: Vec<String>,
 
+    #[serde(default)]
+    pub v58_native_bar_migrated: bool,
+
     // Widgets
     pub widgets_locked: bool,
     pub active_widgets: Vec<WidgetPlacement>,
@@ -204,10 +207,10 @@ impl Default for AppConfig {
             taskbar_show_previews: true,
             taskbar_show_privacy: true,
             taskbar_all_monitors: false,
-            taskbar_start_mode: "aether".into(),
+            taskbar_start_mode: "windows".into(),
             taskbar_search_mode: "aether".into(),
-            taskbar_qs_mode: "aether".into(),
-            taskbar_clock_mode: "aether".into(),
+            taskbar_qs_mode: "windows".into(),
+            taskbar_clock_mode: "windows".into(),
             taskbar_visibility: "always".into(),
             show_desktop_corner: true,
             hide_native_taskbar: false,
@@ -218,6 +221,7 @@ impl Default for AppConfig {
             taskbar_corner_radius: 18,
             taskbar_opacity: 88,
             pinned_app_paths: vec![],
+            v58_native_bar_migrated: true,
             widgets_locked: false,
             active_widgets: vec![],
         }
@@ -242,7 +246,15 @@ impl AppConfig {
     pub fn load() -> Self {
         let path = Self::config_path();
         if let Ok(raw) = fs::read_to_string(&path) {
-            if let Ok(cfg) = serde_json::from_str::<AppConfig>(&raw) {
+            if let Ok(mut cfg) = serde_json::from_str::<AppConfig>(&raw) {
+                if !cfg.v58_native_bar_migrated {
+                    cfg.taskbar_start_mode = "windows".into();
+                    cfg.taskbar_qs_mode = "windows".into();
+                    cfg.taskbar_clock_mode = "windows".into();
+                    cfg.taskbar_search_mode = "aether".into();
+                    cfg.v58_native_bar_migrated = true;
+                    cfg.save();
+                }
                 return cfg;
             }
         }

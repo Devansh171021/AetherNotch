@@ -10,24 +10,26 @@
   }
   .modal {
     width: 100%; height: 100%; background: var(--surface); border: 1px solid var(--border-hi);
-    backdrop-filter: blur(32px); border-radius: 20px; color: var(--text);
-    box-shadow: 0 26px 70px rgba(0,0,0,0.78), inset 0 1px 0 rgba(255,255,255,0.08);
+    backdrop-filter: blur(34px); border-radius: 20px; color: var(--text);
+    box-shadow: 0 28px 74px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.09);
     display: flex; flex-direction: column; overflow: hidden;
-    animation: popIn 0.16s cubic-bezier(0.22, 1.15, 0.36, 1);
+    animation: popIn 0.14s cubic-bezier(0.22, 1.15, 0.36, 1);
   }
-  @keyframes popIn { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.975); } to { opacity: 1; transform: scale(1); } }
 
   .top { padding: 14px 16px 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
   .inp-row { display: flex; align-items: center; gap: 10px; }
   .inp-row input {
-    flex: 1; border: none; background: transparent; color: var(--text); font-size: 15px; font-weight: 500;
+    flex: 1; border: none; background: transparent; color: var(--text); font-size: 15.5px; font-weight: 500;
     outline: none; user-select: text;
   }
-  .clr-btn {
-    width: 24px; height: 24px; border: none; background: rgba(255,255,255,0.08); color: var(--muted);
-    border-radius: 50%; cursor: pointer; font-size: 11px; display: none; align-items: center; justify-content: center;
+  .clr-btn, .re-btn {
+    height: 24px; border: none; background: rgba(255,255,255,0.08); color: var(--muted);
+    border-radius: 99px; cursor: pointer; font-size: 11px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
   }
+  .clr-btn { width: 24px; padding: 0; display: none; }
   .clr-btn.show { display: inline-flex; }
+  .clr-btn:hover, .re-btn:hover { background: rgba(255,255,255,0.16); color: var(--text); }
 
   .pills-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .pills { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -37,43 +39,43 @@
   }
   .pill:hover { color: var(--text); background: rgba(255,255,255,0.09); }
   .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .idx-stat { font-size: 10.5px; color: var(--muted); }
+  .idx-wrap { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted); }
 
-  .split { flex: 1; display: grid; grid-template-columns: 1.25fr 1fr; min-height: 0; }
-  .left { border-right: 1px solid var(--border); overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+  .split { flex: 1; display: grid; grid-template-columns: 1.32fr 1fr; min-height: 0; }
+  .left { border-right: 1px solid var(--border); overflow-y: auto; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
   .left::-webkit-scrollbar { width: 5px; }
   .left::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
 
   .grp-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 8px 3px; }
   .res-item {
     border: 1px solid transparent; background: transparent; color: var(--text);
-    border-radius: 10px; padding: 8px 10px; cursor: pointer; text-align: left;
+    border-radius: 10px; padding: 7px 10px; cursor: pointer; text-align: left;
     display: flex; align-items: center; gap: 10px; width: 100%;
   }
   .res-item:hover { background: rgba(255,255,255,0.06); }
   .res-item.sel { background: rgba(255,255,255,0.11); border-color: var(--accent); }
   .r-ico {
-    width: 28px; height: 28px; border-radius: 8px; background: var(--accent-soft); color: var(--accent);
-    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; overflow: hidden;
+    width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); color: var(--accent);
+    display: flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 800; flex-shrink: 0; overflow: hidden;
   }
   .r-ico img { width: 100%; height: 100%; object-fit: contain; }
   .r-txt { min-width: 0; flex: 1; }
   .r-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .r-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r-sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .right { padding: 18px 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  .right { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
   .insp-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
   .insp-ico {
     width: 56px; height: 56px; border-radius: 15px; background: var(--accent-soft); color: var(--accent);
-    display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; overflow: hidden;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; overflow: hidden;
   }
   .insp-ico img { width: 100%; height: 100%; object-fit: contain; }
   .insp-name { font-size: 14px; font-weight: 700; word-break: break-word; }
   .insp-kind { font-size: 11px; color: var(--muted); }
   .insp-meta { display: flex; flex-direction: column; gap: 6px; font-size: 11px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
   .m-row { display: flex; justify-content: space-between; gap: 10px; }
-  .m-k { color: var(--muted); }
-  .m-v { color: var(--text); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
+  .m-k { color: var(--muted); flex-shrink: 0; }
+  .m-v { color: var(--text); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 195px; }
 
   .act-list { display: flex; flex-direction: column; gap: 5px; }
   .act-btn {
@@ -90,11 +92,11 @@
   }
   .empty-guide h2 { font-size: 15px; font-weight: 700; }
   .empty-guide p { font-size: 11.5px; color: var(--muted); }
-  .tips { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; font-size: 11.5px; color: var(--muted); text-align: left; }
+  .tips { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--muted); text-align: left; }
   .tips code { background: rgba(255,255,255,0.08); color: var(--text); padding: 2px 7px; border-radius: 6px; margin-right: 6px; }
 
   .foot {
-    border-top: 1px solid var(--border); padding: 7px 16px; background: rgba(0,0,0,0.2);
+    border-top: 1px solid var(--border); padding: 7px 16px; background: rgba(0,0,0,0.22);
     display: flex; align-items: center; gap: 14px; font-size: 10.5px; color: var(--muted);
   }
   .foot b { color: var(--text); font-weight: 600; }
@@ -104,9 +106,9 @@
   <div class="modal">
     <div class="top">
       <div class="inp-row">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="q" placeholder="Search apps, files, settings, math, > command, ? web..." autofocus />
-        <button class="clr-btn" id="clr">✕</button>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="q" placeholder="Search every app, file, folder, C:\ path, math, unit, > command, ? web..." autofocus />
+        <button class="clr-btn" id="clr" title="Clear">✕</button>
       </div>
       <div class="pills-row">
         <div class="pills" id="pills">
@@ -117,11 +119,14 @@
           <button class="pill" data-f="settings">Settings</button>
           <button class="pill" data-f="windows">Windows</button>
         </div>
-        <span class="idx-stat" id="idx-stat">Indexing...</span>
+        <div class="idx-wrap">
+          <span id="idx-stat">Indexing...</span>
+          <button class="re-btn" id="btn-reidx" title="Re-scan all drives & apps">↻</button>
+        </div>
       </div>
     </div>
 
-    <div class="split" id="split">
+    <div class="split">
       <div class="left" id="left"></div>
       <div class="right" id="right"></div>
     </div>
@@ -140,22 +145,33 @@
 import { invoke, listen, applyTheme } from './shared/bridge.js';
 
 const SETTINGS_LIST = [
-  { name: 'Display Settings', path: 'ms-settings:display', sub: 'Brightness, resolution, night light' },
-  { name: 'Sound & Audio', path: 'ms-settings:sound', sub: 'Output devices, volume mixer' },
-  { name: 'Wi-Fi & Network', path: 'ms-settings:network-wifi', sub: 'Wireless networks, VPN' },
+  { name: 'Display Settings', path: 'ms-settings:display', sub: 'Brightness, resolution, scale, night light' },
+  { name: 'Sound & Audio', path: 'ms-settings:sound', sub: 'Output devices, input, volume mixer' },
+  { name: 'Volume Mixer (Per-App)', path: 'ms-settings:apps-volume', sub: 'App sound levels & devices' },
+  { name: 'Wi-Fi & Wireless', path: 'ms-settings:network-wifi', sub: 'Networks, hotspot, proxy' },
   { name: 'Bluetooth & Devices', path: 'ms-settings:bluetooth', sub: 'Pair headphones, mice, keyboards' },
-  { name: 'Power & Battery', path: 'ms-settings:powersleep', sub: 'Battery saver, power mode' },
-  { name: 'Installed Apps', path: 'ms-settings:appsfeatures', sub: 'Manage & uninstall apps' },
-  { name: 'Personalization', path: 'ms-settings:personalization', sub: 'Wallpaper, colors, themes' },
+  { name: 'Power & Battery', path: 'ms-settings:powersleep', sub: 'Battery usage, sleep, power mode' },
+  { name: 'Storage & Disk Cleanup', path: 'ms-settings:storagesense', sub: 'Free up space, storage sense' },
+  { name: 'Startup Apps', path: 'ms-settings:startupapps', sub: 'Control apps launched at sign-in' },
+  { name: 'Installed Apps', path: 'ms-settings:appsfeatures', sub: 'Manage, repair & uninstall apps' },
+  { name: 'Default Apps', path: 'ms-settings:defaultapps', sub: 'Default browser, PDF & media apps' },
+  { name: 'Personalization', path: 'ms-settings:personalization', sub: 'Wallpaper, colors, themes, lock screen' },
   { name: 'Taskbar Settings', path: 'ms-settings:taskbar', sub: 'Windows taskbar behaviors' },
-  { name: 'Windows Update', path: 'ms-settings:windowsupdate', sub: 'Check for system updates' },
-  { name: 'Privacy & Security', path: 'ms-settings:privacy', sub: 'Camera, microphone, permissions' }
+  { name: 'Windows Update', path: 'ms-settings:windowsupdate', sub: 'Check for system & driver updates' },
+  { name: 'Windows Security', path: 'windowsdefender:', sub: 'Virus & threat protection, firewall' },
+  { name: 'Privacy & Security', path: 'ms-settings:privacy', sub: 'Camera, microphone, location' },
+  { name: 'Clipboard Settings', path: 'ms-settings:clipboard', sub: 'Clipboard history & sync' },
+  { name: 'Time & Language', path: 'ms-settings:dateandtime', sub: 'Clock, timezone, keyboard layout' },
+  { name: 'Mouse & Touchpad', path: 'ms-settings:mousetouchpad', sub: 'Cursor speed & gestures' },
+  { name: 'Accounts & Sign-in', path: 'ms-settings:yourinfo', sub: 'Profile, PIN, Windows Hello' },
+  { name: 'System About & Specs', path: 'ms-settings:about', sub: 'CPU, RAM, Windows version' }
 ];
 const FILTERS = ['all','apps','files','folders','settings','windows'];
 
 let cfg = null, wp = null;
-let dockApps = [], startApps = [], fileIndex = [];
+let dockApps = [];
 let activeFilter = 'all', results = [], selIdx = 0;
+let searchSeq = 0;
 
 const qEl = document.getElementById('q');
 const clrEl = document.getElementById('clr');
@@ -170,98 +186,176 @@ function fmtSize(b) {
   if (b < 1073741824) return (b / 1048576).toFixed(1) + ' MB';
   return (b / 1073741824).toFixed(2) + ' GB';
 }
+function fmtAgo(secs) {
+  if (!secs) return '';
+  const diff = Math.max(0, Math.floor(Date.now() / 1000) - secs);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  if (diff < 2592000) return Math.floor(diff / 86400) + 'd ago';
+  return new Date(secs * 1000).toLocaleDateString();
+}
+function badgeFor(name, kind) {
+  if (kind === 'app') return { txt: 'APP', bg: 'rgba(139,92,246,0.22)', fg: '#c4b5fd' };
+  if (kind === 'folder') return { txt: 'DIR', bg: 'rgba(245,158,11,0.2)', fg: '#fbbf24' };
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (ext === 'pdf') return { txt: 'PDF', bg: 'rgba(239,68,68,0.22)', fg: '#fca5a5' };
+  if (['doc','docx','txt','md','rtf'].includes(ext)) return { txt: ext.toUpperCase().slice(0,3), bg: 'rgba(59,130,246,0.22)', fg: '#93c5fd' };
+  if (['xls','xlsx','csv'].includes(ext)) return { txt: 'XLS', bg: 'rgba(34,197,94,0.22)', fg: '#86efac' };
+  if (['png','jpg','jpeg','webp','gif','svg','bmp'].includes(ext)) return { txt: 'IMG', bg: 'rgba(236,72,153,0.22)', fg: '#f9a8d4' };
+  if (['mp4','mkv','mov','avi','webm'].includes(ext)) return { txt: 'VID', bg: 'rgba(168,85,247,0.22)', fg: '#d8b4fe' };
+  if (['mp3','wav','flac','m4a'].includes(ext)) return { txt: 'MP3', bg: 'rgba(20,184,166,0.22)', fg: '#5eead4' };
+  if (['zip','rar','7z','tar','gz'].includes(ext)) return { txt: 'ZIP', bg: 'rgba(234,179,8,0.22)', fg: '#fde047' };
+  if (['exe','msi','bat','ps1'].includes(ext)) return { txt: 'EXE', bg: 'rgba(249,115,22,0.22)', fg: '#fdba74' };
+  if (['py','js','ts','rs','c','cpp','cs','html','css','json'].includes(ext)) return { txt: ext.toUpperCase().slice(0,4), bg: 'rgba(56,189,248,0.22)', fg: '#7dd3fc' };
+  return { txt: (ext || 'FILE').toUpperCase().slice(0,4), bg: 'rgba(255,255,255,0.1)', fg: '#e4e4e7' };
+}
 
-function buildResults() {
-  const raw = qEl.value.trim();
-  clrEl.classList.toggle('show', raw.length > 0);
-  const ql = raw.toLowerCase();
-  results = [];
-
-  if (!raw) {
-    renderEmpty();
-    return;
+function tryInstantUnitOrMath(raw) {
+  const pct = raw.match(/^([\d.]+)\s*%\s*of\s*([\d.]+)$/i);
+  if (pct) {
+    const v = ((+pct[1]) / 100) * (+pct[2]);
+    return { name: '= ' + Number(v.toFixed(4)), sub: raw, val: String(Number(v.toFixed(4))) };
   }
-
-  // Shell command: > ping 1.1.1.1
-  if (raw.startsWith('>')) {
-    const cmd = raw.slice(1).trim();
-    results.push({ group: 'Command', kind: 'cmd', name: cmd || 'Command Prompt', sub: 'Run in Windows Command Prompt', path: cmd, glyph: '>' });
+  const um = raw.match(/^(-?[\d.]+)\s*(km|mi|m|ft|cm|in|kg|lb|c|f|gb|mb|tb)\s+(?:to|in)\s+(km|mi|m|ft|cm|in|kg|lb|c|f|gb|mb|tb)$/i);
+  if (um) {
+    const x = +um[1], a = um[2].toLowerCase(), b = um[3].toLowerCase();
+    let res = null;
+    if (a==='km'&&b==='mi') res = x*0.621371; else if (a==='mi'&&b==='km') res = x*1.60934;
+    else if (a==='m'&&b==='ft') res = x*3.28084; else if (a==='ft'&&b==='m') res = x/3.28084;
+    else if (a==='cm'&&b==='in') res = x/2.54; else if (a==='in'&&b==='cm') res = x*2.54;
+    else if (a==='kg'&&b==='lb') res = x*2.20462; else if (a==='lb'&&b==='kg') res = x/2.20462;
+    else if (a==='c'&&b==='f') res = x*9/5+32; else if (a==='f'&&b==='c') res = (x-32)*5/9;
+    else if (a==='gb'&&b==='mb') res = x*1024; else if (a==='mb'&&b==='gb') res = x/1024;
+    else if (a==='tb'&&b==='gb') res = x*1024; else if (a==='gb'&&b==='tb') res = x/1024;
+    if (res !== null) {
+      const s = `${Number(res.toFixed(3))} ${b.toUpperCase()}`;
+      return { name: '= ' + s, sub: raw, val: s };
+    }
   }
-
-  // Math: = 2*15 or pure arithmetic
   const mathExpr = raw.startsWith('=') ? raw.slice(1).trim() : raw;
   if (/^[0-9+\-*/().\s%^]+$/.test(mathExpr) && /[+\-*/%^]/.test(mathExpr)) {
     try {
       const val = Function('"use strict";return (' + mathExpr.replace(/\^/g, '**') + ')')();
       if (typeof val === 'number' && isFinite(val)) {
-        results.push({ group: 'Calculator', kind: 'math', name: '= ' + val, sub: mathExpr, path: String(val), glyph: '=' });
+        const s = String(Number(val.toFixed(6)));
+        return { name: '= ' + s, sub: mathExpr, val: s };
       }
     } catch {}
   }
+  return null;
+}
 
-  // Open Windows
+async function runSearch() {
+  const mySeq = ++searchSeq;
+  const raw = qEl.value.trim();
+  clrEl.classList.toggle('show', raw.length > 0);
+  const ql = raw.toLowerCase();
+
+  if (!raw) {
+    try {
+      const st = await invoke('search_everything', { query: '', filter: 'all', limit: 1 });
+      updateIdxLabel(st);
+    } catch {}
+    results = [];
+    renderEmpty();
+    return;
+  }
+
+  let resp = { totalIndexed: 0, isIndexing: false, hits: [] };
+  if (activeFilter !== 'settings' && activeFilter !== 'windows') {
+    try {
+      resp = await invoke('search_everything', { query: raw, filter: activeFilter, limit: 45 });
+    } catch {}
+  }
+  if (mySeq !== searchSeq) return;
+  if (resp.totalIndexed) updateIdxLabel(resp);
+
+  const out = [];
+
+  if (raw.startsWith('>')) {
+    const cmd = raw.slice(1).trim();
+    out.push({ group: 'Command', kind: 'cmd', name: cmd || 'Command Prompt', sub: 'Run in Windows Command Prompt', path: cmd, badge: { txt: 'CMD', bg: 'rgba(34,197,94,0.2)', fg: '#4ade80' } });
+  }
+
+  const calc = tryInstantUnitOrMath(raw);
+  if (calc) {
+    out.push({ group: 'Instant Answer', kind: 'math', name: calc.name, sub: calc.sub, path: calc.val, badge: { txt: '=', bg: 'var(--accent)', fg: '#fff' } });
+  }
+
   if (activeFilter === 'all' || activeFilter === 'windows') {
     dockApps.filter(a => a.running && a.title.toLowerCase().includes(ql)).slice(0, 5).forEach(a => {
-      results.push({ group: 'Open windows', kind: 'window', name: a.title, sub: a.exe, path: a.exe, hwnd: a.hwnd, icon: a.icon });
+      out.push({ group: 'Open windows', kind: 'window', name: a.title, sub: a.exe, path: a.exe, hwnd: a.hwnd, icon: a.icon });
     });
   }
 
-  // Apps
+  // Group Rust indexed hits cleanly: Best match / Apps / Folders / Documents & files
+  const rustApps = resp.hits.filter(h => h.kind === 'app');
+  const rustFolders = resp.hits.filter(h => h.kind === 'folder');
+  const rustFiles = resp.hits.filter(h => h.kind === 'file');
+
   if (activeFilter === 'all' || activeFilter === 'apps') {
     const seen = new Set();
     dockApps.filter(a => a.title.toLowerCase().includes(ql)).forEach(a => {
       seen.add(a.title.toLowerCase());
-      results.push({ group: 'Apps', kind: 'app', name: a.title, sub: a.exe || 'Pinned app', path: a.exe, hwnd: a.hwnd, icon: a.icon });
+      out.push({ group: 'Apps', kind: 'app', name: a.title, sub: a.exe || 'Pinned app', path: a.exe, hwnd: a.hwnd, icon: a.icon });
     });
-    startApps.filter(a => a.kind === 'app' && a.name.toLowerCase().includes(ql) && !seen.has(a.name.toLowerCase())).slice(0, 8).forEach(a => {
-      results.push({ group: 'Apps', kind: 'app', name: a.name, sub: a.path, path: a.path, glyph: a.name.slice(0,2).toUpperCase() });
+    rustApps.forEach(a => {
+      if (!seen.has(a.name.toLowerCase())) {
+        seen.add(a.name.toLowerCase());
+        out.push({ group: 'Apps', kind: 'app', name: a.name, sub: a.path, path: a.path, folder: a.folder, badge: badgeFor(a.name, 'app') });
+      }
     });
   }
 
-  // Folders
   if (activeFilter === 'all' || activeFilter === 'folders') {
-    fileIndex.filter(f => f.isDir && f.name.toLowerCase().includes(ql)).slice(0, 6).forEach(f => {
-      results.push({ group: 'Folders', kind: 'folder', name: f.name, sub: f.path, path: f.path, folder: f.folder, size: 0, glyph: '📁' });
+    rustFolders.slice(0, 10).forEach(f => {
+      out.push({ group: 'Folders', kind: 'folder', name: f.name, sub: f.path, path: f.path, folder: f.folder, modifiedSecs: f.modifiedSecs, badge: badgeFor(f.name, 'folder') });
     });
   }
 
-  // Files
   if (activeFilter === 'all' || activeFilter === 'files') {
-    fileIndex.filter(f => !f.isDir && f.name.toLowerCase().includes(ql)).slice(0, 12).forEach(f => {
-      results.push({ group: 'Documents & files', kind: 'file', name: f.name, sub: f.path, path: f.path, folder: f.folder, size: f.size, glyph: '📄' });
+    rustFiles.slice(0, 22).forEach(f => {
+      out.push({ group: 'Documents & files', kind: 'file', name: f.name, sub: f.path, path: f.path, folder: f.folder, size: f.size, modifiedSecs: f.modifiedSecs, badge: badgeFor(f.name, 'file') });
     });
   }
 
-  // Settings
   if (activeFilter === 'all' || activeFilter === 'settings') {
-    SETTINGS_LIST.filter(s => s.name.toLowerCase().includes(ql) || s.sub.toLowerCase().includes(ql)).slice(0, 4).forEach(s => {
-      results.push({ group: 'Settings', kind: 'setting', name: s.name, sub: s.sub, path: s.path, glyph: '⚙' });
+    SETTINGS_LIST.filter(s => s.name.toLowerCase().includes(ql) || s.sub.toLowerCase().includes(ql)).slice(0, 5).forEach(s => {
+      out.push({ group: 'Windows Settings', kind: 'setting', name: s.name, sub: s.sub, path: s.path, badge: { txt: 'SET', bg: 'rgba(148,163,184,0.2)', fg: '#cbd5e1' } });
     });
   }
 
-  // Web fallback
   const webQ = raw.startsWith('?') ? raw.slice(1).trim() : raw;
   if (webQ) {
-    results.push({ group: 'Web', kind: 'web', name: `Search the web for "${webQ}"`, sub: 'Open in your default browser', path: webQ, glyph: '🌐' });
+    out.push({ group: 'Web', kind: 'web', name: `Search the web for "${webQ}"`, sub: 'Open in your default browser', path: webQ, badge: { txt: 'WEB', bg: 'rgba(59,130,246,0.22)', fg: '#93c5fd' } });
   }
 
+  results = out;
   selIdx = Math.min(selIdx, Math.max(0, results.length - 1));
   renderSplit();
 }
 
+function updateIdxLabel(st) {
+  const n = (st.totalIndexed || 0).toLocaleString();
+  document.getElementById('idx-stat').textContent = st.isIndexing ? `${n} items • indexing...` : `${n} items indexed`;
+}
+
 function renderEmpty() {
   leftEl.innerHTML = `<div class="empty-guide">
-    <h2>Search everything</h2>
-    <p>Apps, open windows, settings and your local files</p>
+    <h2>Search everything on your PC</h2>
+    <p>Every installed Win32 &amp; Store app, open window, setting, and file across all drives</p>
     <div class="tips">
-      <div><code>= 128 * 4.5</code> Instant calculator</div>
-      <div><code>&gt; ping 1.1.1.1</code> Run a shell command</div>
-      <div><code>? weather</code> Search the web directly</div>
+      <div><code>fluid pdf</code> Multi-word instant file search across all drives</div>
+      <div><code>C:\\Users\\</code> Browse any folder live by path</div>
+      <div><code>15% of 2400</code> or <code>100 km to mi</code> Math &amp; unit converter</div>
+      <div><code>&gt; ping 1.1.1.1</code> Run a command in terminal</div>
+      <div><code>? topic</code> Search directly on the web</div>
     </div>
   </div>`;
   rightEl.innerHTML = `<div class="empty-guide" style="opacity:0.65">
-    <div style="font-size:28px">🔍</div>
-    <p>Select any result to inspect path, size &amp; quick actions</p>
+    <div style="font-size:28px">⚡</div>
+    <p>Type anything to search across your entire system in milliseconds</p>
   </div>`;
 }
 
@@ -273,8 +367,11 @@ function renderSplit() {
       lastG = r.group;
       html += `<div class="grp-lbl">${esc(r.group)}</div>`;
     }
+    const ico = r.icon
+      ? `<img src="${r.icon}"/>`
+      : `<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${r.badge?.bg||'var(--accent-soft)'};color:${r.badge?.fg||'var(--accent)'}">${esc(r.badge?.txt||'•')}</span>`;
     html += `<button class="res-item ${i===selIdx?'sel':''}" data-ri="${i}">
-      <div class="r-ico">${r.icon ? `<img src="${r.icon}"/>` : esc(r.glyph || '•')}</div>
+      <div class="r-ico">${ico}</div>
       <div class="r-txt"><div class="r-name">${esc(r.name)}</div><div class="r-sub">${esc(r.sub)}</div></div>
     </button>`;
   });
@@ -293,28 +390,32 @@ function updateSelectionHighlight() {
 function renderInspector() {
   const r = results[selIdx];
   if (!r) { rightEl.innerHTML = ''; return; }
-  const kindLbl = { app:'Application', window:'Open Window', file:'File', folder:'Folder', setting:'Windows Settings', web:'Web Search', math:'Calculation', cmd:'Shell Command' }[r.kind] || 'Item';
+  const kindLbl = { app:'Application', window:'Open Window', file:'File', folder:'Folder', setting:'Windows Settings', web:'Web Search', math:'Instant Answer', cmd:'Shell Command' }[r.kind] || 'Item';
+  const ico = r.icon
+    ? `<img src="${r.icon}"/>`
+    : `<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${r.badge?.bg||'var(--accent-soft)'};color:${r.badge?.fg||'var(--accent)'}">${esc(r.badge?.txt||'•')}</span>`;
   let acts = `<button class="act-btn pri" id="a-open"><span>Open</span><span>↵</span></button>`;
-  if (r.kind === 'math') acts = `<button class="act-btn pri" id="a-open"><span>Copy Result</span><span>↵</span></button>`;
+  if (r.kind === 'math') acts = `<button class="act-btn pri" id="a-open"><span>Copy Answer</span><span>↵</span></button>`;
   if (r.kind === 'web') acts = `<button class="act-btn pri" id="a-open"><span>Open in Browser</span><span>↵</span></button>`;
-  if (r.kind === 'app' || r.kind === 'window') {
+  if ((r.kind === 'app' || r.kind === 'window') && r.path && !r.path.startsWith('shell:')) {
     acts += `<button class="act-btn" id="a-adm"><span>Run as administrator</span><span>⌃⇧↵</span></button>`;
     acts += `<button class="act-btn" id="a-pin"><span>Pin / Unpin Taskbar</span><span>📌</span></button>`;
   }
-  if (r.kind === 'file' || r.kind === 'folder' || r.kind === 'app') {
+  if ((r.kind === 'file' || r.kind === 'folder' || r.kind === 'app') && r.path && !r.path.startsWith('shell:')) {
     acts += `<button class="act-btn" id="a-loc"><span>Open file location</span><span>⌃↵</span></button>`;
     acts += `<button class="act-btn" id="a-cpy"><span>Copy path</span><span>📋</span></button>`;
   }
 
   rightEl.innerHTML = `
     <div class="insp-hero">
-      <div class="insp-ico">${r.icon ? `<img src="${r.icon}"/>` : esc(r.glyph || '•')}</div>
+      <div class="insp-ico">${ico}</div>
       <div class="insp-name">${esc(r.name)}</div>
       <div class="insp-kind">${kindLbl}</div>
     </div>
     <div class="insp-meta">
-      ${r.folder ? `<div class="m-row"><span class="m-k">Location</span><span class="m-v">~\\${esc(r.folder)}</span></div>` : ''}
       ${r.size ? `<div class="m-row"><span class="m-k">Size</span><span class="m-v">${fmtSize(r.size)}</span></div>` : ''}
+      ${r.modifiedSecs ? `<div class="m-row"><span class="m-k">Modified</span><span class="m-v">${fmtAgo(r.modifiedSecs)}</span></div>` : ''}
+      ${r.folder ? `<div class="m-row"><span class="m-k">Folder</span><span class="m-v" title="${esc(r.folder)}">${esc(r.folder)}</span></div>` : ''}
       ${r.path ? `<div class="m-row"><span class="m-k">Path</span><span class="m-v" title="${esc(r.path)}">${esc(r.path)}</span></div>` : ''}
     </div>
     <div class="act-list">${acts}</div>`;
@@ -345,11 +446,16 @@ document.querySelectorAll('.pill').forEach(p => p.onclick = () => {
   activeFilter = p.dataset.f;
   document.querySelectorAll('.pill').forEach(x => x.classList.toggle('active', x === p));
   selIdx = 0;
-  buildResults();
+  runSearch();
 });
 
-qEl.oninput = () => { selIdx = 0; buildResults(); };
-clrEl.onclick = () => { qEl.value = ''; selIdx = 0; buildResults(); qEl.focus(); };
+qEl.oninput = () => { selIdx = 0; runSearch(); };
+clrEl.onclick = () => { qEl.value = ''; selIdx = 0; runSearch(); qEl.focus(); };
+document.getElementById('btn-reidx').onclick = async () => {
+  await invoke('trigger_reindex');
+  document.getElementById('idx-stat').textContent = 'Re-indexing all drives...';
+  setTimeout(runSearch, 1200);
+};
 
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') { invoke('hide_floating_panels'); return; }
@@ -358,44 +464,37 @@ window.addEventListener('keydown', e => {
     const idx = (FILTERS.indexOf(activeFilter) + 1) % FILTERS.length;
     activeFilter = FILTERS[idx];
     document.querySelectorAll('.pill').forEach(x => x.classList.toggle('active', x.dataset.f === activeFilter));
-    selIdx = 0; buildResults(); return;
+    selIdx = 0; runSearch(); return;
   }
   if (e.key === 'ArrowDown') { e.preventDefault(); selIdx = Math.min(results.length - 1, selIdx + 1); updateSelectionHighlight(); renderInspector(); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); selIdx = Math.max(0, selIdx - 1); updateSelectionHighlight(); renderInspector(); }
   else if (e.key === 'Enter' && results[selIdx]) {
     const r = results[selIdx];
-    if (e.ctrlKey && e.shiftKey && r.path) { invoke('hide_floating_panels'); invoke('run_as_admin', { exe: r.path }); }
-    else if (e.ctrlKey && r.path) { invoke('hide_floating_panels'); invoke('open_file_location', { path: r.path }); }
+    if (e.ctrlKey && e.shiftKey && r.path && !r.path.startsWith('shell:')) { invoke('hide_floating_panels'); invoke('run_as_admin', { exe: r.path }); }
+    else if (e.ctrlKey && r.path && !r.path.startsWith('shell:')) { invoke('hide_floating_panels'); invoke('open_file_location', { path: r.path }); }
     else executePrimary(r);
   }
 });
 
-async function refreshData() {
+async function refreshContext() {
   try {
-    const [d, cat, files] = await Promise.all([
-      invoke('get_dock_apps'),
-      invoke('get_start_catalog'),
-      invoke('get_file_index')
-    ]);
+    const d = await invoke('get_dock_apps');
     dockApps = [...(d.pinned || []), ...(d.running || [])];
-    startApps = cat || [];
-    fileIndex = files || [];
-    document.getElementById('idx-stat').textContent = `${fileIndex.length.toLocaleString()} files indexed`;
-    buildResults();
   } catch {}
+  runSearch();
 }
 
 async function init() {
   cfg = await invoke('get_config');
   wp = await invoke('get_wallpaper_info');
   applyTheme(cfg, wp);
-  refreshData();
+  refreshContext();
   listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); });
   listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); });
   listen('panel-opened', e => {
     if (e.payload === 'search') {
       qEl.value = ''; selIdx = 0;
-      refreshData();
+      refreshContext();
       setTimeout(() => qEl.focus(), 30);
     }
   });

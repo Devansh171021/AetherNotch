@@ -1,4 +1,5 @@
 mod config;
+mod indexer;
 mod wallpaper;
 mod win32;
 
@@ -91,6 +92,7 @@ struct AppState {
     quick: Mutex<QuickStatus>,
     start_catalog: Mutex<Vec<StartEntry>>,
     file_index: Mutex<Vec<FileIndexItem>>,
+    indexer: indexer::SystemIndexer,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -957,8 +959,22 @@ fn save_widget_pos(state: State<AppState>, id: String, left: f64, top: f64) {
 fn open_path(path: String) {
     #[cfg(windows)]
     {
-        let _ = Command::new("cmd").args(["/C", "start", "", &path]).spawn();
+        if path.starts_with("shell:") {
+            let _ = Command::new("explorer.exe").arg(&path).spawn();
+        } else {
+            let _ = Command::new("cmd").args(["/C", "start", "", &path]).spawn();
+        }
     }
+}
+
+#[tauri::command]
+fn search_everything(state: State<AppState>, query: String, filter: String, limit: Option<usize>) -> indexer::SearchResponse {
+    state.indexer.search(&query, &filter, limit.unwrap_or(45))
+}
+
+#[tauri::command]
+fn trigger_reindex(state: State<AppState>) {
+    state.indexer.start_reindex();
 }
 
 
@@ -1610,6 +1626,7 @@ pub fn run() {
             quick: Mutex::new(QuickStatus::default()),
             start_catalog: Mutex::new(Vec::new()),
             file_index: Mutex::new(Vec::new()),
+            indexer: indexer::SystemIndexer::new(),
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
@@ -1676,7 +1693,9 @@ pub fn run() {
             scan_wifi_networks,
             connect_wifi,
             list_bluetooth_devices,
-            get_file_index
+            get_file_index,
+            search_everything,
+            trigger_reindex
         ])
         .setup(move |app| {
             // System Tray with Cozy Cat Icon
