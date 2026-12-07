@@ -22,50 +22,72 @@ public sealed class AppConfig
     public bool WidgetsLocked { get; set; } = false;
     public bool LaunchAtStartup { get; set; } = false;
 
-    // General Behavior (Fenn-parity)
-    public bool HoverToOpen { get; set; } = true;
-    public int HoverOpenDelayMs { get; set; } = 100;
-    public bool AutoCloseOnLeave { get; set; } = true;
-    public int CloseDelayMs { get; set; } = 260;
-    public bool ShrinkOnMaximized { get; set; } = true;
-    public bool ExpandOnDesktop { get; set; } = true;
+    // General
+    public string TimeFormat { get; set; } = "system"; // system | 12h | 24h
+    public string TempUnit { get; set; } = "c"; // c | f
+    public string WindUnit { get; set; } = "kmh"; // kmh | mph
+    public int HoverOpenDelayMs { get; set; } = 90;
+    public int CloseDelayMs { get; set; } = 240;
+
+    // Notch Visibility, Style & Behavior (Vayr-grade)
+    public string VisibilityMode { get; set; } = "smart"; // always | smart | minimal | hidden
+    public string MaximizedBehavior { get; set; } = "mini"; // arrow | mini
+    public string NotchStyle { get; set; } = "notch"; // line | notch | island
+    public string NotchShape { get; set; } = "default"; // default | compact | wide | circular | minimal | dynamic
+    public int NotchSizePercent { get; set; } = 100; // 75..130
+    public string RestingLayout { get; set; } = "corners"; // corners | center
+    public string OpensOn { get; set; } = "hover"; // hover | click
     public bool HideOnFullscreen { get; set; } = true;
+    public bool ShowEventsOverApps { get; set; } = true;
+    public bool TabAnimations { get; set; } = true;
     public bool ScrollSwitchesTabs { get; set; } = true;
-    public bool ShowSystemHud { get; set; } = true;
-    public bool ShowPrivacyDots { get; set; } = true;
-    public string TargetMonitor { get; set; } = "primary"; // primary | cursor
 
-    // Appearance (Fenn-parity)
-    public string CompactNotchShape { get; set; } = "macos"; // macos | slim | trapezoid | mini
-    public string ThemePreset { get; set; } = "cozycat";
-    public bool UseWallpaperAccent { get; set; } = false;
-    public string CustomAccentHex { get; set; } = "";
-    public int GlassOpacity { get; set; } = 88;
-    public int NotchCornerRadius { get; set; } = 22;
-    public int NotchPillWidth { get; set; } = 240;
-    public int NotchPillHeight { get; set; } = 34;
-    public int NotchHubWidth { get; set; } = 610;
-    public int NotchHubHeight { get; set; } = 290;
-    public int NotchTopMargin { get; set; } = 10;
-    public bool ShowBorderGlow { get; set; } = true;
-    public string VisualizerStyle { get; set; } = "bars"; // bars | pixels | wave | off
-    public string ProgressBarStyle { get; set; } = "wavy"; // wavy | straight | minimal
-    public string UiScale { get; set; } = "default"; // compact | default | large
-    public bool ObsSafeGlass { get; set; } = false;
+    // Cozy Cat Pet & Animated Eyes
+    public bool EnableCatPet { get; set; } = true;
+    public bool EnableEyes { get; set; } = false;
+    public string EyesStyle { get; set; } = "amber"; // amber | classic | bubble | jade
 
-    // Motion
-    public string MotionStyle { get; set; } = "spring"; // smooth | spring | bouncy | reduced
-    public int AnimationSpeed { get; set; } = 100; // 50..180 %
+    // When Closed, Show
+    public bool ShowClosedTime { get; set; } = true;
+    public string ClockStyle { get; set; } = "digital"; // digital | analog
+    public bool ShowClosedDate { get; set; } = false;
+    public bool ShowClosedBattery { get; set; } = true;
+    public bool ShowClosedNowPlaying { get; set; } = true;
+    public bool ShowClosedPrivacy { get; set; } = true;
 
-    // Taskbar
+    // Edge Light
+    public bool EdgeLightEnabled { get; set; } = true;
+    public string EdgeLightStyle { get; set; } = "comet"; // comet | twin | breathe
+    public string EdgeLightColor { get; set; } = "#f27a2e";
+    public int EdgeLightIntensity { get; set; } = 80; // 20..100
+    public string EdgeLightSpeed { get; set; } = "normal"; // slow | normal | fast
+    public string EdgeLightWhen { get; set; } = "events"; // always | events
+
+    // Appearance & Surface
+    public string ThemePreset { get; set; } = "ember"; // pureblack | ember | vivid | silver
+    public int ClosedOpacity { get; set; } = 96; // 50..100
+    public bool OutlineEnabled { get; set; } = true;
+    public int OutlineWidth { get; set; } = 1; // 1 | 2 | 3
+    public bool TintOutlineFromWallpaper { get; set; } = false;
+    public string ShadowDepth { get; set; } = "medium"; // none | subtle | medium | deep
+    public string SoftEdge { get; set; } = "medium"; // none | low | medium | high
+
+    // Island Bottom Dock Modules (order & visibility)
+    public List<string> EnabledModules { get; set; } = new()
+    {
+        "home", "system", "media", "timers", "clipboard", "files", "weather", "units", "notes", "plugins"
+    };
+
+    // Obsidian Glass Dock Taskbar
+    public string TaskbarVisibility { get; set; } = "smart"; // smart | autohide | always
     public bool TaskbarIconsOnly { get; set; } = true;
-    public bool TaskbarAutoHide { get; set; } = true;
-    public string TaskbarStyle { get; set; } = "islands";
-    public string TaskbarEdge { get; set; } = "bottom";
-    public double TaskbarHeight { get; set; } = 48;
-    public double TaskbarCornerRadius { get; set; } = 16;
-    public double TaskbarOpacity { get; set; } = 94;
+    public string TaskbarHoverEffect { get; set; } = "magnify"; // magnify | subtle | off
+    public string TaskbarEdge { get; set; } = "bottom"; // bottom | top
+    public int TaskbarIconSize { get; set; } = 36; // 28..48
+    public int TaskbarCornerRadius { get; set; } = 18; // 8..28
+    public int TaskbarOpacity { get; set; } = 94; // 50..100
     public bool HideNativeTaskbar { get; set; } = false;
+    public List<string> PinnedAppPaths { get; set; } = new();
 
     public List<WidgetPlacement> ActiveWidgets { get; set; } = new();
 
@@ -80,7 +102,14 @@ public sealed class AppConfig
             if (File.Exists(ConfigPath))
             {
                 var cfg = JsonSerializer.Deserialize<AppConfig>(File.ReadAllText(ConfigPath));
-                if (cfg != null) return cfg;
+                if (cfg != null)
+                {
+                    if (cfg.EnabledModules == null || cfg.EnabledModules.Count == 0)
+                        cfg.EnabledModules = new() { "home", "system", "media", "timers", "clipboard", "files", "weather", "units", "notes", "plugins" };
+                    cfg.PinnedAppPaths ??= new();
+                    cfg.ActiveWidgets ??= new();
+                    return cfg;
+                }
             }
         }
         catch { }

@@ -1,5 +1,5 @@
 #define MyAppName "AetherNotch"
-#define MyAppVersion "3.1.0"
+#define MyAppVersion "4.0.0"
 #define MyAppPublisher "Devansh"
 #define MyAppURL "https://github.com/Devansh171021/AetherNotch"
 #define MyAppExeName "AetherNotch.exe"

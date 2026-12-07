@@ -101,19 +101,7 @@ public partial class App : Application
         }
     }
 
-    public void SyncTaskbarFromConfig()
-    {
-        if (TaskbarWindow == null) return;
-        TaskbarWindow.Config.Style = Config.TaskbarStyle switch { "islands" => TaskbarStyle.Islands, "full" => TaskbarStyle.Full, _ => TaskbarStyle.Dock };
-        TaskbarWindow.Config.Edge = Config.TaskbarEdge == "top" ? TaskbarEdge.Top : TaskbarEdge.Bottom;
-        TaskbarWindow.Config.BarHeight = Config.TaskbarHeight;
-        TaskbarWindow.Config.CornerRadius = Config.TaskbarCornerRadius;
-        TaskbarWindow.Config.OpacityPercent = Config.TaskbarOpacity;
-        TaskbarWindow.Config.HideNativeTaskbar = Config.EnableCustomTaskbar && Config.HideNativeTaskbar;
-        TaskbarWindow.Config.IconsOnly = Config.TaskbarIconsOnly;
-        TaskbarWindow.Config.AutoHide = Config.TaskbarAutoHide;
-        TaskbarWindow.ApplyConfig();
-    }
+    public void SyncTaskbarFromConfig() => TaskbarWindow?.ApplyConfig();
 
     public void ToggleLauncher()
     {
