@@ -51,7 +51,13 @@ pub struct AppConfig {
     pub glow_enabled: bool,
 
     // Cozy Cat, Eyes & Edge Light
-    pub visibility_mode: String,     // always | smart | minimal | hidden
+    pub visibility_mode: String,
+    pub maximized_behavior: String,
+    pub notch_style: String,
+    pub show_closed_time: bool,
+    pub show_closed_date: bool,
+    pub show_closed_battery: bool,
+    pub shadow_depth: String,     // always | smart | minimal | hidden
     pub opens_on: String,            // hover | click
     pub show_events_over_apps: bool,
     pub scroll_switches_tabs: bool,
@@ -124,6 +130,12 @@ impl Default for AppConfig {
             border_opacity: 50,
             glow_enabled: true,
             visibility_mode: "smart".into(),
+            maximized_behavior: "mini".into(),
+            notch_style: "notch".into(),
+            show_closed_time: true,
+            show_closed_date: false,
+            show_closed_battery: true,
+            shadow_depth: "medium".into(),
             opens_on: "hover".into(),
             show_events_over_apps: true,
             scroll_switches_tabs: true,

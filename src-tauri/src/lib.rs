@@ -379,7 +379,7 @@ fn copy_files_to_clipboard(paths: Vec<String>) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        let quoted: Vec<String> = paths.iter().map(|p| format!("'{}'", p.replace(''', "''"))).collect();
+        let quoted: Vec<String> = paths.iter().map(|p| format!("'{}'", p.replace("'", "''"))).collect();
         let ps = format!("Set-Clipboard -Path @({})", quoted.join(","));
         let _ = Command::new("powershell")
             .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
