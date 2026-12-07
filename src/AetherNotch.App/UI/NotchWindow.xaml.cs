@@ -509,7 +509,7 @@ public partial class NotchWindow : Window
             var now = DateTime.Now;
             string timeFmt = _app.Config.TimeFormat == "24h" ? "HH:mm" : (_app.Config.TimeFormat == "12h" ? "h:mm tt" : "h:mm tt");
             var power = WinForms.SystemInformation.PowerStatus;
-            int batPct = (int)Math.Round(Math.Clamp(power.BatteryLifePercent * 100f, 0, 100));
+            int batPct = (int)Math.Round((double)Math.Clamp(power.BatteryLifePercent * 100f, 0f, 100f));
             bool charging = power.PowerLineStatus == WinForms.PowerLineStatus.Online;
 
             var snap = _app.MediaService.Current;
@@ -532,14 +532,14 @@ public partial class NotchWindow : Window
                 coffeeOn = _app.SystemServices.CoffeeEnabled,
                 memoRec = _app.VoiceMemo.IsRecording,
                 banner = new { active = _bannerActive, title = _bannerTitle, sub = _bannerSub, color = _bannerColor },
-                stats = new { cpu = Math.Round(_lastStats.CpuPercent), ram = Math.Round(_lastStats.RamPercent), down = Math.Round(_lastStats.NetDownKBps, 1), up = Math.Round(_lastStats.NetUpKBps, 1) },
+                stats = new { cpu = Math.Round((double)_lastStats.CpuPercent), ram = Math.Round((double)_lastStats.RamPercent), down = Math.Round((double)_lastStats.NetDownKBps, 1), up = Math.Round((double)_lastStats.NetUpKBps, 1) },
                 media = new { has = snap.HasSession, playing = snap.IsPlaying, title = snap.Title, artist = snap.Artist, lyric = snap.LyricLine ?? "", art = GetAlbumArtBase64(snap) },
                 spectrum = _app.WasapiLoopback.GetBandsCopy().Take(20).ToArray(),
                 audio = new
                 {
-                    master = (int)Math.Round(_app.AudioMixer.MasterVolume * 100),
+                    master = (int)Math.Round((double)_app.AudioMixer.MasterVolume * 100.0),
                     muted = _app.AudioMixer.IsMuted,
-                    apps = _app.AudioMixer.GetActiveSessions().Take(6).Select(a => new { pid = a.ProcessId, name = a.DisplayName, vol = (int)Math.Round(a.Volume * 100), muted = a.IsMuted }),
+                    apps = _app.AudioMixer.GetActiveSessions().Take(6).Select(a => new { pid = a.ProcessId, name = a.DisplayName, vol = (int)Math.Round((double)a.Volume * 100.0), muted = a.IsMuted }),
                     outputs = _app.AudioMixer.GetOutputDevices().Select(d => new { id = d.Id, name = d.FriendlyName, isDefault = d.IsDefault })
                 },
                 timer = new { sec = _stopwatchMode ? _stopwatchSec : _timerSec, total = _timerTotal, running = _timerRunning, stopwatch = _stopwatchMode },
