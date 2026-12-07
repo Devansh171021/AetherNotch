@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="shared/theme.css" />
+<style>
+  html, body {
+    width: 100%; height: 100%; background: rgba(0, 0, 0, 0.28) !important;
+    overflow: hidden; cursor: crosshair; user-select: none;
+  }
+  .hint {
+    position: fixed; top: 22px; left: 50%; transform: translateX(-50%);
+    background: rgba(12, 12, 16, 0.92); border: 1px solid rgba(255,255,255,0.16);
+    color: #f4f4f6; padding: 8px 16px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.55); pointer-events: none;
+  }
+  .sel {
+    position: fixed; border: 2px solid var(--accent, #e11d48);
+    background: rgba(255,255,255,0.08); border-radius: 6px; display: none; pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+  }
+</style>
+</head>
+<body>
+  <div class="hint">Drag over any text to extract with Offline Windows OCR • Press Esc to cancel</div>
+  <div id="sel" class="sel"></div>
+
+<script type="module">
+import { invoke, getWin } from './shared/bridge.js';
+const win = getWin();
+const sel = document.getElementById('sel');
+let sx = 0, sy = 0, dragging = false;
+
+window.addEventListener('pointerdown', e => {
+  dragging = true; sx = e.clientX; sy = e.clientY;
+  sel.style.left = sx + 'px'; sel.style.top = sy + 'px';
+  sel.style.width = '0px'; sel.style.height = '0px';
+  sel.style.display = 'block';
+});
+
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const x = Math.min(sx, e.clientX), y = Math.min(sy, e.clientY);
+  const w = Math.abs(e.clientX - sx), h = Math.abs(e.clientY - sy);
+  sel.style.left = x + 'px'; sel.style.top = y + 'px';
+  sel.style.width = w + 'px'; sel.style.height = h + 'px';
+});
+
+window.addEventListener('pointerup', async e => {
+  if (!dragging) return;
+  dragging = false;
+  sel.style.display = 'none';
+  const sf = await win.scaleFactor();
+  const x = Math.round(Math.min(sx, e.clientX) * sf);
+  const y = Math.round(Math.min(sy, e.clientY) * sf);
+  const w = Math.round(Math.abs(e.clientX - sx) * sf);
+  const h = Math.round(Math.abs(e.clientY - sy) * sf);
+  await win.hide();
+  if (w > 12 && h > 12) {
+    await invoke('capture_and_ocr', { x, y, w, h });
+  }
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { dragging = false; sel.style.display = 'none'; win.hide(); }
+});
+</script>
+</body>
+</html>

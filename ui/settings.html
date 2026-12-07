@@ -110,7 +110,7 @@
 </head>
 <body>
   <div class="titlebar">
-    <div class="drag" data-tauri-drag-region>AetherNotch • v5.5.0</div>
+    <div class="drag" data-tauri-drag-region>AetherNotch • v5.6.0</div>
     <button class="wbtn" id="w-min">—</button>
     <button class="wbtn" id="w-max">□</button>
     <button class="wbtn cls" id="w-cls">✕</button>
@@ -120,7 +120,7 @@
     <aside>
       <div class="brand">
         <img src="shared/logo-icon.png" alt="AetherNotch" />
-        <div><div class="bt">AetherNotch</div><div class="bs">v5.3 • Open Source</div></div>
+        <div><div class="bt">AetherNotch</div><div class="bs">v5.6 • Open Source</div></div>
       </div>
 
       <button class="nbtn active" data-p="general"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>General</button>
@@ -299,14 +299,20 @@
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg></div><div><div class="rt">Badges &amp; Smaller icons</div><div class="rd">App notification badges and compact icon scaling</div></div></div><div style="display:flex;gap:10px;align-items:center"><span class="rd">Badges</span><label class="sw"><input id="k-taskbarShowBadges" type="checkbox"><span></span></label><div class="seg" data-k="taskbarSmallerIcons"><button data-v="never">Never</button><button data-v="when_full">When full</button><button data-v="always">Always</button></div></div></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div><div><div class="rt">Taskbar icon size</div><div class="rd">Resize the app icons inside your taskbar (24–52 px)</div></div></div><div class="rng"><input id="r-taskbarIconSize" type="range" min="24" max="52" step="2"><span id="v-taskbarIconSize" class="bdg">34 px</span></div></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="6"/></svg></div><div><div class="rt">Corner radius</div></div></div><div class="rng"><input id="r-taskbarCornerRadius" type="range" min="0" max="28"><span id="v-taskbarCornerRadius" class="bdg">18 px</span></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg></div><div><div class="rt">Hover window previews</div><div class="rd">Show live window thumbnails &amp; multi-window switcher on hover</div></div></div><label class="sw"><input id="k-taskbarShowPreviews" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg></div><div><div class="rt">Mic &amp; Camera privacy indicators</div><div class="rd">Show live amber/green indicator pills in the tray when active</div></div></div><label class="sw"><input id="k-taskbarShowPrivacy" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="9" height="12" rx="2"/><rect x="13" y="4" width="9" height="12" rx="2"/></svg></div><div><div class="rt">Show taskbar on all displays</div><div class="rd">Display synchronized glass taskbars on secondary monitors</div></div></div><label class="sw"><input id="k-taskbarAllMonitors" type="checkbox"><span></span></label></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/></svg></div><div><div class="rt">Taskbar opacity</div></div></div><div class="rng"><input id="r-taskbarOpacity" type="range" min="40" max="100"><span id="v-taskbarOpacity" class="bdg">88%</span></div></div>
         </div>
       </section>
 
-      <!-- MODULES -->
+      <!-- MODULES & OVERVIEW CUSTOMIZATION -->
       <section id="p-modules" class="page">
-        <h1>Modules</h1>
-        <div class="psub">Choose which modules appear in your island's bottom dock</div>
+        <h1>Overview &amp; Modules</h1>
+        <div class="psub">Choose which cards appear in your Island Overview and which modules appear in the bottom dock</div>
+        <div class="slbl">Overview Section Cards (Home Bento)</div>
+        <div class="group" id="ov-rows"></div>
+        <div class="slbl">Island Dock Modules</div>
         <div class="group" id="mod-rows"></div>
       </section>
 
@@ -326,7 +332,7 @@
         <div class="psub">100% free, local-first, zero-account, MIT open-source Windows desktop suite</div>
         <img class="banner" src="shared/logo-banner.png" alt="AetherNotch Cozy Cat" />
         <div class="group">
-          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></div><div><div class="rt">Version</div><div class="rd">v5.5.0 • Tauri v2 DirectComposition + Rust</div></div></div><span class="bdg">MIT</span></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></div><div><div class="rt">Version</div><div class="rd">v5.6.0 • Tauri v2 DirectComposition + Rust</div></div></div><span class="bdg">MIT</span></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div><div class="rt">Author</div><div class="rd">Devansh (@Devansh171021)</div></div></div><span class="bdg">GitHub</span></div>
         </div>
       </section>
@@ -344,6 +350,17 @@ const TB_STYLES = [
   ['floating','Floating','width:78%;border-radius:5px'],
   ['compact','Compact','width:58%;border-radius:5px'],
   ['islands','3-Pill Islands','width:84%;border-style:dashed;border-radius:4px']
+];
+const OV_LIST = [
+  ['vitals','System Vitals','Live CPU, RAM & Battery SVG rings'],
+  ['weather','Live Weather','GPS temperature, conditions & high/low'],
+  ['timer','Focus Timer','Quick Pomodoro countdown & start/reset'],
+  ['clipboard','Clipboard','Latest copied item & jump to history'],
+  ['wallpaper','Wallpaper Accent','Adaptive swatch & instant re-sample'],
+  ['actions','Quick Actions','One-click OCR, Draw, Color Picker, Memo & Coffee'],
+  ['media','Now Playing','Album art, track title & media controls'],
+  ['notes','Quick Note','Live preview of your auto-saved scratchpad'],
+  ['files','File Shelf','Parked files count & quick Browse']
 ];
 const MOD_LIST = [
   ['home','Home','Overview bento: vitals, weather, timer, clipboard & quick actions'],
@@ -388,7 +405,7 @@ function hydrate() {
   applyTheme(cfg, wp);
 
   // Checkboxes
-  ['enableNotch','scrollSwitchesTabs','enableCatPet','showClosedTime','showClosedDate','showClosedBattery','autoHideNotch','scrollToTuck','keepWindowsBelow','musicInClosedNotch','hideOnFullscreen','alwaysOnTop','launchAtStartup','blackNotch','enableEyes','glowEnabled','enableTaskbar','syncWindowsPinned','showDesktopCorner','hideNativeTaskbar','widgetsLocked','taskbarShowTaskView','taskbarShowWidgets','taskbarShowSeconds','taskbarShowDate','minimizeUnlessDesktop','taskbarShowEmoji','taskbarShowTouchKb','taskbarShowBadges'].forEach(k => {
+  ['enableNotch','scrollSwitchesTabs','enableCatPet','showClosedTime','showClosedDate','showClosedBattery','autoHideNotch','scrollToTuck','keepWindowsBelow','musicInClosedNotch','hideOnFullscreen','alwaysOnTop','launchAtStartup','blackNotch','enableEyes','glowEnabled','enableTaskbar','syncWindowsPinned','showDesktopCorner','hideNativeTaskbar','widgetsLocked','taskbarShowTaskView','taskbarShowWidgets','taskbarShowSeconds','taskbarShowDate','minimizeUnlessDesktop','taskbarShowEmoji','taskbarShowTouchKb','taskbarShowBadges','taskbarShowPreviews','taskbarShowPrivacy','taskbarAllMonitors'].forEach(k => {
     const el = document.getElementById('k-' + k);
     if (el) { el.checked = !!cfg[k]; el.onchange = () => { cfg[k] = el.checked; if (k === 'glowEnabled') cfg.edgeLightEnabled = el.checked; save(); hydrate(); }; }
   });
@@ -478,6 +495,19 @@ function hydrate() {
     cityInp.onchange = () => { cfg.weatherCityOverride = cityInp.value.trim(); save(); };
   }
 
+  // Overview Cards Picker
+  const ovEn = (cfg.overviewCards && cfg.overviewCards.length) ? cfg.overviewCards : ['vitals','weather','timer','clipboard','wallpaper','actions'];
+  document.getElementById('ov-rows').innerHTML = OV_LIST.map(([id, t, d]) =>
+    `<div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/></svg></div><div><div class="rt">${t}</div><div class="rd">${d}</div></div></div><label class="sw"><input type="checkbox" data-ovc="${id}" ${ovEn.includes(id)?'checked':''}><span></span></label></div>`
+  ).join('');
+  document.querySelectorAll('[data-ovc]').forEach(el => el.onchange = () => {
+    const id = el.dataset.ovc;
+    if (!cfg.overviewCards) cfg.overviewCards = [...ovEn];
+    if (el.checked && !cfg.overviewCards.includes(id)) cfg.overviewCards.push(id);
+    else if (!el.checked && cfg.overviewCards.length > 1) cfg.overviewCards = cfg.overviewCards.filter(x => x !== id);
+    save(); hydrate();
+  });
+
   // Modules
   const en = cfg.enabledModules || [];
   document.getElementById('mod-rows').innerHTML = MOD_LIST.map(([id, t, d]) =>
@@ -504,6 +534,10 @@ async function init() {
   hydrate();
   listen('config-changed', e => { cfg = e.payload; hydrate(); });
   listen('wallpaper-changed', e => { wp = e.payload; hydrate(); });
+  listen('settings-tab', e => {
+    const btn = document.querySelector(`.nbtn[data-p="${e.payload}"]`);
+    if (btn) btn.click();
+  });
 }
 init();
 </script>

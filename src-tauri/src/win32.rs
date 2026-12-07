@@ -6,6 +6,14 @@ use std::sync::{Mutex, OnceLock};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct WindowItem {
+    pub hwnd: i64,
+    pub title: String,
+    pub active: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RunningApp {
     pub hwnd: i64,
     pub pid: u32,
@@ -15,6 +23,7 @@ pub struct RunningApp {
     pub active: bool,
     pub running: bool,
     pub pinned: bool,
+    pub windows: Vec<WindowItem>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -22,6 +31,7 @@ pub struct RunningApp {
 pub struct BatteryStatus {
     pub percent: u8,
     pub charging: bool,
+    pub remaining_mins: i32,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -64,8 +74,9 @@ mod imp {
     use windows_sys::Win32::Foundation::{BOOL, CloseHandle, HWND, LPARAM, POINT, RECT};
     use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
     use windows_sys::Win32::Graphics::Gdi::{
-        CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, GetObjectW, GetPixel,
-        ReleaseDC, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
+        CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits,
+        GetObjectW, GetPixel, ReleaseDC, SelectObject, BITMAP, BITMAPINFO, BITMAPINFOHEADER,
+        BI_RGB, DIB_RGB_COLORS, HDC,
     };
     use windows_sys::Win32::System::Power::{
         GetSystemPowerStatus, SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED,
@@ -84,13 +95,18 @@ mod imp {
     };
     use windows_sys::Win32::UI::Shell::ExtractIconExW;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        DestroyIcon, EnumWindows, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow, GetIconInfo,
-        GetSystemMetrics, GetWindowLongW, GetWindowRect, GetWindowTextLengthW, GetWindowTextW,
-        GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, PostMessageW,
-        SetForegroundWindow, ShowWindow, SystemParametersInfoW, GWL_EXSTYLE, HICON, ICONINFO,
-        SM_CXSCREEN, SM_CYSCREEN, SPI_GETDESKWALLPAPER, SW_HIDE, SW_MINIMIZE, SW_RESTORE, SW_SHOW,
-        WM_CLOSE, WS_EX_TOOLWINDOW,
+        DestroyIcon, EnumWindows, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
+        GetIconInfo, GetSystemMetrics, GetWindowLongW, GetWindowRect, GetWindowTextLengthW,
+        GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed,
+        PostMessageW, SetForegroundWindow, ShowWindow, SystemParametersInfoW, GWL_EXSTYLE, HICON,
+        ICONINFO, SM_CXSCREEN, SM_CYSCREEN, SPI_GETDESKWALLPAPER, SW_HIDE, SW_MINIMIZE,
+        SW_RESTORE, SW_SHOW, WM_CLOSE, WS_EX_TOOLWINDOW,
     };
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn PrintWindow(hwnd: HWND, hdc_blt: HDC, n_flags: u32) -> BOOL;
+    }
 
     fn to_wide(s: &str) -> Vec<u16> {
         OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
@@ -122,13 +138,20 @@ mod imp {
                 } else {
                     100
                 };
+                let charging = sps.ACLineStatus == 1;
+                let rem = if !charging && sps.BatteryLifeTime != u32::MAX && sps.BatteryLifeTime > 0 {
+                    (sps.BatteryLifeTime / 60) as i32
+                } else {
+                    -1
+                };
                 return BatteryStatus {
                     percent: pct,
-                    charging: sps.ACLineStatus == 1,
+                    charging,
+                    remaining_mins: rem,
                 };
             }
         }
-        BatteryStatus { percent: 100, charging: true }
+        BatteryStatus { percent: 100, charging: true, remaining_mins: -1 }
     }
 
     pub fn get_desktop_state() -> DesktopState {
@@ -198,6 +221,85 @@ mod imp {
                 hex: format!("#{:02X}{:02X}{:02X}", r, g, b),
                 r, g, b, x: pt.x, y: pt.y
             }
+        }
+    }
+
+    pub fn capture_window_thumbnail(hwnd_val: i64) -> String {
+        if hwnd_val == 0 {
+            return String::new();
+        }
+        unsafe {
+            let hwnd = hwnd_val as isize as HWND;
+            if IsWindowVisible(hwnd) == 0 || IsIconic(hwnd) != 0 {
+                return String::new();
+            }
+            let mut rc = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+            if GetWindowRect(hwnd, &mut rc) == 0 {
+                return String::new();
+            }
+            let w = (rc.right - rc.left).clamp(1, 3840) as u32;
+            let h = (rc.bottom - rc.top).clamp(1, 2160) as u32;
+            if w < 20 || h < 20 {
+                return String::new();
+            }
+
+            let screen_dc = GetDC(null_mut());
+            if screen_dc.is_null() {
+                return String::new();
+            }
+            let mem_dc = CreateCompatibleDC(screen_dc);
+            let hbm = CreateCompatibleBitmap(screen_dc, w as i32, h as i32);
+            if mem_dc.is_null() || hbm.is_null() {
+                if !hbm.is_null() { DeleteObject(hbm as *mut _); }
+                if !mem_dc.is_null() { DeleteDC(mem_dc); }
+                ReleaseDC(null_mut(), screen_dc);
+                return String::new();
+            }
+
+            let old = SelectObject(mem_dc, hbm as *mut _);
+            // PW_RENDERFULLCONTENT = 2 captures DWM/WebView/DirectComposition windows
+            let ok = PrintWindow(hwnd, mem_dc, 2);
+
+            let mut bi: BITMAPINFO = std::mem::zeroed();
+            bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+            bi.bmiHeader.biWidth = w as i32;
+            bi.bmiHeader.biHeight = -(h as i32);
+            bi.bmiHeader.biPlanes = 1;
+            bi.bmiHeader.biBitCount = 32;
+            bi.bmiHeader.biCompression = BI_RGB;
+
+            let mut bgra = vec![0u8; (w * h * 4) as usize];
+            let lines = if ok != 0 {
+                GetDIBits(mem_dc, hbm, 0, h, bgra.as_mut_ptr() as *mut _, &mut bi, DIB_RGB_COLORS)
+            } else {
+                0
+            };
+
+            SelectObject(mem_dc, old);
+            DeleteObject(hbm as *mut _);
+            DeleteDC(mem_dc);
+            ReleaseDC(null_mut(), screen_dc);
+
+            if lines == 0 {
+                return String::new();
+            }
+
+            for px in bgra.chunks_exact_mut(4) {
+                px.swap(0, 2);
+                px[3] = 255;
+            }
+
+            if let Some(img) = image::RgbaImage::from_raw(w, h, bgra) {
+                let tw = 220u32;
+                let th = ((h as f64 / w as f64) * tw as f64).round().clamp(80.0, 140.0) as u32;
+                let thumb = image::imageops::resize(&img, tw, th, image::imageops::FilterType::Triangle);
+                let rgb = image::DynamicImage::ImageRgba8(thumb).to_rgb8();
+                let mut jpg_bytes = Cursor::new(Vec::new());
+                if rgb.write_to(&mut jpg_bytes, image::ImageFormat::Jpeg).is_ok() {
+                    return format!("data:image/jpeg;base64,{}", B64.encode(jpg_bytes.into_inner()));
+                }
+            }
+            String::new()
         }
     }
 
@@ -368,7 +470,7 @@ mod imp {
         let mut bi: BITMAPINFO = std::mem::zeroed();
         bi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
         bi.bmiHeader.biWidth = w as i32;
-        bi.bmiHeader.biHeight = -(h as i32); // top-down
+        bi.bmiHeader.biHeight = -(h as i32);
         bi.bmiHeader.biPlanes = 1;
         bi.bmiHeader.biBitCount = 32;
         bi.bmiHeader.biCompression = BI_RGB;
@@ -384,7 +486,6 @@ mod imp {
             return String::new();
         }
 
-        // Convert BGRA -> RGBA
         for px in bgra.chunks_exact_mut(4) {
             px.swap(0, 2);
         }
@@ -443,14 +544,16 @@ mod imp {
         let exe = get_exe_path(pid);
         let icon = extract_exe_icon_data_uri(&exe);
         if icon.is_empty() {
-            return 1; // Keep real Windows app icons only!
+            return 1;
         }
 
         let key = if !exe.is_empty() { exe.to_lowercase() } else { format!("pid:{}", pid) };
         let active = hwnd == ctx.fg;
         let hwnd_i64 = hwnd as isize as i64;
+        let w_item = WindowItem { hwnd: hwnd_i64, title: title.clone(), active };
 
         if let Some(existing) = ctx.by_key.get_mut(&key) {
+            existing.windows.push(w_item);
             if active {
                 existing.hwnd = hwnd_i64;
                 existing.title = title;
@@ -468,6 +571,7 @@ mod imp {
                     active,
                     running: true,
                     pinned: false,
+                    windows: vec![w_item],
                 },
             );
         }
@@ -493,10 +597,11 @@ mod imp {
 mod imp {
     use super::*;
     pub fn get_wallpaper_path() -> String { String::new() }
-    pub fn get_battery_status() -> BatteryStatus { BatteryStatus { percent: 100, charging: true } }
+    pub fn get_battery_status() -> BatteryStatus { BatteryStatus { percent: 100, charging: true, remaining_mins: -1 } }
     pub fn get_desktop_state() -> DesktopState { DesktopState { cursor_x: 0, cursor_y: 0, screen_w: 1920, screen_h: 1080, fg_maximized: false, fg_fullscreen: false, on_desktop: true } }
     pub fn send_vk(_: u8) {}
     pub fn sample_cursor_pixel() -> PixelColor { PixelColor { hex: "#F27A2E".into(), r: 242, g: 122, b: 46, x: 0, y: 0 } }
+    pub fn capture_window_thumbnail(_: i64) -> String { String::new() }
     pub fn paste_into_last_window() {}
     pub fn send_win_key(_: Option<u8>) {}
     pub fn set_native_taskbar_visible(_: bool) {}

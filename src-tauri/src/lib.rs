@@ -17,6 +17,42 @@ use wallpaper::WallpaperInfo;
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use win32::{BatteryStatus, DesktopState, PixelColor, RunningApp};
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct QuickStatus {
+    master_volume: u32,
+    muted: bool,
+    brightness: i32,
+    wifi_ssid: String,
+    net_type: String,
+    mic_active: bool,
+    cam_active: bool,
+    power_mode: String,
+}
+
+impl Default for QuickStatus {
+    fn default() -> Self {
+        Self {
+            master_volume: 65,
+            muted: false,
+            brightness: 75,
+            wifi_ssid: String::new(),
+            net_type: "wifi".into(),
+            mic_active: false,
+            cam_active: false,
+            power_mode: "balanced".into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct StartEntry {
+    name: String,
+    path: String,
+    kind: String,
+}
+
 struct AppState {
     config: Mutex<AppConfig>,
     wallpaper: Mutex<WallpaperInfo>,
@@ -24,6 +60,8 @@ struct AppState {
     coffee_on: Mutex<bool>,
     media: Mutex<MediaInfo>,
     win_pinned: Mutex<Vec<(String, String, String)>>,
+    quick: Mutex<QuickStatus>,
+    start_catalog: Mutex<Vec<StartEntry>>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -47,6 +85,7 @@ struct LiveTelemetry {
     clipboard: Vec<String>,
     coffee_on: bool,
     media: MediaInfo,
+    quick: QuickStatus,
 }
 
 #[derive(Clone, Serialize)]
@@ -97,6 +136,7 @@ fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
             let _ = tb.hide();
         }
     }
+    sync_secondary_taskbars(&app, &cfg);
     for w in &cfg.active_widgets {
         if let Some(win) = app.get_webview_window(&format!("widget-{}", w.id)) {
             let _ = win.set_ignore_cursor_events(cfg.widgets_locked);
@@ -586,6 +626,7 @@ fn get_dock_apps(state: State<AppState>) -> DockPayload {
                 active: false,
                 running: false,
                 pinned: true,
+                windows: vec![],
             });
         }
     }
@@ -831,32 +872,32 @@ async fn toggle_widget(app: AppHandle, state: State<'_, AppState>, id: String) -
 }
 
 #[tauri::command]
-fn set_taskbar_height(app: AppHandle, state: State<AppState>, height: f64) {
-    if let Some(tb) = app.get_webview_window("taskbar") {
-        let edge = state.config.lock().unwrap().taskbar_edge.clone();
-        if let Ok(Some(mon)) = tb.current_monitor() {
-            let scale = mon.scale_factor();
-            let sw = mon.size().width as f64 / scale;
-            let sh = mon.size().height as f64 / scale;
-            match edge.as_str() {
-                "left" => {
-                    let w = if height > 120.0 { 420.0 } else { 84.0 };
-                    let _ = tb.set_size(LogicalSize::new(w, (sh - 16.0).max(400.0)));
-                    let _ = tb.set_position(LogicalPosition::new(0.0, 8.0));
-                }
-                "right" => {
-                    let w = if height > 120.0 { 420.0 } else { 84.0 };
-                    let _ = tb.set_size(LogicalSize::new(w, (sh - 16.0).max(400.0)));
-                    let _ = tb.set_position(LogicalPosition::new((sw - w).max(0.0), 8.0));
-                }
-                "top" => {
-                    let _ = tb.set_size(LogicalSize::new((sw - 16.0).max(600.0), height));
-                    let _ = tb.set_position(LogicalPosition::new(8.0, 0.0));
-                }
-                _ => {
-                    let _ = tb.set_size(LogicalSize::new((sw - 16.0).max(600.0), height));
-                    let _ = tb.set_position(LogicalPosition::new(8.0, (sh - height).max(0.0)));
-                }
+fn set_taskbar_height(tb: tauri::WebviewWindow, state: State<AppState>, height: f64) {
+    let edge = state.config.lock().unwrap().taskbar_edge.clone();
+    if let Ok(Some(mon)) = tb.current_monitor() {
+        let scale = mon.scale_factor();
+        let mx = mon.position().x as f64 / scale;
+        let my = mon.position().y as f64 / scale;
+        let sw = mon.size().width as f64 / scale;
+        let sh = mon.size().height as f64 / scale;
+        match edge.as_str() {
+            "left" => {
+                let w = if height > 120.0 { 420.0 } else { 84.0 };
+                let _ = tb.set_size(LogicalSize::new(w, (sh - 16.0).max(400.0)));
+                let _ = tb.set_position(LogicalPosition::new(mx, my + 8.0));
+            }
+            "right" => {
+                let w = if height > 120.0 { 420.0 } else { 84.0 };
+                let _ = tb.set_size(LogicalSize::new(w, (sh - 16.0).max(400.0)));
+                let _ = tb.set_position(LogicalPosition::new(mx + (sw - w).max(0.0), my + 8.0));
+            }
+            "top" => {
+                let _ = tb.set_size(LogicalSize::new((sw - 16.0).max(600.0), height));
+                let _ = tb.set_position(LogicalPosition::new(mx + 8.0, my));
+            }
+            _ => {
+                let _ = tb.set_size(LogicalSize::new((sw - 16.0).max(600.0), height));
+                let _ = tb.set_position(LogicalPosition::new(mx + 8.0, my + (sh - height).max(0.0)));
             }
         }
     }
@@ -888,6 +929,363 @@ fn open_path(path: String) {
     #[cfg(windows)]
     {
         let _ = Command::new("cmd").args(["/C", "start", "", &path]).spawn();
+    }
+}
+
+
+#[tauri::command]
+fn open_settings_tab(app: AppHandle, tab: String) {
+    if let Some(win) = app.get_webview_window("settings") {
+        let _ = win.show();
+        let _ = win.unminimize();
+        let _ = win.set_focus();
+        let _ = app.emit("settings-tab", tab);
+    }
+}
+
+#[tauri::command]
+async fn get_window_preview(hwnd: i64) -> String {
+    win32::capture_window_thumbnail(hwnd)
+}
+
+#[tauri::command]
+fn run_as_admin(exe: String) {
+    #[cfg(windows)]
+    if !exe.is_empty() {
+        use std::os::windows::process::CommandExt;
+        let escaped = exe.replace("'", "''");
+        let ps = format!("Start-Process -FilePath '{}' -Verb RunAs", escaped);
+        let _ = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(0x08000000)
+            .spawn();
+    }
+}
+
+#[tauri::command]
+fn close_all_windows(hwnds: Vec<i64>) {
+    for h in hwnds {
+        win32::close_window(h);
+    }
+}
+
+#[tauri::command]
+fn reorder_pinned_apps(app: AppHandle, state: State<AppState>, paths: Vec<String>) {
+    let clone = {
+        let mut cfg = state.config.lock().unwrap();
+        cfg.pinned_app_paths = paths;
+        cfg.save();
+        cfg.clone()
+    };
+    let _ = app.emit("config-changed", &clone);
+}
+
+#[tauri::command]
+fn search_web(query: String) {
+    #[cfg(windows)]
+    {
+        let q = query.trim();
+        if q.is_empty() { return; }
+        let mut enc = String::new();
+        for b in q.bytes() {
+            match b {
+                b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' => enc.push(b as char),
+                b' ' => enc.push('+'),
+                _ => enc.push_str(&format!("%{:02X}", b)),
+            }
+        }
+        let url = format!("https://www.google.com/search?q={}", enc);
+        let _ = Command::new("cmd").args(["/C", "start", "", &url]).spawn();
+    }
+}
+
+#[cfg(windows)]
+fn query_quick_status_sync() -> QuickStatus {
+    use std::os::windows::process::CommandExt;
+    let ps = r#"
+$vol = 65; $mut = 0; $bri = -1; $ssid = ''; $net = 'offline'; $mic = 0; $cam = 0; $pm = 'balanced'
+try {
+  $code = @'
+using System;
+using System.Runtime.InteropServices;
+public class MasterVolQ {
+  [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator {}
+  [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceEnumerator { int NotImpl1(); [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice); }
+  [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDevice { [PreserveSig] int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface); }
+  [Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioEndpointVolume {
+    int f0(); int f1(); int f2(); int f3(); int f4(); int f5();
+    [PreserveSig] int SetMasterVolumeLevelScalar(float fLevel, ref Guid pguidEventContext);
+    int f7();
+    [PreserveSig] int GetMasterVolumeLevelScalar(out float pfLevel);
+    int f9(); int f10(); int f11();
+    [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool bMute, ref Guid pguidEventContext);
+    [PreserveSig] int GetMute(out bool pbMute);
+  }
+  public static string Read() {
+    var en = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+    IMMDevice dev; en.GetDefaultAudioEndpoint(0, 1, out dev);
+    Guid iid = typeof(IAudioEndpointVolume).GUID;
+    object o; dev.Activate(ref iid, 23, IntPtr.Zero, out o);
+    var v = (IAudioEndpointVolume)o;
+    float lv; bool mu; v.GetMasterVolumeLevelScalar(out lv); v.GetMute(out mu);
+    return ((int)Math.Round(lv * 100)) + "|" + (mu ? "1" : "0");
+  }
+}
+'@
+  Add-Type -TypeDefinition $code -Language CSharp -ErrorAction SilentlyContinue
+  $vr = [MasterVolQ]::Read().Split('|')
+  $vol = [int]$vr[0]; $mut = [int]$vr[1]
+} catch {}
+try {
+  $b = Get-CimInstance -Namespace root/WMI -ClassName WmiMonitorBrightness -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($b) { $bri = [int]$b.CurrentBrightness }
+} catch {}
+try {
+  $w = netsh wlan show interfaces 2>$null | Select-String '^\s*SSID\s*:\s*(.+)$'
+  if ($w) { $ssid = $w.Matches[0].Groups[1].Value.Trim(); $net = 'wifi' }
+  else {
+    $eth = Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' } | Select-Object -First 1
+    if ($eth) { $net = 'ethernet'; $ssid = $eth.Name }
+  }
+} catch {}
+try {
+  $m = Get-ChildItem 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone' -Recurse -ErrorAction SilentlyContinue | Get-ItemProperty -ErrorAction SilentlyContinue | Where-Object { $_.LastUsedTimeStart -gt 0 -and $_.LastUsedTimeStop -eq 0 } | Select-Object -First 1
+  if ($m) { $mic = 1 }
+  $c = Get-ChildItem 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam' -Recurse -ErrorAction SilentlyContinue | Get-ItemProperty -ErrorAction SilentlyContinue | Where-Object { $_.LastUsedTimeStart -gt 0 -and $_.LastUsedTimeStop -eq 0 } | Select-Object -First 1
+  if ($c) { $cam = 1 }
+} catch {}
+Write-Output "$vol|$mut|$bri|$ssid|$net|$mic|$cam|$pm"
+"#;
+    if let Ok(out) = Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
+        .creation_flags(0x08000000)
+        .output()
+    {
+        let line = String::from_utf8_lossy(&out.stdout).lines().last().unwrap_or("").trim().to_string();
+        let p: Vec<&str> = line.splitn(8, '|').collect();
+        if p.len() == 8 {
+            return QuickStatus {
+                master_volume: p[0].parse().unwrap_or(65),
+                muted: p[1] == "1",
+                brightness: p[2].parse().unwrap_or(-1),
+                wifi_ssid: p[3].to_string(),
+                net_type: p[4].to_string(),
+                mic_active: p[5] == "1",
+                cam_active: p[6] == "1",
+                power_mode: p[7].to_string(),
+            };
+        }
+    }
+    QuickStatus::default()
+}
+
+#[cfg(not(windows))]
+fn query_quick_status_sync() -> QuickStatus { QuickStatus::default() }
+
+#[tauri::command]
+async fn get_quick_status(state: State<'_, AppState>) -> Result<QuickStatus, String> {
+    let qs = query_quick_status_sync();
+    *state.quick.lock().unwrap() = qs.clone();
+    Ok(qs)
+}
+
+#[tauri::command]
+async fn set_master_volume(volume: u32, mute: Option<bool>) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let lvl = (volume.min(100) as f32) / 100.0;
+        let mute_cmd = match mute {
+            Some(true) => "[MasterVolS]::Mute($true)".to_string(),
+            Some(false) => "[MasterVolS]::Mute($false)".to_string(),
+            None => format!("[MasterVolS]::Set({}f)", lvl),
+        };
+        let ps = format!(r#"
+$code = @'
+using System;
+using System.Runtime.InteropServices;
+public class MasterVolS {{
+  [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator {{}}
+  [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceEnumerator {{ int NotImpl1(); [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice); }}
+  [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDevice {{ [PreserveSig] int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface); }}
+  [Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioEndpointVolume {{
+    int f0(); int f1(); int f2(); int f3(); int f4(); int f5();
+    [PreserveSig] int SetMasterVolumeLevelScalar(float fLevel, ref Guid pguidEventContext);
+    int f7(); int f8(); int f9(); int f10(); int f11();
+    [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool bMute, ref Guid pguidEventContext);
+  }}
+  static IAudioEndpointVolume Dev() {{
+    var en = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+    IMMDevice dev; en.GetDefaultAudioEndpoint(0, 1, out dev);
+    Guid iid = typeof(IAudioEndpointVolume).GUID;
+    object o; dev.Activate(ref iid, 23, IntPtr.Zero, out o);
+    return (IAudioEndpointVolume)o;
+  }}
+  public static void Set(float f) {{ Guid g = Guid.Empty; Dev().SetMasterVolumeLevelScalar(f, ref g); }}
+  public static void Mute(bool m) {{ Guid g = Guid.Empty; Dev().SetMute(m, ref g); }}
+}}
+'@
+Add-Type -TypeDefinition $code -Language CSharp
+{mute_cmd}
+"#, mute_cmd=mute_cmd);
+        let _ = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(0x08000000)
+            .output();
+    }
+}
+
+#[tauri::command]
+async fn set_brightness(level: u32) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let lvl = level.min(100);
+        let ps = format!("(Get-WmiObject -Namespace root/WMI -Class WmiMonitorBrightnessMethods).WmiSetBrightness(1, {})", lvl);
+        let _ = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(0x08000000)
+            .output();
+    }
+}
+
+#[tauri::command]
+async fn set_power_mode(mode: String) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let guid = match mode.as_str() {
+            "saver" => "a1841308-3541-4fab-bc81-f71556f20b4a",
+            "perf" => "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+            _ => "381b4222-f694-41f0-9685-ff5bb260df2e",
+        };
+        let _ = Command::new("powercfg")
+            .args(["/setactive", guid])
+            .creation_flags(0x08000000)
+            .output();
+    }
+}
+
+#[cfg(windows)]
+fn scan_start_catalog() -> Vec<StartEntry> {
+    use std::os::windows::process::CommandExt;
+    let ps = r#"
+$seen = @{}
+$dirs = @(
+  (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'),
+  (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs')
+)
+foreach ($d in $dirs) {
+  if (Test-Path $d) {
+    Get-ChildItem -Path $d -Recurse -Filter '*.lnk' -ErrorAction SilentlyContinue | ForEach-Object {
+      $n = $_.BaseName
+      if ($n -notmatch 'Uninstall|Help|ReadMe|Website' -and -not $seen.ContainsKey($n.ToLower())) {
+        $seen[$n.ToLower()] = $true
+        Write-Output ("app|" + $n + "|" + $_.FullName)
+      }
+    }
+  }
+}
+$rec = Join-Path $env:APPDATA 'Microsoft\Windows\Recent'
+if (Test-Path $rec) {
+  Get-ChildItem -Path $rec -Filter '*.lnk' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 12 | ForEach-Object {
+    Write-Output ("recent|" + $_.BaseName + "|" + $_.FullName)
+  }
+}
+"#;
+    let mut entries = Vec::new();
+    if let Ok(out) = Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
+        .creation_flags(0x08000000)
+        .output()
+    {
+        for line in String::from_utf8_lossy(&out.stdout).lines() {
+            let p: Vec<&str> = line.trim().splitn(3, '|').collect();
+            if p.len() == 3 && !p[1].is_empty() {
+                entries.push(StartEntry {
+                    kind: p[0].to_string(),
+                    name: p[1].to_string(),
+                    path: p[2].to_string(),
+                });
+            }
+        }
+    }
+    entries.sort_by(|a, b| a.kind.cmp(&b.kind).then(a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    entries.truncate(160);
+    entries
+}
+
+#[cfg(not(windows))]
+fn scan_start_catalog() -> Vec<StartEntry> { vec![] }
+
+#[tauri::command]
+fn get_start_catalog(state: State<AppState>) -> Vec<StartEntry> {
+    let mut guard = state.start_catalog.lock().unwrap();
+    if guard.is_empty() {
+        *guard = scan_start_catalog();
+    }
+    guard.clone()
+}
+
+fn sync_secondary_taskbars(app: &AppHandle, cfg: &AppConfig) {
+    let want = cfg.enable_taskbar && cfg.taskbar_all_monitors;
+    let monitors = app.available_monitors().unwrap_or_default();
+    let primary_name = app.primary_monitor().ok().flatten().and_then(|m| m.name().cloned());
+
+    let mut sec_idx = 0usize;
+    for mon in &monitors {
+        if primary_name.is_some() && mon.name() == primary_name.as_ref() {
+            continue;
+        }
+        sec_idx += 1;
+        let label = format!("taskbar-m{}", sec_idx);
+        if !want {
+            if let Some(w) = app.get_webview_window(&label) {
+                let _ = w.close();
+            }
+            continue;
+        }
+        let scale = mon.scale_factor();
+        let mx = mon.position().x as f64 / scale;
+        let my = mon.position().y as f64 / scale;
+        let sw = mon.size().width as f64 / scale;
+        let sh = mon.size().height as f64 / scale;
+        let (w_sz, h_sz, px, py) = match cfg.taskbar_edge.as_str() {
+            "left" => (84.0, (sh - 16.0).max(400.0), mx, my + 8.0),
+            "right" => (84.0, (sh - 16.0).max(400.0), mx + (sw - 84.0).max(0.0), my + 8.0),
+            "top" => ((sw - 16.0).max(600.0), 84.0, mx + 8.0, my),
+            _ => ((sw - 16.0).max(600.0), 84.0, mx + 8.0, my + (sh - 84.0).max(0.0)),
+        };
+        if let Some(win) = app.get_webview_window(&label) {
+            let _ = win.set_size(LogicalSize::new(w_sz, h_sz));
+            let _ = win.set_position(LogicalPosition::new(px, py));
+            let _ = win.show();
+        } else {
+            let _ = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("taskbar.html".into()))
+                .title("")
+                .inner_size(w_sz, h_sz)
+                .position(px, py)
+                .decorations(false)
+                .transparent(true)
+                .always_on_top(true)
+                .shadow(false)
+                .skip_taskbar(true)
+                .resizable(false)
+                .build();
+        }
+    }
+    if !want {
+        for idx in (sec_idx + 1)..=6 {
+            if let Some(w) = app.get_webview_window(&format!("taskbar-m{}", idx)) {
+                let _ = w.close();
+            }
+        }
     }
 }
 
@@ -936,6 +1334,8 @@ pub fn run() {
             coffee_on: Mutex::new(false),
             media: Mutex::new(MediaInfo::default()),
             win_pinned: Mutex::new(read_windows_pinned_exes()),
+            quick: Mutex::new(QuickStatus::default()),
+            start_catalog: Mutex::new(Vec::new()),
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
@@ -981,7 +1381,18 @@ pub fn run() {
             trigger_win_emoji,
             open_touch_keyboard,
             save_widget_pos,
-            open_path
+            open_path,
+            open_settings_tab,
+            get_window_preview,
+            run_as_admin,
+            close_all_windows,
+            reorder_pinned_apps,
+            search_web,
+            get_quick_status,
+            set_master_volume,
+            set_brightness,
+            set_power_mode,
+            get_start_catalog
         ])
         .setup(move |app| {
             // System Tray with Cozy Cat Icon
@@ -1055,6 +1466,7 @@ pub fn run() {
                     let _ = tb.hide();
                 }
             }
+            sync_secondary_taskbars(app.handle(), &cfg);
 
             // Restore saved Desktop Widgets
             for pl in &cfg.active_widgets {
@@ -1118,6 +1530,13 @@ pub fn run() {
                         *st.media.lock().unwrap() = m;
                     }
 
+                    // Poll live Quick Status (Wi-Fi/Ethernet, Mic/Cam privacy, Volume, Brightness) every ~5.8s
+                    if tick % 9 == 2 {
+                        let qs = query_quick_status_sync();
+                        let st = handle.state::<AppState>();
+                        *st.quick.lock().unwrap() = qs;
+                    }
+
                     let st = handle.state::<AppState>();
                     let payload = LiveTelemetry {
                         cpu,
@@ -1128,6 +1547,7 @@ pub fn run() {
                         clipboard: st.clipboard.lock().unwrap().clone(),
                         coffee_on: *st.coffee_on.lock().unwrap(),
                         media: st.media.lock().unwrap().clone(),
+                        quick: st.quick.lock().unwrap().clone(),
                     };
                     let _ = handle.emit("telemetry", &payload);
                 }

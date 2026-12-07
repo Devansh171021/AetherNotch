@@ -146,10 +146,10 @@
         </div>
 
         <div class="body">
-          <!-- HOME -->
+          <!-- HOME (User-Customizable Overview Bento) -->
           <div id="p-home" class="pane active">
-            <div class="bento-2x3">
-              <div class="card">
+            <div id="ov-grid" class="bento-2x3" style="overflow-y:auto">
+              <div class="card" data-ov="vitals">
                 <div class="clbl"><span>Vitals</span><span>Live</span></div>
                 <div style="display:flex;justify-content:space-around;align-items:center">
                   <div style="text-align:center"><svg width="46" height="46" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/><circle id="ring-cpu" cx="25" cy="25" r="20" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="100" transform="rotate(-90 25 25)"/><text id="h-cpu" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="700">12%</text></svg><div class="sub" style="font-size:9.5px">CPU</div></div>
@@ -157,28 +157,28 @@
                   <div style="text-align:center"><svg width="46" height="46" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/><circle id="ring-bat" cx="25" cy="25" r="20" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="0" transform="rotate(-90 25 25)"/><text id="h-bat" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="700">100%</text></svg><div class="sub" style="font-size:9.5px">BAT</div></div>
                 </div>
               </div>
-              <div class="card">
+              <div class="card" data-ov="weather">
                 <div class="clbl"><span>Weather</span><span id="h-wc">Local</span></div>
                 <div style="display:flex;align-items:baseline;gap:8px"><span id="h-wt" class="big">28°</span><span id="h-wd" class="sub">Clear</span></div>
                 <div id="h-whl" class="sub">H 31° • L 23°</div>
               </div>
-              <div class="card">
+              <div class="card" data-ov="timer">
                 <div class="clbl"><span>Focus Timer</span><span id="h-ts">Ready</span></div>
                 <div id="h-tm" class="big">25:00</div>
                 <div style="display:flex;gap:6px"><button class="pbtn pri" id="h-tb">Start</button><button class="pbtn" id="h-tr">Reset</button></div>
               </div>
-              <div class="card">
+              <div class="card" data-ov="clipboard">
                 <div class="clbl"><span>Clipboard</span><span id="h-cc">0 items</span></div>
                 <div id="h-cl" class="sub" style="color:var(--text)">Copy text anywhere to save here</div>
                 <button class="pbtn" style="align-self:flex-start" id="h-oc">History</button>
               </div>
-              <div class="card">
+              <div class="card" data-ov="wallpaper">
                 <div class="clbl"><span>Wallpaper Accent</span><span>Adaptive</span></div>
                 <div style="display:flex;align-items:center;gap:8px"><span id="h-wdot" class="dot" style="width:16px;height:16px;background:var(--accent)"></span><span id="h-whex" style="font-size:13px;font-weight:700">#F27A2E</span></div>
                 <button class="pbtn" style="align-self:flex-start" id="h-wref">Sample Now</button>
               </div>
-              <div class="card">
-                <div class="clbl"><span>Quick Actions</span><span>Windows</span></div>
+              <div class="card" data-ov="actions">
+                <div class="clbl"><span>Quick Actions</span><button class="pbtn" id="h-cust" style="padding:1px 7px;font-size:9.5px">Customize</button></div>
                 <div style="display:flex;flex-wrap:wrap;gap:5px">
                   <button class="pbtn" id="h-ocr">OCR</button>
                   <button class="pbtn" id="h-draw">Draw</button>
@@ -186,6 +186,24 @@
                   <button class="pbtn" id="h-memo">Memo</button>
                   <button class="pbtn" id="h-cof">Coffee</button>
                 </div>
+              </div>
+              <div class="card" data-ov="media">
+                <div class="clbl"><span>Now Playing</span><span id="h-mst">Idle</span></div>
+                <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                  <div id="h-mart" style="width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">♪</div>
+                  <div style="min-width:0;flex:1"><div id="h-mt" style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nothing Playing</div><div id="h-ma" class="sub" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Media</div></div>
+                </div>
+                <div style="display:flex;gap:5px"><button class="pbtn" id="h-mp">⏮</button><button class="pbtn pri" id="h-mpp">▶</button><button class="pbtn" id="h-mn">⏭</button></div>
+              </div>
+              <div class="card" data-ov="notes">
+                <div class="clbl"><span>Quick Note</span><span>Scratchpad</span></div>
+                <div id="h-nt" class="sub" style="color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">Open Notes to jot down ideas</div>
+                <button class="pbtn" style="align-self:flex-start" id="h-on">Edit Note</button>
+              </div>
+              <div class="card" data-ov="files">
+                <div class="clbl"><span>File Shelf</span><span id="h-fc">0 files</span></div>
+                <div class="sub">Park &amp; copy files across apps</div>
+                <div style="display:flex;gap:5px"><button class="pbtn" id="h-of">Open Shelf</button><button class="pbtn pri" id="h-fb">Browse</button></div>
               </div>
             </div>
           </div>
@@ -424,7 +442,38 @@ function renderState(forceBounds = false) {
 
   document.getElementById('e-bat').innerHTML = `<span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${bat}%"></span></span>`;
   document.getElementById('btn-pin').classList.toggle('active', pinned);
+  syncOverviewCards();
   buildDock();
+}
+
+function syncOverviewCards() {
+  const chosen = (cfg && cfg.overviewCards && cfg.overviewCards.length)
+    ? cfg.overviewCards
+    : ['vitals','weather','timer','clipboard','wallpaper','actions'];
+  const gridEl = document.getElementById('ov-grid');
+  if (!gridEl) return;
+  let visible = 0;
+  gridEl.querySelectorAll('[data-ov]').forEach(card => {
+    const show = chosen.includes(card.dataset.ov);
+    card.style.display = show ? 'flex' : 'none';
+    if (show) visible++;
+  });
+  gridEl.style.gridTemplateColumns = visible <= 1 ? '1fr' : (visible <= 4 ? '1fr 1fr' : '1fr 1fr 1fr');
+  const ntEl = document.getElementById('h-nt');
+  const nb = document.getElementById('n-box');
+  if (ntEl && nb && nb.value.trim()) ntEl.textContent = nb.value.trim().slice(0, 90);
+  const fcEl = document.getElementById('h-fc');
+  if (fcEl) fcEl.textContent = `${shelf.length} file${shelf.length===1?'':'s'}`;
+  if (tele && tele.media) {
+    const m = tele.media;
+    const hmt = document.getElementById('h-mt');
+    if (hmt) {
+      hmt.textContent = m.hasSession && m.title ? m.title : 'Nothing Playing';
+      document.getElementById('h-ma').textContent = m.artist || 'Media';
+      document.getElementById('h-mst').textContent = m.isPlaying ? 'Playing' : 'Idle';
+      document.getElementById('h-mart').innerHTML = m.albumArt ? `<img src="${m.albumArt}" style="width:100%;height:100%;object-fit:cover"/>` : '♪';
+    }
+  }
 }
 
 function buildDock() {
@@ -477,6 +526,13 @@ window.addEventListener('wheel', e => {
 // Controls
 document.getElementById('btn-pin').onclick = () => { pinned = !pinned; expanded = pinned; renderState(); };
 document.getElementById('btn-set').onclick = () => invoke('open_settings');
+document.getElementById('h-cust').onclick = () => invoke('open_settings_tab', { tab: 'modules' });
+document.getElementById('h-mp').onclick = () => invoke('media_action', { action: 'prev' });
+document.getElementById('h-mpp').onclick = () => invoke('media_action', { action: 'playpause' });
+document.getElementById('h-mn').onclick = () => invoke('media_action', { action: 'next' });
+document.getElementById('h-on').onclick = () => switchMod('notes');
+document.getElementById('h-of').onclick = () => switchMod('files');
+document.getElementById('h-fb').onclick = () => document.getElementById('f-brw').click();
 document.getElementById('btn-cls').onclick = () => { pinned = false; expanded = false; renderState(); };
 document.getElementById('h-oc').onclick = () => switchMod('clipboard');
 document.getElementById('h-wref').onclick = async () => { wp = await invoke('refresh_wallpaper'); renderState(); syncWallpaperCard(); };

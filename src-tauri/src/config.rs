@@ -2,6 +2,18 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 
+fn default_true() -> bool { true }
+fn default_overview_cards() -> Vec<String> {
+    vec![
+        "vitals".into(),
+        "weather".into(),
+        "timer".into(),
+        "clipboard".into(),
+        "wallpaper".into(),
+        "actions".into(),
+    ]
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WidgetPlacement {
@@ -72,8 +84,10 @@ pub struct AppConfig {
     pub edge_light_speed: String,
     pub edge_light_when: String,
 
-    // Modules
+    // Modules & Customizable Overview Cards
     pub enabled_modules: Vec<String>,
+    #[serde(default = "default_overview_cards")]
+    pub overview_cards: Vec<String>,
 
     // Complete Windows 11 Taskbar Settings
     pub taskbar_style: String,         // full | classic | floating | compact | islands
@@ -90,6 +104,12 @@ pub struct AppConfig {
     pub taskbar_show_badges: bool,
     pub taskbar_smaller_icons: String,
     pub taskbar_dnd: bool,
+    #[serde(default = "default_true")]
+    pub taskbar_show_previews: bool,
+    #[serde(default = "default_true")]
+    pub taskbar_show_privacy: bool,
+    #[serde(default)]
+    pub taskbar_all_monitors: bool,
     pub taskbar_start_mode: String,    // aether | windows
     pub taskbar_search_mode: String,   // aether | windows
     pub taskbar_qs_mode: String,       // aether | windows
@@ -166,6 +186,7 @@ impl Default for AppConfig {
                 "home".into(), "system".into(), "media".into(), "timers".into(),
                 "clipboard".into(), "files".into(), "weather".into(), "units".into(), "notes".into(),
             ],
+            overview_cards: default_overview_cards(),
             taskbar_style: "floating".into(),
             taskbar_alignment: "center".into(),
             taskbar_search_style: "icon".into(),
@@ -180,6 +201,9 @@ impl Default for AppConfig {
             taskbar_show_badges: true,
             taskbar_smaller_icons: "when_full".into(),
             taskbar_dnd: false,
+            taskbar_show_previews: true,
+            taskbar_show_privacy: true,
+            taskbar_all_monitors: false,
             taskbar_start_mode: "aether".into(),
             taskbar_search_mode: "aether".into(),
             taskbar_qs_mode: "aether".into(),

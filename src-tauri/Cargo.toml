@@ -1,7 +1,7 @@
 [package]
 name = "aethernotch"
-version = "5.5.0"
-description = "Obsidian Glass Dynamic Island, 3-Pill Taskbar Dock, Wallpaper-Adaptive Themes & Desktop Suite for Windows"
+version = "5.6.0"
+description = "Obsidian Glass Dynamic Island, Complete Windows 11 Taskbar, Wallpaper-Adaptive Themes & Desktop Suite for Windows"
 authors = ["Devansh <Devansh171021>"]
 license = "MIT"
 edition = "2021"
