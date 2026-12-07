@@ -69,6 +69,11 @@
   .eye.bubble { width: 17px; height: 17px; }
   .pupil { width: 7px; height: 7px; border-radius: 50%; background: #09090b; position: absolute; left: 4px; top: 4px; transition: transform 0.08s linear; }
   .eye.amber .pupil, .eye.jade .pupil { width: 4px; height: 11px; border-radius: 99px; left: 5.5px; top: 2px; }
+  .eyes.mini { gap: 7px; }
+  .eyes.mini .eye { width: 11px; height: 11px; }
+  .eyes.mini .eye.bubble { width: 12px; height: 12px; }
+  .eyes.mini .pupil { width: 5px; height: 5px; left: 3px; top: 3px; }
+  .eyes.mini .eye.amber .pupil, .eyes.mini .eye.jade .pupil { width: 3px; height: 8px; left: 4px; top: 1.5px; }
 
   .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
   .bat { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; }
@@ -322,6 +327,11 @@
               <textarea id="n-box" placeholder="Type quick notes here..."></textarea>
             </div>
           </div>
+
+          <!-- PLUGINS RUNTIME -->
+          <div id="p-plugins" class="pane">
+            <div id="pl-runtime" class="bento-2" style="overflow-y:auto"></div>
+          </div>
         </div>
 
         <div class="dock" id="dock"></div>
@@ -341,7 +351,8 @@ const MODS = [
   { id:'files', t:'File Shelf', s:'Parked Files', svg:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>' },
   { id:'weather', t:'Weather', s:'Local Forecast', svg:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>' },
   { id:'units', t:'Units', s:'Converter', svg:'<path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5"/>' },
-  { id:'notes', t:'Notes', s:'Scratchpad', svg:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>' }
+  { id:'notes', t:'Notes', s:'Scratchpad', svg:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>' },
+  { id:'plugins', t:'Plugins', s:'Installed Extensions', svg:'<path d="M12 2v6M12 16v6M4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M2 12h6M16 12h6"/>' }
 ];
 
 let cfg = null, wp = null, tele = null;
@@ -361,7 +372,11 @@ function setBounds(m) {
   const sc = Math.max(0.75, Math.min(1.3, (cfg?.notchSizePercent || 100) / 100));
   if (m === 'expanded') invoke('set_notch_bounds', { width: 700, height: 392, topOffset: 0 });
   else if (m === 'banner') invoke('set_notch_bounds', { width: 380, height: 74, topOffset: 0 });
-  else if (m === 'arrow') invoke('set_notch_bounds', { width: 82, height: 18, topOffset: 0 });
+  else if (m === 'arrow') {
+    const mw = cfg?.minimizedStyle === 'pill' ? Math.max(140, cfg?.minimizedWidth || 168) : (cfg?.minimizedStyle === 'dot' ? 46 : Math.max(52, cfg?.minimizedWidth || 76));
+    const mh = (cfg?.minimizedStyle === 'eyes' || cfg?.minimizedShowEyes) ? Math.max(18, cfg?.minimizedHeight || 18) : (cfg?.minimizedStyle === 'pill' ? Math.max(20, cfg?.minimizedHeight || 22) : Math.max(10, cfg?.minimizedHeight || 16));
+    invoke('set_notch_bounds', { width: mw + 14, height: mh + 6, topOffset: 0 });
+  }
   else if (m === 'compact') invoke('set_notch_bounds', { width: Math.round(215 * sc), height: 42, topOffset: 0 });
   else invoke('set_notch_bounds', { width: Math.round(330 * sc), height: Math.round(60 * sc), topOffset: 0 });
 }
@@ -412,7 +427,24 @@ function renderState(forceBounds = false) {
     expEl.style.display = 'none';
     if (mode === 'arrow') {
       shell.className = 'shell st-arrow';
-      closedEl.innerHTML = `<span style="width:26px;height:2.5px;border-radius:99px;background:rgba(255,255,255,0.45);display:block;margin:0 auto"></span>`;
+      const ms = cfg.minimizedStyle || 'handle';
+      const useEyes = ms === 'eyes' || !!cfg.minimizedShowEyes;
+      const mw = ms === 'pill' ? Math.max(140, cfg.minimizedWidth || 168) : (ms === 'dot' ? 44 : Math.max(52, cfg.minimizedWidth || 76));
+      const mh = useEyes ? Math.max(18, cfg.minimizedHeight || 18) : (ms === 'pill' ? Math.max(20, cfg.minimizedHeight || 22) : Math.max(10, cfg.minimizedHeight || 16));
+      shell.style.width = mw + 'px';
+      shell.style.height = mh + 'px';
+      shell.style.padding = ms === 'pill' ? '0 10px' : '0 6px';
+      shell.style.background = cfg.blackNotch ? '#000000' : '';
+      if (useEyes) {
+        const cls = cfg.eyesStyle || 'amber';
+        closedEl.innerHTML = `<div style="width:100%;display:flex;justify-content:center;align-items:center"><div id="eyes" class="eyes mini"><div class="eye ${cls}"><div class="pupil"></div></div><div class="eye ${cls}"><div class="pupil"></div></div></div></div>`;
+      } else if (ms === 'pill') {
+        closedEl.innerHTML = `<span style="font-size:10px;font-weight:700">${tStr}</span><span style="font-size:10px;font-weight:700;color:#4ade80">${bat}%</span>`;
+      } else if (ms === 'dot') {
+        closedEl.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);display:block;margin:0 auto"></span>`;
+      } else {
+        closedEl.innerHTML = `<span style="width:26px;height:2.5px;border-radius:99px;background:rgba(255,255,255,0.48);display:block;margin:0 auto"></span>`;
+      }
     } else if (mode === 'banner') {
       shell.className = 'shell st-banner';
       closedEl.innerHTML = `<span class="dot" style="background:${banner.color};width:9px;height:9px;flex-shrink:0"></span><div style="min-width:0"><div style="font-size:12px;font-weight:700">${banner.title}</div><div class="sub">${banner.sub}</div></div>`;
@@ -422,9 +454,7 @@ function renderState(forceBounds = false) {
     } else {
       shell.className = 'shell st-resting';
     shell.style.background = cfg.blackNotch ? '#000000' : '';
-      if (cfg.enableEyes) {
-        const cls = cfg.eyesStyle || 'amber';
-        closedEl.innerHTML = `<div style="width:100%;display:flex;justify-content:center"><div id="eyes" class="eyes"><div class="eye ${cls}"><div class="pupil"></div></div><div class="eye ${cls}"><div class="pupil"></div></div></div></div>`;
+      if (false) {
       } else {
         const sc = Math.max(0.75, Math.min(1.3, (cfg.notchSizePercent || 100) / 100));
         shell.style.width = Math.round(300 * sc) + 'px';
@@ -479,12 +509,79 @@ function syncOverviewCards() {
 }
 
 function buildDock() {
-  const en = (cfg && cfg.enabledModules && cfg.enabledModules.length) ? cfg.enabledModules : MODS.map(m => m.id);
+  const base = (cfg && cfg.enabledModules && cfg.enabledModules.length) ? [...cfg.enabledModules] : MODS.filter(m=>m.id!=='plugins').map(m => m.id);
+  const en = (cfg && cfg.installedPlugins && cfg.installedPlugins.length > 0 && !base.includes('plugins')) ? [...base, 'plugins'] : base;
   if (!en.includes(activeMod)) activeMod = en[0];
+  renderPluginRuntime();
   document.getElementById('dock').innerHTML = MODS.filter(m => en.includes(m.id)).map(m =>
     `<button class="ditem ${m.id === activeMod ? 'active' : ''}" data-m="${m.id}" title="${m.t}"><svg viewBox="0 0 24 24">${m.svg}</svg></button>`
   ).join('');
   document.querySelectorAll('.ditem').forEach(b => b.onclick = () => switchMod(b.dataset.m));
+}
+
+
+function renderPluginRuntime() {
+  const box = document.getElementById('pl-runtime');
+  if (!box || !cfg) return;
+  const pls = cfg.installedPlugins || [];
+  if (!pls.length) {
+    box.innerHTML = '<div class="card"><div class="clbl"><span>Plugins</span></div><div class="sub">Install plugins from Settings → Plugins</div></div>';
+    return;
+  }
+  let html = '';
+  if (pls.includes('quick-snippets')) {
+    const snips = JSON.parse(localStorage.getItem('an_snippets') || '["Thanks, Devansh","Best regards,\nDevansh"]');
+    html += `<div class="card" style="gap:6px"><div class="clbl"><span>Quick Snippets</span><button class="pbtn" id="pl-add-sn" style="padding:1px 7px;font-size:9.5px">+ Add</button></div>
+      <div class="slist">${snips.map((s,i)=>`<div class="litem" data-sn="${i}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s}</span><span style="font-size:9.5px;color:var(--accent)">Paste</span></div>`).join('')}</div></div>`;
+  }
+  if (pls.includes('habit-streak')) {
+    const today = new Date().toISOString().slice(0,10);
+    const st = JSON.parse(localStorage.getItem('an_habit') || '{"count":0,"last":""}');
+    const done = st.last === today;
+    html += `<div class="card" style="justify-content:space-between"><div class="clbl"><span>Habit Streak</span><span>Daily Focus</span></div>
+      <div class="big">${st.count} 🔥</div>
+      <button class="pbtn ${done?'':'pri'}" id="pl-hab-go">${done?'Checked in today ✓':'Check in today'}</button></div>`;
+  }
+  if (pls.includes('network-pulse')) {
+    const q = tele?.quick || {};
+    html += `<div class="card" style="justify-content:space-between"><div class="clbl"><span>Network Pulse</span><span>Live</span></div>
+      <div style="font-size:16px;font-weight:700">${q.netType==='offline'?'Offline':(q.wifiSsid||q.netType||'Connected')}</div>
+      <div class="sub" style="color:${q.netType==='offline'?'#f87171':'#4ade80'}">${q.netType==='offline'?'Disconnected':'Online & Active'}</div></div>`;
+  }
+  if (pls.includes('github-pulse')) {
+    html += `<div class="card" style="justify-content:space-between"><div class="clbl"><span>GitHub Pulse</span><span>AetherNotch</span></div>
+      <div id="pl-gh-v" style="font-size:13px;font-weight:700">v6.2.0 Local</div>
+      <button class="pbtn" id="pl-gh-chk">Check Latest Release</button></div>`;
+  }
+  box.innerHTML = html;
+  const addSn = document.getElementById('pl-add-sn');
+  if (addSn) addSn.onclick = () => {
+    const txt = prompt('New snippet text:');
+    if (txt && txt.trim()) {
+      const arr = JSON.parse(localStorage.getItem('an_snippets') || '[]');
+      arr.unshift(txt.trim());
+      localStorage.setItem('an_snippets', JSON.stringify(arr.slice(0, 10)));
+      renderPluginRuntime();
+    }
+  };
+  box.querySelectorAll('[data-sn]').forEach(el => el.onclick = () => {
+    const arr = JSON.parse(localStorage.getItem('an_snippets') || '[]');
+    const txt = arr[+el.dataset.sn];
+    if (txt) { expanded = false; pinned = false; renderState(); invoke('paste_clipboard_text', { text: txt }); }
+  });
+  const hab = document.getElementById('pl-hab-go');
+  if (hab) hab.onclick = () => {
+    const today = new Date().toISOString().slice(0,10);
+    const st = JSON.parse(localStorage.getItem('an_habit') || '{"count":0,"last":""}');
+    if (st.last !== today) { st.count += 1; st.last = today; localStorage.setItem('an_habit', JSON.stringify(st)); renderPluginRuntime(); }
+  };
+  const gh = document.getElementById('pl-gh-chk');
+  if (gh) gh.onclick = async () => {
+    const el = document.getElementById('pl-gh-v');
+    el.textContent = 'Checking...';
+    const info = await invoke('check_for_update').catch(() => null);
+    el.textContent = info ? (info.hasUpdate ? `Update v${info.latestVersion} ready!` : `Up to date (v${info.currentVersion})`) : 'Offline';
+  };
 }
 
 function switchMod(id) {

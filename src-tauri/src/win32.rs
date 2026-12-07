@@ -100,7 +100,7 @@ mod imp {
         DestroyIcon, EnumWindows, FindWindowExW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
         GetIconInfo, GetSystemMetrics, GetWindowLongW, GetWindowRect, GetWindowTextLengthW,
         GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed,
-        PostMessageW, SetForegroundWindow, SetWindowPos, ShowWindow, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SystemParametersInfoW, GWL_EXSTYLE, HICON,
+        PostMessageW, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWLP_HWNDPARENT, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SystemParametersInfoW, GWL_EXSTYLE, HICON,
         ICONINFO, SM_CXSCREEN, SM_CYSCREEN, SPI_GETDESKWALLPAPER, SW_HIDE, SW_MINIMIZE,
         GetMessageW, MSG, SW_RESTORE, SW_SHOW, WM_CLOSE, WM_HOTKEY, WS_EX_TOOLWINDOW,
     };
@@ -675,11 +675,34 @@ mod imp {
         "#3b82f6".into()
     }
 
+    unsafe fn find_desktop_owner_hwnd() -> HWND {
+        let progman = FindWindowW(to_wide("Progman").as_ptr(), null());
+        let def_view = to_wide("SHELLDLL_DefView");
+        if !progman.is_null() && !FindWindowExW(progman, null_mut(), def_view.as_ptr(), null()).is_null() {
+            return progman;
+        }
+        let worker_cls = to_wide("WorkerW");
+        let mut prev: HWND = null_mut();
+        loop {
+            let ww = FindWindowExW(null_mut(), prev, worker_cls.as_ptr(), null());
+            if ww.is_null() { break; }
+            if !FindWindowExW(ww, null_mut(), def_view.as_ptr(), null()).is_null() {
+                return ww;
+            }
+            prev = ww;
+        }
+        progman
+    }
+
     pub fn pin_window_to_desktop(hwnd_val: i64, pinned: bool) {
         if hwnd_val == 0 { return; }
         unsafe {
             let hwnd = hwnd_val as isize as HWND;
             if pinned {
+                let owner = find_desktop_owner_hwnd();
+                if !owner.is_null() {
+                    SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, owner as isize);
+                }
                 if IsIconic(hwnd) != 0 {
                     ShowWindow(hwnd, 4); // SW_SHOWNOACTIVATE
                 }
@@ -690,6 +713,8 @@ mod imp {
                     0, 0, 0, 0,
                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW,
                 );
+            } else {
+                SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, 0);
             }
         }
     }
@@ -705,6 +730,8 @@ mod imp {
             let _ = RegisterHotKey(null_mut(), 1, MOD_ALT | MOD_NOREPEAT, 0x20);
             let _ = RegisterHotKey(null_mut(), 2, MOD_ALT | MOD_NOREPEAT, 0x4E);
             let _ = RegisterHotKey(null_mut(), 3, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, 0x4F);
+            // ID 4: Alt+Shift+W -> Lock / Unlock Desktop Widgets
+            let _ = RegisterHotKey(null_mut(), 4, MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, 0x57);
 
             let mut msg: MSG = std::mem::zeroed();
             while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {

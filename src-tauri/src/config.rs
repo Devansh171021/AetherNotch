@@ -4,6 +4,9 @@ use std::path::PathBuf;
 
 fn default_true() -> bool { true }
 fn default_scale() -> f64 { 1.0 }
+fn default_min_style() -> String { "handle".into() }
+fn default_min_w() -> u32 { 76 }
+fn default_min_h() -> u32 { 16 }
 fn default_overview_cards() -> Vec<String> {
     vec![
         "vitals".into(),
@@ -80,6 +83,14 @@ pub struct AppConfig {
     pub enable_cat_pet: bool,
     pub enable_eyes: bool,
     pub eyes_style: String,
+    #[serde(default = "default_min_style")]
+    pub minimized_style: String,     // handle | eyes | pill | dot
+    #[serde(default = "default_min_w")]
+    pub minimized_width: u32,        // 48..180
+    #[serde(default = "default_min_h")]
+    pub minimized_height: u32,       // 10..28
+    #[serde(default)]
+    pub minimized_show_eyes: bool,
     pub edge_light_enabled: bool,
     pub edge_light_style: String,
     pub edge_light_color: String,
@@ -188,6 +199,10 @@ impl Default for AppConfig {
             enable_cat_pet: true,
             enable_eyes: false,
             eyes_style: "amber".into(),
+            minimized_style: default_min_style(),
+            minimized_width: default_min_w(),
+            minimized_height: default_min_h(),
+            minimized_show_eyes: false,
             edge_light_enabled: true,
             edge_light_style: "comet".into(),
             edge_light_color: "#e11d48".into(),

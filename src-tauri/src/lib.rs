@@ -172,10 +172,8 @@ fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
         if let Some(win) = app.get_webview_window(&format!("widget-{}", w.id)) {
             let _ = win.set_ignore_cursor_events(cfg.widgets_locked);
             #[cfg(windows)]
-            if cfg.widgets_pin_to_desktop {
-                if let Ok(hwnd) = win.hwnd() {
-                    win32::pin_window_to_desktop(hwnd.0 as isize as i64, true);
-                }
+            if let Ok(hwnd) = win.hwnd() {
+                win32::pin_window_to_desktop(hwnd.0 as isize as i64, cfg.widgets_pin_to_desktop);
             }
         }
     }
@@ -2092,6 +2090,18 @@ pub fn run() {
                     1 => toggle_floating_panel(hk_handle.clone(), "search".into()),
                     2 => { let _ = hk_handle.emit("toggle-island", true); }
                     3 => open_ocr_overlay(hk_handle.clone()),
+                    4 => {
+                        let st = hk_handle.state::<AppState>();
+                        let mut c = st.config.lock().unwrap().clone();
+                        c.widgets_locked = !c.widgets_locked;
+                        let locked_now = c.widgets_locked;
+                        save_config(hk_handle.clone(), st, c);
+                        let _ = hk_handle.emit("hud-event", serde_json::json!({
+                            "title": if locked_now { "Widgets Locked" } else { "Widgets Unlocked" },
+                            "sub": if locked_now { "Click-through enabled (Alt+Shift+W to unlock)" } else { "Draggable & resizable (Alt+Shift+W to lock)" },
+                            "color": if locked_now { "#f59e0b" } else { "#34d399" }
+                        }));
+                    }
                     _ => {}
                 }
             });
