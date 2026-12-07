@@ -257,6 +257,62 @@ fn trigger_show_desktop() {
     win32::send_win_key(Some(0x44)); // Win+D (Show Desktop)
 }
 
+
+#[tauri::command]
+fn run_system_tool(tool: String) {
+    #[cfg(windows)]
+    {
+        let target = match tool.as_str() {
+            "taskmgr" => "taskmgr.exe",
+            "terminal" => "wt.exe",
+            "explorer" => "explorer.exe",
+            "devmgmt" => "devmgmt.msc",
+            "diskmgmt" => "diskmgmt.msc",
+            "eventvwr" => "eventvwr.msc",
+            "compmgmt" => "compmgmt.msc",
+            "ncpa" => "ncpa.cpl",
+            "run" => "explorer.exe shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}",
+            "settings" => "ms-settings:",
+            "apps" => "ms-settings:appsfeatures",
+            "power" => "ms-settings:powersleep",
+            "system" => "ms-settings:about",
+            "magnifier" => "magnify.exe",
+            "narrator" => "narrator.exe",
+            "nightlight" => "ms-settings:nightlight",
+            "vpn" => "ms-settings:network-vpn",
+            "hotspot" => "ms-settings:network-mobilehotspot",
+            "airplane" => "ms-settings:network-airplanemode",
+            "sound" => "ms-settings:sound",
+            "mixer" => "ms-settings:apps-volume",
+            _ => return,
+        };
+        let _ = Command::new("cmd").args(["/C", "start", "", target]).spawn();
+    }
+}
+
+#[tauri::command]
+fn power_action(action: String) {
+    #[cfg(windows)]
+    {
+        match action.as_str() {
+            "lock" => { let _ = Command::new("rundll32.exe").args(["user32.dll,LockWorkStation"]).spawn(); }
+            "sleep" => { let _ = Command::new("rundll32.exe").args(["powrprof.dll,SetSuspendState", "0,1,0"]).spawn(); }
+            "signout" => { let _ = Command::new("shutdown").args(["/l"]).spawn(); }
+            "restart" => { let _ = Command::new("shutdown").args(["/r", "/t", "0"]).spawn(); }
+            "shutdown" => { let _ = Command::new("shutdown").args(["/s", "/t", "0"]).spawn(); }
+            _ => {}
+        }
+    }
+}
+
+#[tauri::command]
+fn launch_new_instance(exe: String) {
+    #[cfg(windows)]
+    if !exe.is_empty() {
+        let _ = Command::new("cmd").args(["/C", "start", "", &exe]).spawn();
+    }
+}
+
 #[tauri::command]
 fn open_ms_settings(uri: String) {
     #[cfg(windows)]
@@ -559,12 +615,39 @@ fn set_taskbar_height(app: AppHandle, state: State<AppState>, height: f64) {
             let scale = mon.scale_factor();
             let sw = mon.size().width as f64 / scale;
             let sh = mon.size().height as f64 / scale;
-            let w = (sw - 16.0).max(600.0);
-            let y = if edge == "top" { 0.0 } else { (sh - height).max(0.0) };
-            let _ = tb.set_size(LogicalSize::new(w, height));
-            let _ = tb.set_position(LogicalPosition::new(8.0, y));
+            match edge.as_str() {
+                "left" => {
+                    let w = if height > 120.0 { 420.0 } else { 84.0 };
+                    let _ = tb.set_size(LogicalSize::new(w, (sh - 16.0).max(400.0)));
+                    let _ = tb.set_position(LogicalPosition::new(0.0, 8.0));
+                }
+                "right" => {
+                    let w = if height > 120.0 { 420.0 } else { 84.0 };
+                    let _ = tb.set_size(LogicalSize::new(w, (sh - 16.0).max(400.0)));
+                    let _ = tb.set_position(LogicalPosition::new((sw - w).max(0.0), 8.0));
+                }
+                "top" => {
+                    let _ = tb.set_size(LogicalSize::new((sw - 16.0).max(600.0), height));
+                    let _ = tb.set_position(LogicalPosition::new(8.0, 0.0));
+                }
+                _ => {
+                    let _ = tb.set_size(LogicalSize::new((sw - 16.0).max(600.0), height));
+                    let _ = tb.set_position(LogicalPosition::new(8.0, (sh - height).max(0.0)));
+                }
+            }
         }
     }
+}
+
+#[tauri::command]
+fn trigger_win_emoji() {
+    win32::send_win_key(Some(0xBE)); // Win + . (Emoji & more)
+}
+
+#[tauri::command]
+fn open_touch_keyboard() {
+    #[cfg(windows)]
+    { let _ = Command::new("cmd").args(["/C", "start", "", "tabtip.exe"]).spawn(); }
 }
 
 #[tauri::command]
@@ -590,11 +673,30 @@ fn position_taskbar(tb: &tauri::WebviewWindow, cfg: &AppConfig) {
         let scale = mon.scale_factor();
         let sw = mon.size().width as f64 / scale;
         let sh = mon.size().height as f64 / scale;
-        let w = (sw - 16.0).max(600.0);
-        let h = 84.0;
-        let y = if cfg.taskbar_edge == "top" { 0.0 } else { sh - h };
-        let _ = tb.set_size(LogicalSize::new(w, h));
-        let _ = tb.set_position(LogicalPosition::new(8.0, y));
+        match cfg.taskbar_edge.as_str() {
+            "left" => {
+                let w = 84.0;
+                let h = (sh - 16.0).max(400.0);
+                let _ = tb.set_size(LogicalSize::new(w, h));
+                let _ = tb.set_position(LogicalPosition::new(0.0, 8.0));
+            }
+            "right" => {
+                let w = 84.0;
+                let h = (sh - 16.0).max(400.0);
+                let _ = tb.set_size(LogicalSize::new(w, h));
+                let _ = tb.set_position(LogicalPosition::new((sw - w).max(0.0), 8.0));
+            }
+            "top" => {
+                let w = (sw - 16.0).max(600.0);
+                let _ = tb.set_size(LogicalSize::new(w, 84.0));
+                let _ = tb.set_position(LogicalPosition::new(8.0, 0.0));
+            }
+            _ => {
+                let w = (sw - 16.0).max(600.0);
+                let _ = tb.set_size(LogicalSize::new(w, 84.0));
+                let _ = tb.set_position(LogicalPosition::new(8.0, (sh - 84.0).max(0.0)));
+            }
+        }
     }
 }
 
@@ -630,6 +732,9 @@ pub fn run() {
             trigger_win_action_bar,
             trigger_win_tray_overflow,
             trigger_show_desktop,
+            run_system_tool,
+            power_action,
+            launch_new_instance,
             open_ms_settings,
             get_dock_apps,
             focus_or_launch_app,
@@ -646,6 +751,8 @@ pub fn run() {
             save_notes,
             toggle_widget,
             set_taskbar_height,
+            trigger_win_emoji,
+            open_touch_keyboard,
             save_widget_pos,
             open_path
         ])

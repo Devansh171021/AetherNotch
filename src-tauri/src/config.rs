@@ -20,10 +20,11 @@ pub struct AppConfig {
     pub enable_taskbar: bool,
     pub launch_at_startup: bool,
 
-    // General (Fenn Parity)
-    pub notch_position: i32, // -100 (Left) .. 0 (Center) .. 100 (Right)
-    pub monitor_mode: String, // primary | secondary | cursor
+    // General
+    pub notch_position: i32,
+    pub monitor_mode: String,
     pub auto_hide_notch: bool,
+    pub minimize_unless_desktop: bool,
     pub scroll_to_tuck: bool,
     pub keep_windows_below: bool,
     pub music_in_closed_notch: bool,
@@ -35,30 +36,30 @@ pub struct AppConfig {
     pub hover_open_delay_ms: u64,
     pub close_delay_ms: u64,
 
-    // Appearance (Fenn Parity)
-    pub theme_mode: String,          // auto | dark | light
-    pub accent_source: String,       // wallpaper | windows | custom
+    // Appearance
+    pub theme_mode: String,
+    pub accent_source: String,
     pub custom_accent_hex: String,
-    pub notch_shape: String,         // pill | notch
-    pub notch_size_percent: u32,     // 75..130
-    pub black_notch: bool,           // Pure black cutout when closed
-    pub material_mode: String,       // glass | solid
-    pub tint_hex: String,            // "" (none) or hex
-    pub glass_opacity: u32,          // 35..100
-    pub film_grain: u32,             // 0..100
-    pub grain_size: String,          // fine | medium | coarse
-    pub border_opacity: u32,         // 0..100
+    pub notch_shape: String,
+    pub notch_size_percent: u32,
+    pub black_notch: bool,
+    pub material_mode: String,
+    pub tint_hex: String,
+    pub glass_opacity: u32,
+    pub film_grain: u32,
+    pub grain_size: String,
+    pub border_opacity: u32,
     pub glow_enabled: bool,
 
-    // Cozy Cat, Eyes & Edge Light
+    // Notch & Edge Light (Vayr)
     pub visibility_mode: String,
     pub maximized_behavior: String,
     pub notch_style: String,
     pub show_closed_time: bool,
     pub show_closed_date: bool,
     pub show_closed_battery: bool,
-    pub shadow_depth: String,     // always | smart | minimal | hidden
-    pub opens_on: String,            // hover | click
+    pub shadow_depth: String,
+    pub opens_on: String,
     pub show_events_over_apps: bool,
     pub scroll_switches_tabs: bool,
     pub enable_cat_pet: bool,
@@ -74,14 +75,26 @@ pub struct AppConfig {
     // Modules
     pub enabled_modules: Vec<String>,
 
-    // Taskbar (Fenn Parity)
-    pub taskbar_style: String,        // classic | compact | floating | islands | full
-    pub taskbar_alignment: String,    // center | left
-    pub taskbar_start_mode: String,   // aether | windows
-    pub taskbar_search_mode: String,  // aether | windows
-    pub taskbar_qs_mode: String,      // aether | windows
-    pub taskbar_clock_mode: String,   // aether | windows
-    pub taskbar_visibility: String,   // smart | autohide | always
+    // Complete Windows 11 Taskbar Settings
+    pub taskbar_style: String,         // full | classic | floating | compact | islands
+    pub taskbar_alignment: String,     // center | left
+    pub taskbar_search_style: String,  // hidden | icon | label | box
+    pub taskbar_show_task_view: bool,
+    pub taskbar_show_widgets: bool,
+    pub taskbar_combine_mode: String,  // always | never
+    pub taskbar_show_seconds: bool,
+    pub taskbar_show_date: bool,
+    pub taskbar_size_preset: String,
+    pub taskbar_show_emoji: bool,
+    pub taskbar_show_touch_kb: bool,
+    pub taskbar_show_badges: bool,
+    pub taskbar_smaller_icons: String,
+    pub taskbar_dnd: bool,
+    pub taskbar_start_mode: String,    // aether | windows
+    pub taskbar_search_mode: String,   // aether | windows
+    pub taskbar_qs_mode: String,       // aether | windows
+    pub taskbar_clock_mode: String,    // aether | windows
+    pub taskbar_visibility: String,    // always | smart | autohide
     pub show_desktop_corner: bool,
     pub hide_native_taskbar: bool,
     pub sync_windows_pinned: bool,
@@ -106,6 +119,7 @@ impl Default for AppConfig {
             notch_position: 0,
             monitor_mode: "primary".into(),
             auto_hide_notch: false,
+            minimize_unless_desktop: false,
             scroll_to_tuck: true,
             keep_windows_below: false,
             music_in_closed_notch: true,
@@ -154,6 +168,18 @@ impl Default for AppConfig {
             ],
             taskbar_style: "floating".into(),
             taskbar_alignment: "center".into(),
+            taskbar_search_style: "icon".into(),
+            taskbar_show_task_view: true,
+            taskbar_show_widgets: true,
+            taskbar_combine_mode: "always".into(),
+            taskbar_show_seconds: false,
+            taskbar_show_date: true,
+            taskbar_size_preset: "default".into(),
+            taskbar_show_emoji: false,
+            taskbar_show_touch_kb: false,
+            taskbar_show_badges: true,
+            taskbar_smaller_icons: "when_full".into(),
+            taskbar_dnd: false,
             taskbar_start_mode: "aether".into(),
             taskbar_search_mode: "aether".into(),
             taskbar_qs_mode: "aether".into(),
@@ -178,7 +204,7 @@ impl AppConfig {
     pub fn config_path() -> PathBuf {
         let mut dir = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
         dir.push("AetherNotch");
-        dir.push("config-v53.json");
+        dir.push("config-v54.json");
         dir
     }
 

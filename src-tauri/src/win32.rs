@@ -44,6 +44,7 @@ pub struct DesktopState {
     pub screen_h: i32,
     pub fg_maximized: bool,
     pub fg_fullscreen: bool,
+    pub on_desktop: bool,
 }
 
 static ICON_CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
@@ -83,7 +84,7 @@ mod imp {
     };
     use windows_sys::Win32::UI::Shell::ExtractIconExW;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        DestroyIcon, EnumWindows, FindWindowW, GetCursorPos, GetForegroundWindow, GetIconInfo,
+        DestroyIcon, EnumWindows, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow, GetIconInfo,
         GetSystemMetrics, GetWindowLongW, GetWindowRect, GetWindowTextLengthW, GetWindowTextW,
         GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed, PostMessageW,
         SetForegroundWindow, ShowWindow, SystemParametersInfoW, GWL_EXSTYLE, HICON, ICONINFO,
@@ -139,7 +140,16 @@ mod imp {
             let fg = GetForegroundWindow();
             let mut fg_max = false;
             let mut fg_fs = false;
+            let mut on_desktop = fg.is_null();
             if !fg.is_null() {
+                let mut cbuf = [0u16; 64];
+                let clen = GetClassNameW(fg, cbuf.as_mut_ptr(), cbuf.len() as i32);
+                if clen > 0 {
+                    let cls = String::from_utf16_lossy(&cbuf[..clen as usize]);
+                    if cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" {
+                        on_desktop = true;
+                    }
+                }
                 let mut pid = 0u32;
                 GetWindowThreadProcessId(fg, &mut pid);
                 if pid != GetCurrentProcessId() {
@@ -162,6 +172,7 @@ mod imp {
                 screen_h: sh,
                 fg_maximized: fg_max,
                 fg_fullscreen: fg_fs,
+                on_desktop,
             }
         }
     }
@@ -483,7 +494,7 @@ mod imp {
     use super::*;
     pub fn get_wallpaper_path() -> String { String::new() }
     pub fn get_battery_status() -> BatteryStatus { BatteryStatus { percent: 100, charging: true } }
-    pub fn get_desktop_state() -> DesktopState { DesktopState { cursor_x: 0, cursor_y: 0, screen_w: 1920, screen_h: 1080, fg_maximized: false, fg_fullscreen: false } }
+    pub fn get_desktop_state() -> DesktopState { DesktopState { cursor_x: 0, cursor_y: 0, screen_w: 1920, screen_h: 1080, fg_maximized: false, fg_fullscreen: false, on_desktop: true } }
     pub fn send_vk(_: u8) {}
     pub fn sample_cursor_pixel() -> PixelColor { PixelColor { hex: "#F27A2E".into(), r: 242, g: 122, b: 46, x: 0, y: 0 } }
     pub fn paste_into_last_window() {}
