@@ -95,12 +95,12 @@ mod imp {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         keybd_event, RegisterHotKey, KEYEVENTF_KEYUP, VK_LWIN,
     };
-    use windows_sys::Win32::UI::Shell::ExtractIconExW;
+    use windows_sys::Win32::UI::Shell::{ExtractIconExW, SHAppBarMessage, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         DestroyIcon, EnumWindows, FindWindowExW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
         GetIconInfo, GetSystemMetrics, GetWindowLongW, GetWindowRect, GetWindowTextLengthW,
         GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed,
-        PostMessageW, SetForegroundWindow, ShowWindow, SystemParametersInfoW, GWL_EXSTYLE, HICON,
+        PostMessageW, SetForegroundWindow, SetWindowPos, ShowWindow, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SystemParametersInfoW, GWL_EXSTYLE, HICON,
         ICONINFO, SM_CXSCREEN, SM_CYSCREEN, SPI_GETDESKWALLPAPER, SW_HIDE, SW_MINIMIZE,
         GetMessageW, MSG, SW_RESTORE, SW_SHOW, WM_CLOSE, WM_HOTKEY, WS_EX_TOOLWINDOW,
     };
@@ -339,11 +339,20 @@ mod imp {
 
     pub fn set_native_taskbar_visible(visible: bool) {
         let cmd = if visible { SW_SHOW } else { SW_HIDE };
+        let swp = SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | if visible { SWP_SHOWWINDOW } else { SWP_HIDEWINDOW };
         let cls = to_wide("Shell_TrayWnd");
         let sec = to_wide("Shell_SecondaryTrayWnd");
         unsafe {
             let hwnd = FindWindowW(cls.as_ptr(), null());
             if !hwnd.is_null() {
+                // Tell Windows 11 AppBar manager to release/reclaim taskbar work area
+                let mut abd: APPBARDATA = std::mem::zeroed();
+                abd.cbSize = std::mem::size_of::<APPBARDATA>() as u32;
+                abd.hWnd = hwnd;
+                abd.lParam = if visible { 0 } else { ABS_AUTOHIDE as isize };
+                SHAppBarMessage(ABM_SETSTATE, &mut abd);
+
+                SetWindowPos(hwnd, null_mut(), 0, 0, 0, 0, swp);
                 ShowWindow(hwnd, cmd);
             }
             let mut prev: HWND = null_mut();
@@ -352,6 +361,7 @@ mod imp {
                 if sh.is_null() {
                     break;
                 }
+                SetWindowPos(sh, null_mut(), 0, 0, 0, 0, swp);
                 ShowWindow(sh, cmd);
                 prev = sh;
             }

@@ -853,7 +853,7 @@ async function init() {
     const isHidden = grid.classList.contains('hidden-dock');
     const edgePx = isHidden ? 4 : 62;
     const inHotZone = cfg.taskbarEdge === 'top' ? d.cursorY <= edgePx : cfg.taskbarEdge === 'left' ? d.cursorX <= edgePx : cfg.taskbarEdge === 'right' ? d.cursorX >= d.screenW - edgePx : d.cursorY >= d.screenH - edgePx;
-    const shouldHide = cfg.taskbarVisibility === 'autohide' || (cfg.taskbarVisibility === 'smart' && d.fgMaximized);
+    const shouldHide = cfg.taskbarVisibility === 'autohide' || (cfg.taskbarVisibility === 'desktop' && !d.onDesktop) || (cfg.taskbarVisibility === 'smart' && d.fgMaximized);
     const w = window.__TAURI__.window.getCurrentWindow();
     if (pointerInside || inHotZone) {
       lastLeave = Date.now();

@@ -220,7 +220,7 @@ impl Default for AppConfig {
             taskbar_clock_mode: "windows".into(),
             taskbar_visibility: "always".into(),
             show_desktop_corner: true,
-            hide_native_taskbar: false,
+            hide_native_taskbar: true,
             sync_windows_pinned: true,
             taskbar_hover_effect: "magnify".into(),
             taskbar_edge: "bottom".into(),

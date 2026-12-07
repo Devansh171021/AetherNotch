@@ -110,7 +110,7 @@
 </head>
 <body>
   <div class="titlebar">
-    <div class="drag" data-tauri-drag-region>AetherNotch • v6.0.1</div>
+    <div class="drag" data-tauri-drag-region>AetherNotch • v6.0.2</div>
     <button class="wbtn" id="w-min">—</button>
     <button class="wbtn" id="w-max">□</button>
     <button class="wbtn cls" id="w-cls">✕</button>
@@ -120,7 +120,7 @@
     <aside>
       <div class="brand">
         <img src="shared/logo-icon.png" alt="AetherNotch" />
-        <div><div class="bt">AetherNotch</div><div class="bs">v6.0.1 • Open Source</div></div>
+        <div><div class="bt">AetherNotch</div><div class="bs">v6.0.2 • Open Source</div></div>
       </div>
 
       <button class="nbtn active" data-p="general"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>General</button>
@@ -292,7 +292,7 @@
 
         <div class="slbl">Behavior</div>
         <div class="group">
-          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div><div><div class="rt">Auto-hide</div><div class="rd">Always visible, Smart Dodge over maximized apps, or slide away until hover</div></div></div><div class="seg" data-k="taskbarVisibility"><button data-v="always">Off</button><button data-v="smart">Smart</button><button data-v="autohide">Auto-hide</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></svg></div><div><div class="rt">Auto-hide</div><div class="rd">Always visible, Desktop only (auto-hide when any window is open), Smart over maximized, or always Auto-hide</div></div></div><div class="seg" data-k="taskbarVisibility"><button data-v="always">Off</button><button data-v="desktop">Desktop only</button><button data-v="smart">Smart</button><button data-v="autohide">Auto-hide</button></div></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div><div class="rt">Show desktop corner</div><div class="rd">A handle in the right corner minimizes every window; click again to bring them back</div></div></div><label class="sw"><input id="k-showDesktopCorner" type="checkbox"><span></span></label></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></div><div><div class="rt">Hide the Windows taskbar</div><div class="rd">It comes back automatically when AetherNotch taskbar is off or quits</div></div></div><label class="sw"><input id="k-hideNativeTaskbar" type="checkbox"><span></span></label></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/></svg></div><div><div class="rt">Taskbar position</div><div class="rd">Place your taskbar on Bottom, Top, Left, or Right screen edge</div></div></div><div class="seg" data-k="taskbarEdge"><button data-v="bottom">Bottom</button><button data-v="top">Top</button><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
@@ -343,7 +343,7 @@
         <div class="slbl">Updates &amp; Backup</div>
         <div class="group" style="margin-bottom:14px">
           <div class="row">
-            <div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div><div class="rt">In-App Auto-Updater</div><div id="upd-status" class="rd">Running v6.0.1 • Click to check GitHub Releases</div></div></div>
+            <div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div><div><div class="rt">In-App Auto-Updater</div><div id="upd-status" class="rd">Running v6.0.2 • Click to check GitHub Releases</div></div></div>
             <div style="display:flex;gap:6px"><button class="qbtn" style="width:auto;padding:6px 12px" id="btn-chk-upd">Check for Updates</button><button class="qbtn" style="width:auto;padding:6px 12px;display:none;background:var(--accent);color:#fff;border-color:var(--accent)" id="btn-inst-upd">Install Update</button></div>
           </div>
           <div class="row">
@@ -352,7 +352,7 @@
           </div>
         </div>
         <div class="group">
-          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></div><div><div class="rt">Version</div><div class="rd">v6.0.1 • Tauri v2 DirectComposition + Rust</div></div></div><span class="bdg">MIT</span></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></div><div><div class="rt">Version</div><div class="rd">v6.0.2 • Tauri v2 DirectComposition + Rust</div></div></div><span class="bdg">MIT</span></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div><div class="rt">Author</div><div class="rd">Devansh (@Devansh171021)</div></div></div><span class="bdg">GitHub</span></div>
         </div>
       </section>
@@ -440,7 +440,7 @@ function hydrate() {
   // Checkboxes
   ['enableNotch','scrollSwitchesTabs','enableCatPet','showClosedTime','showClosedDate','showClosedBattery','autoHideNotch','scrollToTuck','keepWindowsBelow','musicInClosedNotch','hideOnFullscreen','alwaysOnTop','launchAtStartup','blackNotch','enableEyes','glowEnabled','enableTaskbar','syncWindowsPinned','showDesktopCorner','hideNativeTaskbar','widgetsLocked','taskbarShowTaskView','taskbarShowWidgets','taskbarShowSeconds','taskbarShowDate','minimizeUnlessDesktop','taskbarShowEmoji','taskbarShowTouchKb','taskbarShowBadges','taskbarShowPreviews','taskbarShowPrivacy','taskbarAllMonitors','enableGlobalHotkeys'].forEach(k => {
     const el = document.getElementById('k-' + k);
-    if (el) { el.checked = !!cfg[k]; el.onchange = () => { cfg[k] = el.checked; if (k === 'glowEnabled') cfg.edgeLightEnabled = el.checked; save(); hydrate(); }; }
+    if (el) { el.checked = !!cfg[k]; el.onchange = () => { cfg[k] = el.checked; if (k === 'glowEnabled') cfg.edgeLightEnabled = el.checked; if (k === 'enableTaskbar' && el.checked) cfg.hideNativeTaskbar = true; save(); hydrate(); }; }
   });
 
   // Segmented controls
