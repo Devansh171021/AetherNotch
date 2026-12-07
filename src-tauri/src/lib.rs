@@ -707,7 +707,13 @@ fn focus_or_launch_app(hwnd: i64, exe: String) {
         win32::toggle_focus_window(hwnd);
     } else if !exe.is_empty() {
         #[cfg(windows)]
-        { let _ = Command::new("cmd").args(["/C", "start", "", &exe]).spawn(); }
+        {
+            if exe.starts_with("shell:") {
+                let _ = Command::new("explorer.exe").arg(&exe).spawn();
+            } else {
+                let _ = Command::new("cmd").args(["/C", "start", "", &exe]).spawn();
+            }
+        }
     }
 }
 
@@ -827,18 +833,46 @@ fn read_windows_pinned_exes() -> Vec<(String, String, String)> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x08000000;
     let ps = r#"
+$seen = @{}
 $dir = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
-if (-not (Test-Path $dir)) { exit }
 $sh = New-Object -ComObject WScript.Shell
-Get-ChildItem -Path $dir -Filter '*.lnk' | ForEach-Object {
-  try {
-    $sc = $sh.CreateShortcut($_.FullName)
-    $t = if ($sc.TargetPath -and (Test-Path $sc.TargetPath)) { $sc.TargetPath } else { $_.FullName }
-    $ico = ($sc.IconLocation -split ',')[0]
-    if (-not $ico -or -not (Test-Path $ico)) { $ico = $t }
-    Write-Output ($t + '|' + $_.BaseName + '|' + $ico)
-  } catch {}
+if (Test-Path $dir) {
+  Get-ChildItem -Path $dir -Filter '*.lnk' -ErrorAction SilentlyContinue | ForEach-Object {
+    try {
+      $sc = $sh.CreateShortcut($_.FullName)
+      $t = if ($sc.TargetPath -and (Test-Path $sc.TargetPath)) { $sc.TargetPath } else { $_.FullName }
+      $ico = ($sc.IconLocation -split ',')[0]
+      if (-not $ico -or -not (Test-Path $ico)) { $ico = $t }
+      $key = $_.BaseName.ToLower()
+      if (-not $seen.ContainsKey($key)) {
+        $seen[$key] = $true
+        Write-Output ($t + '|' + $_.BaseName + '|' + $ico)
+      }
+    } catch {}
+  }
 }
+try {
+  $fav = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband' -ErrorAction SilentlyContinue).Favorites
+  if ($fav) {
+    $utf16 = [System.Text.Encoding]::Unicode.GetString($fav)
+    $utf16Low = $utf16.ToLower()
+    if ($utf16Low.Contains('explorer') -and -not $seen.ContainsKey('file explorer')) {
+      $seen['file explorer'] = $true
+      Write-Output ('C:\Windows\explorer.exe|File Explorer|C:\Windows\explorer.exe')
+    }
+    Get-StartApps | ForEach-Object {
+      $id = $_.AppID.Trim()
+      $nm = $_.Name.Trim()
+      if ($id -and $nm -and $id.Contains('!') -and $utf16Low.Contains($id.ToLower())) {
+        $k = $nm.ToLower()
+        if (-not $seen.ContainsKey($k)) {
+          $seen[$k] = $true
+          Write-Output ('shell:AppsFolder\' + $id + '|' + $nm + '|')
+        }
+      }
+    }
+  }
+} catch {}
 "#;
     let mut out_list: Vec<(String, String, String)> = Vec::new();
     if let Ok(out) = Command::new("powershell")
@@ -1981,6 +2015,7 @@ pub fn run() {
                     let _ = notch.hide();
                 }
             }
+            win32::set_native_taskbar_visible(!(cfg.enable_taskbar && cfg.hide_native_taskbar));
             if let Some(tb) = app.get_webview_window("taskbar") {
                 position_taskbar(&tb, &cfg);
                 if cfg.enable_taskbar {
@@ -2056,6 +2091,27 @@ pub fn run() {
                             let st = handle.state::<AppState>();
                             *st.wallpaper.lock().unwrap() = wp_info.clone();
                             let _ = handle.emit("wallpaper-changed", &wp_info);
+                        }
+                    }
+
+                    // Keep Windows native taskbar hidden when enabled (Windows 11 explorer.exe re-shows it on flyouts)
+                    if tick % 2 == 0 {
+                        let hide_native = {
+                            let st = handle.state::<AppState>();
+                            let c = st.config.lock().unwrap();
+                            c.enable_taskbar && c.hide_native_taskbar
+                        };
+                        if hide_native {
+                            win32::set_native_taskbar_visible(false);
+                        }
+                    }
+
+                    // Refresh Windows pinned apps every ~20s
+                    if tick % 30 == 10 {
+                        let pins = read_windows_pinned_exes();
+                        if !pins.is_empty() {
+                            let st = handle.state::<AppState>();
+                            *st.win_pinned.lock().unwrap() = pins;
                         }
                     }
 

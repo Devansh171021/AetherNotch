@@ -97,7 +97,7 @@ mod imp {
     };
     use windows_sys::Win32::UI::Shell::ExtractIconExW;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        DestroyIcon, EnumWindows, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
+        DestroyIcon, EnumWindows, FindWindowExW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
         GetIconInfo, GetSystemMetrics, GetWindowLongW, GetWindowRect, GetWindowTextLengthW,
         GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed,
         PostMessageW, SetForegroundWindow, ShowWindow, SystemParametersInfoW, GWL_EXSTYLE, HICON,
@@ -338,11 +338,22 @@ mod imp {
     }
 
     pub fn set_native_taskbar_visible(visible: bool) {
+        let cmd = if visible { SW_SHOW } else { SW_HIDE };
         let cls = to_wide("Shell_TrayWnd");
+        let sec = to_wide("Shell_SecondaryTrayWnd");
         unsafe {
             let hwnd = FindWindowW(cls.as_ptr(), null());
             if !hwnd.is_null() {
-                ShowWindow(hwnd, if visible { SW_SHOW } else { SW_HIDE });
+                ShowWindow(hwnd, cmd);
+            }
+            let mut prev: HWND = null_mut();
+            loop {
+                let sh = FindWindowExW(null_mut(), prev, sec.as_ptr(), null());
+                if sh.is_null() {
+                    break;
+                }
+                ShowWindow(sh, cmd);
+                prev = sh;
             }
         }
     }
