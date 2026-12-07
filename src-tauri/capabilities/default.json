@@ -2,7 +2,14 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Default capabilities for AetherNotch windows",
-  "windows": ["settings", "notch", "taskbar", "draw", "widget-*"],
+  "windows": [
+    "settings",
+    "notch",
+    "taskbar",
+    "draw",
+    "widget-*",
+    "ocr"
+  ],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",

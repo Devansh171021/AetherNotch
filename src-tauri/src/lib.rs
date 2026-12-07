@@ -33,6 +33,7 @@ struct MediaInfo {
     is_playing: bool,
     title: String,
     artist: String,
+    album_art: String,
 }
 
 #[derive(Clone, Serialize)]
@@ -154,6 +155,217 @@ fn sample_cursor_color() -> PixelColor {
     win32::sample_cursor_pixel()
 }
 
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AudioAppSession {
+    pid: u32,
+    name: String,
+    volume: u32,
+    muted: bool,
+}
+
+#[tauri::command]
+fn open_ocr_overlay(app: AppHandle) {
+    if let Some(w) = app.get_webview_window("ocr") {
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+#[tauri::command]
+async fn capture_and_ocr(app: AppHandle, x: i32, y: i32, w: i32, h: i32) -> String {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        std::thread::sleep(Duration::from_millis(120));
+        let ps = format!(r#"
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName System.Runtime.WindowsRuntime
+$bmp = New-Object System.Drawing.Bitmap({w}, {h})
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$g.CopyFromScreen({x}, {y}, 0, 0, $bmp.Size)
+$tmp = Join-Path $env:TEMP 'aethernotch_ocr.png'
+$bmp.Save($tmp, [System.Drawing.Imaging.ImageFormat]::Png)
+$g.Dispose(); $bmp.Dispose()
+$asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | ? {{ $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' }})[0]
+Function Await($WinRtTask, $ResultType) {{
+  $asTask = $asTaskGeneric.MakeGenericMethod($ResultType)
+  $netTask = $asTask.Invoke($null, @($WinRtTask))
+  $netTask.Wait(4000) | Out-Null
+  $netTask.Result
+}}
+$file = Await ([Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]::GetFileFromPathAsync($tmp)) ([Windows.Storage.StorageFile])
+$stream = Await ($file.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])
+$dec = Await ([Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics.Imaging,ContentType=WindowsRuntime]::CreateAsync($stream)) ([Windows.Graphics.Imaging.BitmapDecoder])
+$sbmp = Await ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
+$eng = [Windows.Media.Ocr.OcrEngine,Windows.Media.Ocr,ContentType=WindowsRuntime]::TryCreateFromUserProfileLanguages()
+$res = Await ($eng.RecognizeAsync($sbmp)) ([Windows.Media.Ocr.OcrResult])
+Write-Output $res.Text
+"#, x=x, y=y, w=w, h=h);
+        if let Ok(out) = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(0x08000000)
+            .output()
+        {
+            let text = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if !text.is_empty() {
+                if let Ok(mut cb) = arboard::Clipboard::new() {
+                    let _ = cb.set_text(text.clone());
+                }
+                let _ = app.emit("hud-event", serde_json::json!({
+                    "title": "OCR Text Extracted",
+                    "sub": text.chars().take(48).collect::<String>(),
+                    "color": "#34d399"
+                }));
+                return text;
+            }
+        }
+    }
+    let _ = app.emit("hud-event", serde_json::json!({
+        "title": "OCR",
+        "sub": "No text detected in selected region",
+        "color": "#f59e0b"
+    }));
+    String::new()
+}
+
+#[tauri::command]
+async fn get_audio_sessions() -> Vec<AudioAppSession> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let ps = r#"
+$code = @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+public class AudioHelper {
+  [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator {}
+  [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceEnumerator { int NotImpl1(); [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice); }
+  [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDevice { [PreserveSig] int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface); }
+  [Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioSessionManager2 { int NotImpl1(); int NotImpl2(); [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator SessionEnum); }
+  [Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioSessionEnumerator { [PreserveSig] int GetCount(out int SessionCount); [PreserveSig] int GetSession(int SessionCount, out IAudioSessionControl2 Session); }
+  [Guid("bfb7ff88-7239-4fc9-8fa2-07c950be9c6d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioSessionControl2 {
+    int NotImpl0(); int NotImpl1(); int NotImpl2(); int NotImpl3(); int NotImpl4(); int NotImpl5(); int NotImpl6(); int NotImpl7(); int NotImpl8();
+    int NotImpl9(); int NotImpl10(); [PreserveSig] int GetProcessId(out uint pRetVal);
+  }
+  [Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface ISimpleAudioVolume {
+    [PreserveSig] int SetMasterVolume(float fLevel, ref Guid EventContext);
+    [PreserveSig] int GetMasterVolume(out float pfLevel);
+    [PreserveSig] int SetMute(bool bMute, ref Guid EventContext);
+    [PreserveSig] int GetMute(out bool pbMute);
+  }
+  public static string List() {
+    var lines = new List<string>();
+    var seen = new HashSet<uint>();
+    var en = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+    IMMDevice dev; en.GetDefaultAudioEndpoint(0, 1, out dev);
+    Guid iid = typeof(IAudioSessionManager2).GUID;
+    object o; dev.Activate(ref iid, 23, IntPtr.Zero, out o);
+    var mgr = (IAudioSessionManager2)o;
+    IAudioSessionEnumerator se; mgr.GetSessionEnumerator(out se);
+    int cnt; se.GetCount(out cnt);
+    for (int i = 0; i < cnt; i++) {
+      IAudioSessionControl2 ctl; se.GetSession(i, out ctl);
+      uint pid; ctl.GetProcessId(out pid);
+      if (pid == 0 || !seen.Add(pid)) continue;
+      var vol = (ISimpleAudioVolume)ctl;
+      float lv; bool mu; vol.GetMasterVolume(out lv); vol.GetMute(out mu);
+      string name = "App";
+      try { name = Process.GetProcessById((int)pid).ProcessName; } catch {}
+      lines.Add(pid + "|" + name + "|" + (int)Math.Round(lv * 100) + "|" + (mu ? "1" : "0"));
+    }
+    return string.Join("\n", lines);
+  }
+}
+'@
+Add-Type -TypeDefinition $code -Language CSharp
+[AudioHelper]::List()
+"#;
+        if let Ok(out) = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
+            .creation_flags(0x08000000)
+            .output()
+        {
+            let mut list = Vec::new();
+            for line in String::from_utf8_lossy(&out.stdout).lines() {
+                let p: Vec<&str> = line.trim().splitn(4, '|').collect();
+                if p.len() == 4 {
+                    if let (Ok(pid), Ok(vol)) = (p[0].parse::<u32>(), p[2].parse::<u32>()) {
+                        list.push(AudioAppSession { pid, name: p[1].to_string(), volume: vol, muted: p[3] == "1" });
+                    }
+                }
+            }
+            return list;
+        }
+    }
+    vec![]
+}
+
+#[tauri::command]
+async fn set_app_volume(pid: u32, volume: u32) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let lvl = (volume.min(100) as f32) / 100.0;
+        let ps = format!(r#"
+$code = @'
+using System;
+using System.Runtime.InteropServices;
+public class AudioSetter {{
+  [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator {{}}
+  [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceEnumerator {{ int NotImpl1(); [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice); }}
+  [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDevice {{ [PreserveSig] int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface); }}
+  [Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioSessionManager2 {{ int NotImpl1(); int NotImpl2(); [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator SessionEnum); }}
+  [Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioSessionEnumerator {{ [PreserveSig] int GetCount(out int SessionCount); [PreserveSig] int GetSession(int SessionCount, out IAudioSessionControl2 Session); }}
+  [Guid("bfb7ff88-7239-4fc9-8fa2-07c950be9c6d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioSessionControl2 {{
+    int NotImpl0(); int NotImpl1(); int NotImpl2(); int NotImpl3(); int NotImpl4(); int NotImpl5(); int NotImpl6(); int NotImpl7(); int NotImpl8();
+    int NotImpl9(); int NotImpl10(); [PreserveSig] int GetProcessId(out uint pRetVal);
+  }}
+  [Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface ISimpleAudioVolume {{
+    [PreserveSig] int SetMasterVolume(float fLevel, ref Guid EventContext);
+  }}
+  public static void Set(uint targetPid, float level) {{
+    var en = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+    IMMDevice dev; en.GetDefaultAudioEndpoint(0, 1, out dev);
+    Guid iid = typeof(IAudioSessionManager2).GUID;
+    object o; dev.Activate(ref iid, 23, IntPtr.Zero, out o);
+    var mgr = (IAudioSessionManager2)o;
+    IAudioSessionEnumerator se; mgr.GetSessionEnumerator(out se);
+    int cnt; se.GetCount(out cnt);
+    Guid g = Guid.Empty;
+    for (int i = 0; i < cnt; i++) {{
+      IAudioSessionControl2 ctl; se.GetSession(i, out ctl);
+      uint p; ctl.GetProcessId(out p);
+      if (p == targetPid) ((ISimpleAudioVolume)ctl).SetMasterVolume(level, ref g);
+    }}
+  }}
+}}
+'@
+Add-Type -TypeDefinition $code -Language CSharp
+[AudioSetter]::Set({pid}, {lvl}f)
+"#, pid=pid, lvl=lvl);
+        let _ = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(0x08000000)
+            .output();
+    }
+}
+
 #[tauri::command]
 fn open_draw_overlay(app: AppHandle) {
     if let Some(d) = app.get_webview_window("draw") {
@@ -199,7 +411,17 @@ $s = $mgr.GetCurrentSession()
 if ($null -eq $s) { Write-Output 'NONE'; exit }
 $p = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
 $pb = $s.GetPlaybackInfo().PlaybackStatus
-Write-Output ("OK|" + $pb + "|" + $p.Title + "|" + $p.Artist)
+$art = ''
+try {
+  if ($null -ne $p.Thumbnail) {
+    $stream = Await ($p.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType])
+    $ms = New-Object System.IO.MemoryStream
+    $netStream = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream)
+    $netStream.CopyTo($ms)
+    $art = 'data:image/png;base64,' + [Convert]::ToBase64String($ms.ToArray())
+  }
+} catch {}
+Write-Output ("OK|" + $pb + "|" + $p.Title + "|" + $p.Artist + "|" + $art)
 "#;
     if let Ok(out) = Command::new("powershell")
         .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
@@ -208,13 +430,14 @@ Write-Output ("OK|" + $pb + "|" + $p.Title + "|" + $p.Artist)
     {
         let txt = String::from_utf8_lossy(&out.stdout).trim().to_string();
         if let Some(rest) = txt.strip_prefix("OK|") {
-            let parts: Vec<&str> = rest.splitn(3, '|').collect();
-            if parts.len() == 3 {
+            let parts: Vec<&str> = rest.splitn(4, '|').collect();
+            if parts.len() == 4 {
                 return MediaInfo {
                     has_session: true,
                     is_playing: parts[0].eq_ignore_ascii_case("Playing"),
                     title: parts[1].trim().to_string(),
                     artist: parts[2].trim().to_string(),
+                    album_art: parts[3].trim().to_string(),
                 };
             }
         }
@@ -724,6 +947,10 @@ pub fn run() {
             quit_app,
             media_action,
             sample_cursor_color,
+            open_ocr_overlay,
+            capture_and_ocr,
+            get_audio_sessions,
+            set_app_volume,
             open_draw_overlay,
             save_voice_memo,
             trigger_win_start,

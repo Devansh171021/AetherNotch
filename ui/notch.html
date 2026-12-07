@@ -37,6 +37,11 @@
   @keyframes spinEdge { to { --ang: 360deg; } }
   @keyframes breatheEdge { 0%,100% { opacity: 0.14; } 50% { opacity: var(--edge-op); } }
 
+  .shell::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    opacity: calc(var(--grain-op, 0.25) * 0.14);
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
   .shell {
     position: relative; background: var(--surface); border: var(--outline-w) solid var(--border);
     backdrop-filter: blur(var(--blur));
@@ -175,6 +180,7 @@
               <div class="card">
                 <div class="clbl"><span>Quick Actions</span><span>Windows</span></div>
                 <div style="display:flex;flex-wrap:wrap;gap:5px">
+                  <button class="pbtn" id="h-ocr">OCR</button>
                   <button class="pbtn" id="h-draw">Draw</button>
                   <button class="pbtn" id="h-pick">Color</button>
                   <button class="pbtn" id="h-memo">Memo</button>
@@ -201,11 +207,9 @@
                   <button class="pbtn" id="s-snd">Mixer</button>
                 </div>
               </div>
-              <div class="card">
-                <div class="clbl"><span>Power &amp; Display</span><span>Controls</span></div>
-                <button class="litem" id="s-cof"><span>☕ Coffee Stay-Awake</span><span id="s-cof-st" class="sub">OFF</span></button>
-                <button class="litem" id="s-disp"><span>🖥 Display Settings</span><span class="sub">Open</span></button>
-                <button class="litem" id="s-bt"><span>ᛒ Bluetooth Devices</span><span class="sub">Open</span></button>
+              <div class="card" style="gap:6px">
+                <div class="clbl"><span>Per-App Audio Mixer</span><button class="pbtn" id="s-mix-ref" style="padding:2px 8px;font-size:10px">Refresh</button></div>
+                <div id="s-mixer" class="slist"><div class="sub" style="padding:8px">Click Refresh to load active audio apps</div></div>
               </div>
             </div>
           </div>
@@ -213,7 +217,9 @@
 
           <!-- MEDIA -->
           <div id="p-media" class="pane">
-            <div class="card" style="height:100%;justify-content:center;gap:10px">
+            <div class="card" style="height:100%;flex-direction:row;align-items:center;gap:16px">
+              <div id="md-art" style="width:118px;height:118px;border-radius:14px;background:#1a1a22;border:1px solid var(--border);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--muted)">♪</div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px">
               <div class="clbl"><span>Now Playing (SMTC)</span><span id="md-st">Idle</span></div>
               <div id="md-t" style="font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nothing Playing</div>
               <div id="md-a" class="sub" style="font-size:12.5px">Play Spotify, YouTube, or any media app</div>
@@ -223,6 +229,7 @@
                 <button class="pbtn" id="md-prev">⏮ Prev</button>
                 <button class="pbtn pri" id="md-play">▶ Play / Pause</button>
                 <button class="pbtn" id="md-next">Next ⏭</button>
+              </div>
               </div>
             </div>
           </div>
@@ -405,7 +412,7 @@ function renderState(forceBounds = false) {
         if (cfg.notchStyle === 'line') {
           closedEl.innerHTML = `<span style="width:100%;height:3px;border-radius:99px;background:var(--accent);opacity:0.7"></span>`;
         } else {
-          const playingTitle = (cfg.musicInClosedNotch && tele?.media?.hasSession && tele?.media?.title) ? `♪ ${tele.media.title}` : '';
+          const playingTitle = (cfg.musicInClosedNotch && tele?.media?.hasSession && tele?.media?.title) ? ((tele.media.albumArt ? `<img src="${tele.media.albumArt}" style="width:16px;height:16px;border-radius:4px;vertical-align:middle;margin-right:6px"/>` : '♪ ') + tele.media.title) : '';
           const clockPart = (cfg.showClosedTime !== false ? tStr : '') + (cfg.showClosedDate ? ' • ' + dStr : '');
           const left = `<span style="max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${playingTitle || ((cfg.enableCatPet ? '🐱 ' : '') + (clockPart || 'AetherNotch'))}</span>`;
           const right = cfg.showClosedBattery !== false ? `<span class="bat"><span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${bat}%"></span></span></span>` : '';
@@ -473,6 +480,7 @@ document.getElementById('btn-set').onclick = () => invoke('open_settings');
 document.getElementById('btn-cls').onclick = () => { pinned = false; expanded = false; renderState(); };
 document.getElementById('h-oc').onclick = () => switchMod('clipboard');
 document.getElementById('h-wref').onclick = async () => { wp = await invoke('refresh_wallpaper'); renderState(); syncWallpaperCard(); };
+document.getElementById('h-ocr').onclick = () => { expanded = false; pinned = false; renderState(); invoke('open_ocr_overlay'); };
 document.getElementById('h-draw').onclick = () => { expanded = false; pinned = false; renderState(); invoke('open_draw_overlay'); };
 document.getElementById('h-pick').onclick = async () => {
   const px = await invoke('sample_cursor_color');
@@ -518,16 +526,25 @@ document.getElementById('md-play').onclick = () => invoke('media_action', { acti
 document.getElementById('md-next').onclick = () => invoke('media_action', { action: 'next' });
 document.getElementById('s-snd').onclick = () => invoke('open_ms_settings', { uri: 'ms-settings:sound' });
 
-document.getElementById('s-disp').onclick = () => invoke('open_ms_settings', { uri: 'ms-settings:display' });
-document.getElementById('s-bt').onclick = () => invoke('open_ms_settings', { uri: 'ms-settings:bluetooth' });
+async function loadAudioMixer() {
+  const el = document.getElementById('s-mixer');
+  el.innerHTML = '<div class="sub" style="padding:6px">Loading audio sessions...</div>';
+  try {
+    const apps = await invoke('get_audio_sessions');
+    if (!apps || apps.length === 0) { el.innerHTML = '<div class="sub" style="padding:6px">No active audio apps right now</div>'; return; }
+    el.innerHTML = apps.map(a => `<div class="litem" style="cursor:default"><span style="width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name}</span><input type="range" min="0" max="100" value="${a.volume}" data-apid="${a.pid}" style="flex:1;accent-color:var(--accent)" /><span class="sub" style="width:30px;text-align:right">${a.volume}%</span></div>`).join('');
+    el.querySelectorAll('[data-apid]').forEach(r => r.onchange = () => { r.nextElementSibling.textContent = r.value + '%'; invoke('set_app_volume', { pid: +r.dataset.apid, volume: +r.value }); });
+  } catch { el.innerHTML = '<div class="sub">Mixer unavailable</div>'; }
+}
+document.getElementById('s-mix-ref').onclick = loadAudioMixer;
 
 async function doCoffee() {
   const on = await invoke('toggle_coffee');
   document.getElementById('h-cof').classList.toggle('acc', on);
-  document.getElementById('s-cof-st').textContent = on ? 'ON' : 'OFF';
+
 }
 document.getElementById('h-cof').onclick = doCoffee;
-document.getElementById('s-cof').onclick = doCoffee;
+
 
 // Timers
 function syncTimer() {
@@ -704,6 +721,7 @@ async function init() {
       document.getElementById('md-t').textContent = m.hasSession && m.title ? m.title : 'Nothing Playing';
       document.getElementById('md-a').textContent = m.hasSession && m.artist ? m.artist : 'Play Spotify, YouTube, or any media app';
       document.getElementById('md-play').textContent = m.isPlaying ? '⏸ Pause' : '▶ Play';
+      const ab = document.getElementById('md-art'); if (ab) ab.innerHTML = m.albumArt ? `<img src="${m.albumArt}" style="width:100%;height:100%;object-fit:cover"/>` : '♪';
       if (m.hasSession && m.title && window.__lastLyricTrack !== m.title) {
         window.__lastLyricTrack = m.title;
         fetch(`https://lrclib.net/api/get?artist_name=${encodeURIComponent(m.artist||'')}&track_name=${encodeURIComponent(m.title)}`)
