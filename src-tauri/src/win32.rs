@@ -47,6 +47,8 @@ pub struct DesktopState {
 }
 
 static ICON_CACHE: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+static LAST_EXT_FG: OnceLock<Mutex<i64>> = OnceLock::new();
+fn last_ext_fg() -> &'static Mutex<i64> { LAST_EXT_FG.get_or_init(|| Mutex::new(0)) }
 
 fn icon_cache() -> &'static Mutex<HashMap<String, String>> {
     ICON_CACHE.get_or_init(|| Mutex::new(HashMap::new()))
@@ -141,6 +143,7 @@ mod imp {
                 let mut pid = 0u32;
                 GetWindowThreadProcessId(fg, &mut pid);
                 if pid != GetCurrentProcessId() {
+                    if let Ok(mut g) = last_ext_fg().lock() { *g = fg as isize as i64; }
                     fg_max = IsZoomed(fg) != 0;
                     let mut rc = RECT { left: 0, top: 0, right: 0, bottom: 0 };
                     if GetWindowRect(fg, &mut rc) != 0 {
@@ -184,6 +187,20 @@ mod imp {
                 hex: format!("#{:02X}{:02X}{:02X}", r, g, b),
                 r, g, b, x: pt.x, y: pt.y
             }
+        }
+    }
+
+    pub fn paste_into_last_window() {
+        let target = last_ext_fg().lock().map(|g| *g).unwrap_or(0);
+        if target != 0 {
+            focus_window(target);
+            std::thread::sleep(std::time::Duration::from_millis(90));
+        }
+        unsafe {
+            keybd_event(0x11, 0, 0, 0); // VK_CONTROL
+            keybd_event(0x56, 0, 0, 0); // V
+            keybd_event(0x56, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(0x11, 0, KEYEVENTF_KEYUP, 0);
         }
     }
 
@@ -469,6 +486,7 @@ mod imp {
     pub fn get_desktop_state() -> DesktopState { DesktopState { cursor_x: 0, cursor_y: 0, screen_w: 1920, screen_h: 1080, fg_maximized: false, fg_fullscreen: false } }
     pub fn send_vk(_: u8) {}
     pub fn sample_cursor_pixel() -> PixelColor { PixelColor { hex: "#F27A2E".into(), r: 242, g: 122, b: 46, x: 0, y: 0 } }
+    pub fn paste_into_last_window() {}
     pub fn send_win_key(_: Option<u8>) {}
     pub fn set_native_taskbar_visible(_: bool) {}
     pub fn focus_window(_: i64) {}

@@ -155,6 +155,9 @@
       <button class="icon-btn" title="Search &amp; Math Launcher" id="btn-search">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
       </button>
+      <button class="icon-btn" title="Task View / Virtual Desktops (Win+Tab)" id="btn-tv">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="12" height="10" rx="2"/><rect x="9" y="10" width="12" height="10" rx="2"/></svg>
+      </button>
     </div>
 
     <div class="center-wrap">
@@ -324,6 +327,7 @@ document.getElementById('btn-qs').onclick = () => cfg?.taskbarQsMode === 'window
 document.getElementById('btn-notif').onclick = () => cfg?.taskbarClockMode === 'windows' ? invoke('trigger_win_notifications') : toggleFlyout('notif', 'flex-end');
 document.getElementById('btn-tray').onclick = () => invoke('trigger_win_tray_overflow');
 document.getElementById('btn-desk').onclick = () => invoke('trigger_show_desktop');
+document.getElementById('btn-tv').onclick = () => invoke('trigger_win_task_view');
 
 function openCtx(e, app) {
   e.preventDefault();
@@ -347,7 +351,8 @@ function makeAppBtn(app) {
   const b = document.createElement('button');
   b.className = 'app-btn' + (app.active ? ' active' : '') + (!app.running ? ' not-run' : '');
   b.title = `${app.title} (Right-click to Pin/Close)`;
-  b.innerHTML = `<img src="${app.icon}" /><span class="ind"></span>`;
+  const icoHtml = app.icon ? `<img src="${app.icon}" />` : `<span style="width:var(--tb-icon,34px);height:var(--tb-icon,34px);border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">${(app.title||'A').slice(0,2).toUpperCase()}</span>`;
+  b.innerHTML = `${icoHtml}<span class="ind"></span>`;
   b.addEventListener('mousedown', e => {
     if (e.button === 0) invoke('focus_or_launch_app', { hwnd: app.hwnd, exe: app.exe });
   });
@@ -421,15 +426,21 @@ async function init() {
       return;
     }
     const d = tele.desktop;
-    const inHotZone = cfg.taskbarEdge === 'top' ? d.cursorY <= 86 : d.cursorY >= d.screenH - 86;
+    const isHidden = grid.classList.contains('hidden-dock');
+    const edgePx = isHidden ? 4 : 62;
+    const inHotZone = cfg.taskbarEdge === 'top' ? d.cursorY <= edgePx : d.cursorY >= d.screenH - edgePx;
     const shouldHide = cfg.taskbarVisibility === 'autohide' || (cfg.taskbarVisibility === 'smart' && d.fgMaximized);
+    const w = window.__TAURI__.window.getCurrentWindow();
     if (pointerInside || inHotZone) {
       lastLeave = Date.now();
       grid.classList.remove('hidden-dock');
-    } else if (shouldHide && Date.now() - lastLeave > 1200) {
+      w.setIgnoreCursorEvents(false);
+    } else if (shouldHide && Date.now() - lastLeave > 1000) {
       grid.classList.add('hidden-dock');
+      w.setIgnoreCursorEvents(true);
     } else if (!shouldHide) {
       grid.classList.remove('hidden-dock');
+      w.setIgnoreCursorEvents(false);
     }
   });
 

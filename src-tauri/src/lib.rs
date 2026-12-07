@@ -23,7 +23,7 @@ struct AppState {
     clipboard: Mutex<Vec<String>>,
     coffee_on: Mutex<bool>,
     media: Mutex<MediaInfo>,
-    win_pinned: Mutex<Vec<String>>,
+    win_pinned: Mutex<Vec<(String, String, String)>>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -273,49 +273,41 @@ fn get_dock_apps(state: State<AppState>) -> DockPayload {
     let mut pinned = Vec::new();
     let mut pinned_lower = std::collections::HashSet::new();
 
-    let mut merged_pins: Vec<String> = Vec::new();
+    let mut merged_pins: Vec<(String, String, String)> = Vec::new();
     if cfg.sync_windows_pinned {
         for p in state.win_pinned.lock().unwrap().iter() {
-            if !merged_pins.iter().any(|x| x.eq_ignore_ascii_case(p)) {
+            if !merged_pins.iter().any(|x| x.0.eq_ignore_ascii_case(&p.0)) {
                 merged_pins.push(p.clone());
             }
         }
     }
     for p in &cfg.pinned_app_paths {
-        if !merged_pins.iter().any(|x| x.eq_ignore_ascii_case(p)) {
-            merged_pins.push(p.clone());
+        if !merged_pins.iter().any(|x| x.0.eq_ignore_ascii_case(p)) {
+            let name = Path::new(p).file_stem().and_then(|s| s.to_str()).unwrap_or("App").to_string();
+            merged_pins.push((p.clone(), name, p.clone()));
         }
     }
 
-    for exe in &merged_pins {
-        if !Path::new(exe).exists() {
-            continue;
-        }
+    for (exe, disp_name, ico_src) in &merged_pins {
         let key = exe.to_lowercase();
         pinned_lower.insert(key.clone());
-        if let Some(r) = all_running.iter().find(|a| a.exe.to_lowercase() == key) {
+        if let Some(r) = all_running.iter().find(|a| a.exe.to_lowercase() == key || a.title.to_lowercase().contains(&disp_name.to_lowercase())) {
             let mut item = r.clone();
             item.pinned = true;
             pinned.push(item);
         } else {
-            let icon = win32::extract_exe_icon_data_uri(exe);
-            if !icon.is_empty() {
-                let title = Path::new(exe)
-                    .file_stem()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or("App")
-                    .to_string();
-                pinned.push(RunningApp {
-                    hwnd: 0,
-                    pid: 0,
-                    title,
-                    exe: exe.clone(),
-                    icon,
-                    active: false,
-                    running: false,
-                    pinned: true,
-                });
-            }
+            let mut icon = win32::extract_exe_icon_data_uri(ico_src);
+            if icon.is_empty() { icon = win32::extract_exe_icon_data_uri(exe); }
+            pinned.push(RunningApp {
+                hwnd: 0,
+                pid: 0,
+                title: disp_name.clone(),
+                exe: exe.clone(),
+                icon,
+                active: false,
+                running: false,
+                pinned: true,
+            });
         }
     }
 
@@ -332,8 +324,9 @@ fn get_dock_apps(state: State<AppState>) -> DockPayload {
 fn focus_or_launch_app(hwnd: i64, exe: String) {
     if hwnd != 0 {
         win32::focus_window(hwnd);
-    } else if !exe.is_empty() && Path::new(&exe).exists() {
-        let _ = Command::new(&exe).spawn();
+    } else if !exe.is_empty() {
+        #[cfg(windows)]
+        { let _ = Command::new("cmd").args(["/C", "start", "", &exe]).spawn(); }
     }
 }
 
@@ -363,6 +356,59 @@ fn toggle_pin_app(app: AppHandle, state: State<AppState>, exe: String) {
     let clone = cfg.clone();
     drop(cfg);
     let _ = app.emit("config-changed", &clone);
+}
+
+#[tauri::command]
+fn trigger_win_task_view() {
+    win32::send_win_key(Some(0x09)); // Win+Tab
+}
+
+#[tauri::command]
+fn paste_clipboard_text(text: String) {
+    if let Ok(mut cb) = arboard::Clipboard::new() {
+        let _ = cb.set_text(text);
+    }
+    std::thread::spawn(|| {
+        win32::paste_into_last_window();
+    });
+}
+
+#[tauri::command]
+fn copy_files_to_clipboard(paths: Vec<String>) {
+    if paths.is_empty() { return; }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let quoted: Vec<String> = paths.iter().map(|p| format!("'{}'", p.replace(''', "''"))).collect();
+        let ps = format!("Set-Clipboard -Path @({})", quoted.join(","));
+        let _ = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(0x08000000)
+            .spawn();
+    }
+}
+
+#[tauri::command]
+async fn browse_shelf_files() -> Vec<String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let ps = r#"
+Add-Type -AssemblyName System.Windows.Forms
+$d = New-Object System.Windows.Forms.OpenFileDialog
+$d.Multiselect = $true
+$d.Title = 'Add files to AetherNotch Shelf'
+if ($d.ShowDialog() -eq 'OK') { $d.FileNames | ForEach-Object { Write-Output $_ } }
+"#;
+        if let Ok(out) = Command::new("powershell")
+            .args(["-NoProfile", "-STA", "-WindowStyle", "Hidden", "-Command", ps])
+            .creation_flags(0x08000000)
+            .output()
+        {
+            return String::from_utf8_lossy(&out.stdout).lines().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+        }
+    }
+    vec![]
 }
 
 #[tauri::command]
@@ -396,7 +442,7 @@ fn save_notes(text: String) {
 
 
 #[cfg(windows)]
-fn read_windows_pinned_exes() -> Vec<String> {
+fn read_windows_pinned_exes() -> Vec<(String, String, String)> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x08000000;
     let ps = r#"
@@ -405,21 +451,26 @@ if (-not (Test-Path $dir)) { exit }
 $sh = New-Object -ComObject WScript.Shell
 Get-ChildItem -Path $dir -Filter '*.lnk' | ForEach-Object {
   try {
-    $t = $sh.CreateShortcut($_.FullName).TargetPath
-    if ($t -and (Test-Path $t) -and $t.EndsWith('.exe')) { Write-Output $t }
+    $sc = $sh.CreateShortcut($_.FullName)
+    $t = if ($sc.TargetPath -and (Test-Path $sc.TargetPath)) { $sc.TargetPath } else { $_.FullName }
+    $ico = ($sc.IconLocation -split ',')[0]
+    if (-not $ico -or -not (Test-Path $ico)) { $ico = $t }
+    Write-Output ($t + '|' + $_.BaseName + '|' + $ico)
   } catch {}
 }
 "#;
-    let mut out_list = Vec::new();
+    let mut out_list: Vec<(String, String, String)> = Vec::new();
     if let Ok(out) = Command::new("powershell")
         .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
     {
         for line in String::from_utf8_lossy(&out.stdout).lines() {
-            let t = line.trim();
-            if !t.is_empty() && !out_list.iter().any(|x: &String| x.eq_ignore_ascii_case(t)) {
-                out_list.push(t.to_string());
+            let parts: Vec<&str> = line.trim().splitn(3, '|').collect();
+            if parts.len() == 3 && !parts[0].is_empty() {
+                if !out_list.iter().any(|x| x.0.eq_ignore_ascii_case(parts[0])) {
+                    out_list.push((parts[0].to_string(), parts[1].to_string(), parts[2].to_string()));
+                }
             }
         }
     }
@@ -427,7 +478,7 @@ Get-ChildItem -Path $dir -Filter '*.lnk' | ForEach-Object {
 }
 
 #[cfg(not(windows))]
-fn read_windows_pinned_exes() -> Vec<String> { vec![] }
+fn read_windows_pinned_exes() -> Vec<(String, String, String)> { vec![] }
 
 fn widget_default_size(id: &str) -> (f64, f64) {
     match id {
@@ -585,6 +636,10 @@ pub fn run() {
             minimize_app,
             close_app,
             toggle_pin_app,
+            trigger_win_task_view,
+            paste_clipboard_text,
+            copy_files_to_clipboard,
+            browse_shelf_files,
             copy_to_clipboard,
             toggle_coffee,
             load_notes,

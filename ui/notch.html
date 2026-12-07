@@ -9,7 +9,16 @@
     display: flex; justify-content: center; align-items: flex-start; color: var(--text);
   }
 
-  .wrap { position: relative; transition: all 0.24s cubic-bezier(0.22, 1.12, 0.36, 1); }
+  .wrap { position: relative; border-radius: 0 0 17px 17px; transition: all 0.24s cubic-bezier(0.22, 1.12, 0.36, 1); }
+  .wrap.r-arrow { border-radius: 0 0 11px 11px; }
+  .wrap.r-compact { border-radius: 0 0 14px 14px; }
+  .wrap.r-resting { border-radius: 0 0 17px 17px; }
+  .wrap.r-banner { border-radius: 0 0 18px 18px; }
+  .wrap.r-expanded { border-radius: 0 0 24px 24px; }
+  .wrap.island.r-resting { border-radius: 18px; }
+  .wrap.island.r-compact { border-radius: 14px; }
+  .wrap.island.r-banner { border-radius: 22px; }
+  .wrap.island.r-expanded { border-radius: 24px; }
   .wrap.island { margin-top: 8px; }
 
   /* Animated Edge Light */
@@ -246,7 +255,7 @@
           <!-- FILE SHELF -->
           <div id="p-files" class="pane">
             <div class="card" style="height:100%;gap:8px">
-              <div class="clbl"><span>File Shelf — Drop files here</span><button class="pbtn" id="f-clr">Clear</button></div>
+              <div class="clbl"><span>File Shelf — Drag &amp; drop files here</span><div style="display:flex;gap:5px"><button class="pbtn" id="f-brw">Browse</button><button class="pbtn pri" id="f-cpy">Copy Files</button><button class="pbtn" id="f-clr">Clear</button></div></div>
               <div id="f-list" class="slist"></div>
             </div>
           </div>
@@ -345,7 +354,7 @@ function renderState() {
   if (next !== mode) { mode = next; setBounds(mode); }
 
   const isPill = cfg.notchShape === 'pill';
-  wrap.className = 'wrap' + (isPill ? ' island' : '');
+  wrap.className = 'wrap r-' + mode + (isPill ? ' island' : '');
   const showEdge = cfg.glowEnabled && (cfg.edgeLightWhen === 'always' || mode === 'expanded' || mode === 'banner');
 
   if (showEdge) {
@@ -522,9 +531,10 @@ function renderClip() {
   document.getElementById('h-cc').textContent = `${clipHist.length} items`;
   document.getElementById('h-cl').textContent = clipHist[0] || 'Copy text anywhere to save here';
   document.getElementById('c-list').innerHTML = list.length ? list.map((t, i) =>
-    `<div class="litem" data-i="${i}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.replace(/</g,'&lt;')}</span><span class="sub">Copy</span></div>`
+    `<div class="litem" data-pi="${i}" title="Click to paste directly into your active app"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${t.replace(/</g,'&lt;')}</span><button class="pbtn" data-ci="${i}" style="padding:2px 8px;font-size:10px">Copy</button><span class="sub" style="color:var(--accent);font-weight:700">Paste</span></div>`
   ).join('') : '<div class="sub" style="padding:10px">Clipboard history empty</div>';
-  document.querySelectorAll('#c-list .litem').forEach(el => el.onclick = () => invoke('copy_to_clipboard', { text: list[+el.dataset.i] }));
+  document.querySelectorAll('[data-ci]').forEach(b => b.onclick = e => { e.stopPropagation(); invoke('copy_to_clipboard', { text: list[+b.dataset.ci] }); });
+  document.querySelectorAll('[data-pi]').forEach(el => el.onclick = () => { expanded = false; pinned = false; renderState(); invoke('paste_clipboard_text', { text: list[+el.dataset.pi] }); });
 }
 document.getElementById('c-q').oninput = renderClip;
 
@@ -536,6 +546,14 @@ function renderFiles() {
   document.querySelectorAll('#f-list .litem').forEach(el => el.onclick = () => invoke('open_path', { path: shelf[+el.dataset.fi].path }));
 }
 document.getElementById('f-clr').onclick = () => { shelf = []; renderFiles(); };
+document.getElementById('f-brw').onclick = async () => {
+  const paths = await invoke('browse_shelf_files');
+  (paths || []).forEach(p => { const name = p.split(/[\\/]/).pop(); shelf.unshift({ path: p, name }); });
+  renderFiles();
+};
+document.getElementById('f-cpy').onclick = () => {
+  if (shelf.length) invoke('copy_files_to_clipboard', { paths: shelf.map(f => f.path) });
+};
 
 // Notes
 document.getElementById('n-box').oninput = e => invoke('save_notes', { text: e.target.value });
