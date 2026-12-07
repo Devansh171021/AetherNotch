@@ -2,7 +2,7 @@ mod config;
 mod wallpaper;
 mod win32;
 
-use config::AppConfig;
+use config::{AppConfig, WidgetPlacement};
 use serde::Serialize;
 use std::fs;
 use std::path::Path;
@@ -12,7 +12,7 @@ use std::time::Duration;
 use sysinfo::System;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, WindowEvent};
+use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use wallpaper::WallpaperInfo;
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use win32::{BatteryStatus, DesktopState, PixelColor, RunningApp};
@@ -23,6 +23,7 @@ struct AppState {
     clipboard: Mutex<Vec<String>>,
     coffee_on: Mutex<bool>,
     media: Mutex<MediaInfo>,
+    win_pinned: Mutex<Vec<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -92,6 +93,11 @@ fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
             let _ = tb.show();
         } else {
             let _ = tb.hide();
+        }
+    }
+    for w in &cfg.active_widgets {
+        if let Some(win) = app.get_webview_window(&format!("widget-{}", w.id)) {
+            let _ = win.set_ignore_cursor_events(cfg.widgets_locked);
         }
     }
     let _ = app.emit("config-changed", &cfg);
@@ -263,7 +269,21 @@ fn get_dock_apps(state: State<AppState>) -> DockPayload {
     let mut pinned = Vec::new();
     let mut pinned_lower = std::collections::HashSet::new();
 
-    for exe in &cfg.pinned_app_paths {
+    let mut merged_pins: Vec<String> = Vec::new();
+    if cfg.sync_windows_pinned {
+        for p in state.win_pinned.lock().unwrap().iter() {
+            if !merged_pins.iter().any(|x| x.eq_ignore_ascii_case(p)) {
+                merged_pins.push(p.clone());
+            }
+        }
+    }
+    for p in &cfg.pinned_app_paths {
+        if !merged_pins.iter().any(|x| x.eq_ignore_ascii_case(p)) {
+            merged_pins.push(p.clone());
+        }
+    }
+
+    for exe in &merged_pins {
         if !Path::new(exe).exists() {
             continue;
         }
@@ -370,6 +390,111 @@ fn save_notes(text: String) {
     let _ = fs::write(path, text);
 }
 
+
+#[cfg(windows)]
+fn read_windows_pinned_exes() -> Vec<String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    let ps = r#"
+$dir = Join-Path $env:APPDATA 'Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar'
+if (-not (Test-Path $dir)) { exit }
+$sh = New-Object -ComObject WScript.Shell
+Get-ChildItem -Path $dir -Filter '*.lnk' | ForEach-Object {
+  try {
+    $t = $sh.CreateShortcut($_.FullName).TargetPath
+    if ($t -and (Test-Path $t) -and $t.EndsWith('.exe')) { Write-Output $t }
+  } catch {}
+}
+"#;
+    let mut out_list = Vec::new();
+    if let Ok(out) = Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+    {
+        for line in String::from_utf8_lossy(&out.stdout).lines() {
+            let t = line.trim();
+            if !t.is_empty() && !out_list.iter().any(|x: &String| x.eq_ignore_ascii_case(t)) {
+                out_list.push(t.to_string());
+            }
+        }
+    }
+    out_list
+}
+
+#[cfg(not(windows))]
+fn read_windows_pinned_exes() -> Vec<String> { vec![] }
+
+fn widget_default_size(id: &str) -> (f64, f64) {
+    match id {
+        "monolith" => (240.0, 175.0),
+        "weekday-script" => (300.0, 150.0),
+        "neo-tokyo" => (260.0, 130.0),
+        "greeting" => (290.0, 125.0),
+        "vitals" => (290.0, 130.0),
+        "year-progress" => (270.0, 110.0),
+        "weather" => (250.0, 140.0),
+        _ => (260.0, 150.0),
+    }
+}
+
+fn spawn_widget_window(app: &AppHandle, pl: &WidgetPlacement, locked: bool) {
+    let label = format!("widget-{}", pl.id);
+    if app.get_webview_window(&label).is_some() {
+        return;
+    }
+    let url = WebviewUrl::App(format!("widget.html?id={}", pl.id).into());
+    if let Ok(win) = WebviewWindowBuilder::new(app, &label, url)
+        .title("")
+        .inner_size(pl.width, pl.height)
+        .position(pl.left, pl.top)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .skip_taskbar(true)
+        .resizable(false)
+        .build()
+    {
+        let _ = win.set_ignore_cursor_events(locked);
+    }
+}
+
+#[tauri::command]
+fn toggle_widget(app: AppHandle, state: State<AppState>, id: String) {
+    let label = format!("widget-{}", id);
+    let mut cfg = state.config.lock().unwrap();
+    if let Some(win) = app.get_webview_window(&label) {
+        let _ = win.close();
+        cfg.active_widgets.retain(|w| w.id != id);
+    } else {
+        let (w, h) = widget_default_size(&id);
+        let idx = cfg.active_widgets.len();
+        let pl = WidgetPlacement {
+            id: id.clone(),
+            left: 54.0 + ((idx % 3) as f64) * 300.0,
+            top: 86.0 + ((idx / 3) as f64) * 195.0,
+            width: w,
+            height: h,
+        };
+        spawn_widget_window(&app, &pl, cfg.widgets_locked);
+        cfg.active_widgets.push(pl);
+    }
+    cfg.save();
+    let clone = cfg.clone();
+    drop(cfg);
+    let _ = app.emit("config-changed", &clone);
+}
+
+#[tauri::command]
+fn save_widget_pos(state: State<AppState>, id: String, left: f64, top: f64) {
+    let mut cfg = state.config.lock().unwrap();
+    if let Some(pl) = cfg.active_widgets.iter_mut().find(|w| w.id == id) {
+        pl.left = left;
+        pl.top = top;
+        cfg.save();
+    }
+}
+
 #[tauri::command]
 fn open_path(path: String) {
     #[cfg(windows)]
@@ -403,6 +528,7 @@ pub fn run() {
             clipboard: Mutex::new(Vec::new()),
             coffee_on: Mutex::new(false),
             media: Mutex::new(MediaInfo::default()),
+            win_pinned: Mutex::new(read_windows_pinned_exes()),
         })
         .invoke_handler(tauri::generate_handler![
             get_config,
@@ -432,6 +558,8 @@ pub fn run() {
             toggle_coffee,
             load_notes,
             save_notes,
+            toggle_widget,
+            save_widget_pos,
             open_path
         ])
         .setup(move |app| {
@@ -505,6 +633,11 @@ pub fn run() {
                 } else {
                     let _ = tb.hide();
                 }
+            }
+
+            // Restore saved Desktop Widgets
+            for pl in &cfg.active_widgets {
+                spawn_widget_window(app.handle(), pl, cfg.widgets_locked);
             }
 
             // Background telemetry, clipboard & wallpaper-change watcher

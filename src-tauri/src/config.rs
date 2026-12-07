@@ -4,25 +4,36 @@ use std::path::PathBuf;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct WidgetPlacement {
+    pub id: String,
+    pub left: f64,
+    pub top: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AppConfig {
     // Core Modules
     pub enable_notch: bool,
     pub enable_taskbar: bool,
     pub launch_at_startup: bool,
 
-    // General
-    pub time_format: String,     // system | 12h | 24h
-    pub temp_unit: String,       // c | f
+    // General & Location Weather
+    pub time_format: String,
+    pub temp_unit: String,
+    pub weather_city_override: String,
     pub hover_open_delay_ms: u64,
     pub close_delay_ms: u64,
 
-    // Notch Visibility & Style (Vayr-grade)
-    pub visibility_mode: String,     // always | smart | minimal | hidden
-    pub maximized_behavior: String,  // arrow | mini
-    pub notch_style: String,         // line | notch | island
-    pub notch_shape: String,         // default | compact | wide | circular
-    pub notch_size_percent: u32,     // 75..130
-    pub opens_on: String,            // hover | click
+    // Notch Visibility & Style
+    pub visibility_mode: String,
+    pub maximized_behavior: String,
+    pub notch_style: String,
+    pub notch_shape: String,
+    pub notch_size_percent: u32,
+    pub opens_on: String,
     pub hide_on_fullscreen: bool,
     pub show_events_over_apps: bool,
     pub scroll_switches_tabs: bool,
@@ -30,7 +41,7 @@ pub struct AppConfig {
     // Cozy Cat Pet & Eyes
     pub enable_cat_pet: bool,
     pub enable_eyes: bool,
-    pub eyes_style: String, // amber | classic | bubble | jade
+    pub eyes_style: String,
 
     // Closed State
     pub show_closed_time: bool,
@@ -39,33 +50,42 @@ pub struct AppConfig {
 
     // Edge Light
     pub edge_light_enabled: bool,
-    pub edge_light_style: String, // comet | twin | breathe
+    pub edge_light_style: String,
     pub edge_light_color: String,
     pub edge_light_intensity: u32,
-    pub edge_light_speed: String, // slow | normal | fast
-    pub edge_light_when: String,  // always | events
+    pub edge_light_speed: String,
+    pub edge_light_when: String,
 
     // Appearance & Wallpaper-Adaptive
-    pub theme_preset: String,        // pureblack | ember | liquid | rose | lavender | sakura | vivid | silver
-    pub auto_wallpaper_accent: bool, // Tint accent & edge light from active Windows wallpaper
-    pub auto_wallpaper_mode: bool,   // Auto switch Dark/Light glass from wallpaper brightness
-    pub closed_opacity: u32,         // 50..100
+    pub theme_preset: String,
+    pub auto_wallpaper_accent: bool,
+    pub auto_wallpaper_mode: bool,
+    pub closed_opacity: u32,
     pub outline_enabled: bool,
-    pub outline_width: u32,          // 1..3
-    pub shadow_depth: String,        // none | subtle | medium | deep
+    pub outline_width: u32,
+    pub shadow_depth: String,
 
     // Island Bottom Dock Modules
     pub enabled_modules: Vec<String>,
 
-    // 3-Pill Obsidian Taskbar Dock
+    // Taskbar Dock (Expanded Customization Options)
+    pub taskbar_style: String,        // islands | dock | full
     pub taskbar_visibility: String,   // smart | autohide | always
+    pub taskbar_alignment: String,    // center | left
     pub taskbar_hover_effect: String, // magnify | subtle | off
     pub taskbar_edge: String,         // bottom | top
-    pub taskbar_icon_size: u32,       // 28..44
-    pub taskbar_corner_radius: u32,   // 8..26
-    pub taskbar_opacity: u32,         // 50..100
+    pub taskbar_icon_size: u32,
+    pub taskbar_corner_radius: u32,
+    pub taskbar_opacity: u32,
     pub hide_native_taskbar: bool,
+    pub sync_windows_pinned: bool,
+    pub show_taskbar_start: bool,
+    pub show_taskbar_tray: bool,
     pub pinned_app_paths: Vec<String>,
+
+    // Desktop Widgets Studio
+    pub widgets_locked: bool,
+    pub active_widgets: Vec<WidgetPlacement>,
 }
 
 impl Default for AppConfig {
@@ -76,6 +96,7 @@ impl Default for AppConfig {
             launch_at_startup: false,
             time_format: "12h".into(),
             temp_unit: "c".into(),
+            weather_city_override: String::new(),
             hover_open_delay_ms: 90,
             close_delay_ms: 260,
             visibility_mode: "smart".into(),
@@ -117,14 +138,21 @@ impl Default for AppConfig {
                 "units".into(),
                 "notes".into(),
             ],
+            taskbar_style: "islands".into(),
             taskbar_visibility: "always".into(),
+            taskbar_alignment: "center".into(),
             taskbar_hover_effect: "magnify".into(),
             taskbar_edge: "bottom".into(),
             taskbar_icon_size: 34,
             taskbar_corner_radius: 18,
             taskbar_opacity: 94,
             hide_native_taskbar: false,
+            sync_windows_pinned: true,
+            show_taskbar_start: true,
+            show_taskbar_tray: true,
             pinned_app_paths: vec![],
+            widgets_locked: false,
+            active_widgets: vec![],
         }
     }
 }

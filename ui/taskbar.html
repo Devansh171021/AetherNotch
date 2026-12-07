@@ -25,6 +25,20 @@
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255,255,255,0.08);
   }
   .center-wrap { display: flex; justify-content: center; }
+  body.align-left .center-wrap { justify-content: flex-start; }
+
+  /* Unified Floating Dock & Full Bar Styles */
+  body.style-dock .bar-grid, body.style-full .bar-grid {
+    background: var(--surface); border: 1px solid var(--border);
+    backdrop-filter: blur(var(--blur));
+    border-radius: var(--tb-rad, 18px); padding: 0 8px; height: 52px;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.54);
+  }
+  body.style-dock .bar-grid { width: auto; min-width: 480px; max-width: 96%; }
+  body.style-full .bar-grid { width: 100%; border-radius: 0; border-left: none; border-right: none; }
+  body.style-dock .pill, body.style-full .pill {
+    background: transparent !important; border: none !important; box-shadow: none !important; backdrop-filter: none !important;
+  }
 
   .icon-btn {
     position: relative; width: 38px; height: 38px; border: none; background: transparent;
@@ -78,7 +92,7 @@
 <body>
   <div id="grid" class="bar-grid">
     <!-- LEFT PILL: Real Windows Start + Search -->
-    <div class="pill">
+    <div class="pill" id="left-pill">
       <button class="icon-btn" title="Windows Start Menu" id="btn-start">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
           <rect x="1" y="1" width="6.2" height="6.2" rx="1.2" fill="#38bdf8"/>
@@ -100,7 +114,7 @@
     </div>
 
     <!-- RIGHT PILL: Background Apps (^) | Action Bar (Win+A) | Notifications (Win+N) | Show Desktop -->
-    <div class="pill">
+    <div class="pill" id="right-pill">
       <button class="icon-btn" style="width:30px;height:36px" title="Background Apps / Hidden Tray Icons (Win+B)" id="btn-tray">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
       </button>
@@ -203,6 +217,12 @@ function syncStyle() {
   document.body.classList.add('hov-' + (cfg.taskbarHoverEffect || 'magnify'));
   document.documentElement.style.setProperty('--tb-icon', (cfg.taskbarIconSize || 34) + 'px');
   document.documentElement.style.setProperty('--tb-rad', (cfg.taskbarCornerRadius || 18) + 'px');
+  document.body.classList.remove('style-islands', 'style-dock', 'style-full', 'align-left');
+  document.body.classList.add('style-' + (cfg.taskbarStyle || 'islands'));
+  if (cfg.taskbarAlignment === 'left') document.body.classList.add('align-left');
+  document.getElementById('left-pill').style.display = cfg.showTaskbarStart === false ? 'none' : 'inline-flex';
+  document.getElementById('right-pill').style.display = cfg.showTaskbarTray === false ? 'none' : 'inline-flex';
+  document.getElementById('grid').style.opacity = String(Math.max(0.45, (cfg.taskbarOpacity || 94) / 100));
   if (cfg.taskbarVisibility === 'always') grid.classList.remove('hidden-dock');
 }
 

@@ -568,18 +568,26 @@ function renderWeather() {
   document.getElementById('w-w').textContent = weather.wind + ' km/h';
 }
 
+const WMO = { 0:'Clear sky', 1:'Mostly clear', 2:'Partly cloudy', 3:'Overcast', 45:'Foggy', 51:'Light drizzle', 61:'Light rain', 63:'Rain', 65:'Heavy rain', 80:'Rain showers', 95:'Thunderstorm' };
 async function fetchWeather() {
   try {
-    const r = await fetch('https://wttr.in/?format=j1');
-    const j = await r.json();
-    const cur = j.current_condition[0];
-    weather.tempC = parseInt(cur.temp_C) || 28;
-    weather.hum = parseInt(cur.humidity) || 60;
-    weather.wind = parseInt(cur.windspeedKmph) || 10;
-    weather.desc = cur.weatherDesc[0].value || 'Clear';
-    weather.city = j.nearest_area[0].areaName[0].value || 'Local';
-    weather.hiC = parseInt(j.weather[0].maxtempC) || weather.tempC + 3;
-    weather.loC = parseInt(j.weather[0].mintempC) || weather.tempC - 4;
+    let lat, lon, city;
+    if (cfg && cfg.weatherCityOverride && cfg.weatherCityOverride.trim()) {
+      const gr = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cfg.weatherCityOverride.trim())}&count=1`)).json();
+      if (gr.results && gr.results[0]) { lat = gr.results[0].latitude; lon = gr.results[0].longitude; city = gr.results[0].name; }
+    }
+    if (lat === undefined) {
+      const geo = await (await fetch('https://ipwho.is/')).json();
+      lat = geo.latitude; lon = geo.longitude; city = geo.city || geo.region || 'Local';
+    }
+    const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`)).json();
+    weather.city = city || 'Local';
+    weather.tempC = Math.round(w.current.temperature_2m);
+    weather.hum = Math.round(w.current.relative_humidity_2m);
+    weather.wind = Math.round(w.current.wind_speed_10m);
+    weather.desc = WMO[w.current.weather_code] || 'Partly cloudy';
+    weather.hiC = Math.round(w.daily.temperature_2m_max[0]);
+    weather.loC = Math.round(w.daily.temperature_2m_min[0]);
     renderWeather();
   } catch {}
 }
@@ -595,7 +603,7 @@ async function init() {
   renderState();
   fetchWeather();
 
-  listen('config-changed', e => { cfg = e.payload; renderWeather(); renderState(); });
+  listen('config-changed', e => { const prevCity = cfg?.weatherCityOverride; cfg = e.payload; if (cfg.weatherCityOverride !== prevCity) fetchWeather(); renderWeather(); renderState(); });
   listen('wallpaper-changed', e => { wp = e.payload; syncWallpaperCard(); renderState(); });
   listen('hud-event', e => {
     if (!cfg?.showEventsOverApps) return;

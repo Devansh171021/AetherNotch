@@ -26,8 +26,6 @@ pub struct BatteryStatus {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct PixelColor {
     pub hex: String,
     pub r: u8,
