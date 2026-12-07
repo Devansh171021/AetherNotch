@@ -208,7 +208,7 @@ impl SystemIndexer {
 
             let mut score: i32 = 100;
             if item.kind == "app" {
-                score += 65;
+                score += 500;
             } else if item.kind == "folder" {
                 score += 15;
             }

@@ -283,13 +283,7 @@ async function runSearch() {
     out.push({ group: 'Instant Answer', kind: 'math', name: calc.name, sub: calc.sub, path: calc.val, badge: { txt: '=', bg: 'var(--accent)', fg: '#fff' } });
   }
 
-  if (activeFilter === 'all' || activeFilter === 'windows') {
-    dockApps.filter(a => a.running && a.title.toLowerCase().includes(ql)).slice(0, 5).forEach(a => {
-      out.push({ group: 'Open windows', kind: 'window', name: a.title, sub: a.exe, path: a.exe, hwnd: a.hwnd, icon: a.icon });
-    });
-  }
-
-  // Group Rust indexed hits cleanly: Best match / Apps / Folders / Documents & files
+  // Group Rust indexed hits cleanly: Apps FIRST, then Open windows, Folders, Files, Settings, Web!
   const rustApps = resp.hits.filter(h => h.kind === 'app');
   const rustFolders = resp.hits.filter(h => h.kind === 'folder');
   const rustFiles = resp.hits.filter(h => h.kind === 'file');
@@ -298,13 +292,19 @@ async function runSearch() {
     const seen = new Set();
     dockApps.filter(a => a.title.toLowerCase().includes(ql)).forEach(a => {
       seen.add(a.title.toLowerCase());
-      out.push({ group: 'Apps', kind: 'app', name: a.title, sub: a.exe || 'Pinned app', path: a.exe, hwnd: a.hwnd, icon: a.icon });
+      out.push({ group: 'Applications', kind: 'app', name: a.title, sub: a.exe || 'Pinned app', path: a.exe, hwnd: a.hwnd, icon: a.icon });
     });
     rustApps.forEach(a => {
       if (!seen.has(a.name.toLowerCase())) {
         seen.add(a.name.toLowerCase());
-        out.push({ group: 'Apps', kind: 'app', name: a.name, sub: a.path, path: a.path, folder: a.folder, badge: badgeFor(a.name, 'app') });
+        out.push({ group: 'Applications', kind: 'app', name: a.name, sub: a.path, path: a.path, folder: a.folder, badge: badgeFor(a.name, 'app') });
       }
+    });
+  }
+
+  if (activeFilter === 'all' || activeFilter === 'windows') {
+    dockApps.filter(a => a.running && a.title.toLowerCase().includes(ql)).slice(0, 5).forEach(a => {
+      out.push({ group: 'Open windows', kind: 'window', name: a.title, sub: a.exe, path: a.exe, hwnd: a.hwnd, icon: a.icon });
     });
   }
 

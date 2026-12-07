@@ -860,6 +860,12 @@ try {
       $seen['file explorer'] = $true
       Write-Output ('C:\Windows\explorer.exe|File Explorer|C:\Windows\explorer.exe')
     }
+    $pkgMap = @{}
+    Get-AppxPackage -ErrorAction SilentlyContinue | ForEach-Object {
+      if ($_.PackageFamilyName -and $_.InstallLocation) {
+        $pkgMap[$_.PackageFamilyName.ToLower()] = $_.InstallLocation
+      }
+    }
     Get-StartApps | ForEach-Object {
       $id = $_.AppID.Trim()
       $nm = $_.Name.Trim()
@@ -867,7 +873,40 @@ try {
         $k = $nm.ToLower()
         if (-not $seen.ContainsKey($k)) {
           $seen[$k] = $true
-          Write-Output ('shell:AppsFolder\' + $id + '|' + $nm + '|')
+          $icoPath = ''
+          try {
+            $fam = ($id -split '!')[0].ToLower()
+            $loc = $pkgMap[$fam]
+            if ($loc -and (Test-Path $loc)) {
+              $man = Join-Path $loc 'AppxManifest.xml'
+              $relLogo = ''
+              if (Test-Path $man) {
+                $xml = Get-Content $man -Raw -ErrorAction SilentlyContinue
+                if ($xml -match 'Square44x44Logo="([^"]+)"') { $relLogo = $Matches[1] }
+                elseif ($xml -match '<Logo>([^<]+)</Logo>') { $relLogo = $Matches[1] }
+              }
+              if ($relLogo) {
+                $cand = Join-Path $loc $relLogo
+                if (Test-Path $cand) { $icoPath = $cand }
+                else {
+                  $dirL = Split-Path $cand -Parent
+                  $stemL = [System.IO.Path]::GetFileNameWithoutExtension($cand)
+                  if (Test-Path $dirL) {
+                    $best = Get-ChildItem -Path $dirL -Filter ($stemL + '*.png') -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 1
+                    if ($best) { $icoPath = $best.FullName }
+                  }
+                }
+              }
+              if (-not $icoPath) {
+                $assetsDir = Join-Path $loc 'Assets'
+                if (Test-Path $assetsDir) {
+                  $best = Get-ChildItem -Path $assetsDir -Filter '*Logo*.png' -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 1
+                  if ($best) { $icoPath = $best.FullName }
+                }
+              }
+            }
+          } catch {}
+          Write-Output ('shell:AppsFolder\' + $id + '|' + $nm + '|' + $icoPath)
         }
       }
     }

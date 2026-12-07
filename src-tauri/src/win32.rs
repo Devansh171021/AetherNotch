@@ -478,6 +478,20 @@ mod imp {
             }
         }
 
+        let low = exe_path.to_lowercase();
+        if low.ends_with(".png") || low.ends_with(".jpg") || low.ends_with(".jpeg") {
+            if let Ok(bytes) = std::fs::read(exe_path) {
+                let mime = if low.ends_with(".png") { "image/png" } else { "image/jpeg" };
+                let uri = format!("data:{};base64,{}", mime, B64.encode(&bytes));
+                if let Ok(mut cache) = icon_cache().lock() {
+                    if cache.len() < 200 {
+                        cache.insert(exe_path.to_string(), uri.clone());
+                    }
+                }
+                return uri;
+            }
+        }
+
         let wide = to_wide(exe_path);
         let mut hicon: HICON = null_mut();
         let uri = unsafe {
