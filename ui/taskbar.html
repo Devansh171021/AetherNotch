@@ -112,7 +112,7 @@
   .pill {
     display: inline-flex; align-items: center; gap: 4px;
     background: var(--surface); border: 1px solid var(--border);
-    backdrop-filter: blur(var(--blur));
+    backdrop-filter: blur(28px) saturate(165%);
     border-radius: var(--tb-rad, 18px); padding: 5px 8px; height: calc(var(--tb-icon, 34px) + 18px);
     box-shadow: 0 14px 36px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255,255,255,0.08);
     transition: all 0.2s ease;
@@ -121,7 +121,7 @@
   body.align-left .center-wrap { justify-content: flex-start; }
 
   body.style-dock .bar-grid, body.style-full .bar-grid {
-    background: var(--surface); border: 1px solid var(--border); backdrop-filter: blur(var(--blur));
+    background: var(--surface); border: 1px solid var(--border); backdrop-filter: blur(28px) saturate(165%);
     border-radius: var(--tb-rad, 18px); padding: 0 8px; height: calc(var(--tb-icon, 34px) + 18px);
     box-shadow: 0 14px 36px rgba(0,0,0,0.54);
   }
@@ -140,7 +140,7 @@
     position: relative; width: 38px; height: 38px; border: none; background: transparent;
     color: var(--text); border-radius: 11px; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
-    transition: transform 0.16s cubic-bezier(0.22, 1.35, 0.36, 1), background 0.14s;
+    transition: transform 0.18s cubic-bezier(0.22, 1.4, 0.36, 1), background 0.14s, box-shadow 0.18s; will-change: transform;
   }
   .icon-btn:hover, .icon-btn.active { background: rgba(255,255,255,0.12); }
 
@@ -148,7 +148,7 @@
     position: relative; width: calc(var(--tb-icon, 34px) + 10px); height: calc(var(--tb-icon, 34px) + 10px);
     border: none; background: transparent; border-radius: 12px; cursor: pointer;
     display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-    transition: transform 0.16s cubic-bezier(0.22, 1.35, 0.36, 1), background 0.14s;
+    transition: transform 0.18s cubic-bezier(0.22, 1.4, 0.36, 1), background 0.14s, box-shadow 0.18s; will-change: transform;
   }
   .app-btn.drag-over { outline: 2px solid var(--accent); background: rgba(255,255,255,0.14); }
   .app-btn img { width: var(--tb-icon, 34px); height: var(--tb-icon, 34px); object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.45)); }
@@ -156,7 +156,8 @@
   .app-lbl { font-size: 11px; font-weight: 600; color: var(--text); max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .search-box-btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--muted); border-radius: 99px; padding: 5px 12px; height: 34px; font-size: 11.5px; cursor: pointer; }
   .search-box-btn:hover { background: rgba(255,255,255,0.12); color: var(--text); }
-  .app-btn:hover { background: rgba(255,255,255,0.1); }
+  .app-btn:hover { background: rgba(255,255,255,0.12); }
+  .app-btn:active { transform: scale(0.9) !important; }
   body.hov-magnify .app-btn:hover { transform: translateY(-6px) scale(1.22); }
   body.hov-subtle .app-btn:hover { transform: translateY(-3px) scale(1.08); }
   body.edge-top.hov-magnify .app-btn:hover { transform: translateY(6px) scale(1.22); }

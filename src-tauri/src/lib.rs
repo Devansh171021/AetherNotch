@@ -700,9 +700,22 @@ fn get_dock_apps(state: State<AppState>) -> DockPayload {
         }
     }
 
+    let win_pins_snap = state.win_pinned.lock().unwrap().clone();
     let running: Vec<RunningApp> = all_running
         .into_iter()
         .filter(|a| !pinned_lower.contains(&a.exe.to_lowercase()))
+        .map(|mut a| {
+            if a.icon.is_empty() {
+                let tl = a.title.to_lowercase();
+                if let Some((_, _, ico_src)) = win_pins_snap.iter().find(|(_, nm, _)| {
+                    let nl = nm.to_lowercase();
+                    !nl.is_empty() && (tl.contains(&nl) || nl.contains(&tl))
+                }) {
+                    a.icon = win32::extract_exe_icon_data_uri(ico_src);
+                }
+            }
+            a
+        })
         .take(14)
         .collect();
 

@@ -97,7 +97,7 @@ mod imp {
     };
     use windows_sys::Win32::UI::Shell::{ExtractIconExW, SHAppBarMessage, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        DestroyIcon, EnumWindows, FindWindowExW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
+        DestroyIcon, EnumChildWindows, EnumWindows, FindWindowExW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
         GetIconInfo, GetSystemMetrics, GetWindowLongW, GetWindowRect, GetWindowTextLengthW,
         GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed,
         PostMessageW, SendMessageTimeoutW, SetForegroundWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWLP_HWNDPARENT, ICON_BIG, ICON_SMALL2, LWA_ALPHA, SMTO_ABORTIFHUNG, WM_GETICON, WS_EX_LAYERED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SystemParametersInfoW, GWL_EXSTYLE, HICON,
@@ -489,6 +489,102 @@ mod imp {
         }
     }
 
+
+    struct ChildCtx {
+        frame_pid: u32,
+        real_pid: u32,
+    }
+
+    unsafe extern "system" fn enum_child_proc(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let ctx = &mut *(lparam as *mut ChildCtx);
+        let mut cpid = 0u32;
+        GetWindowThreadProcessId(hwnd, &mut cpid);
+        if cpid != 0 && cpid != ctx.frame_pid {
+            ctx.real_pid = cpid;
+            return 0; // found real UWP child process!
+        }
+        1
+    }
+
+    fn resolve_real_uwp_pid(hwnd: HWND, frame_pid: u32) -> u32 {
+        unsafe {
+            let mut ctx = ChildCtx { frame_pid, real_pid: 0 };
+            EnumChildWindows(hwnd, Some(enum_child_proc), &mut ctx as *mut ChildCtx as LPARAM);
+            if ctx.real_pid != 0 { ctx.real_pid } else { frame_pid }
+        }
+    }
+
+    fn find_appx_logo_png(exe_path: &str) -> Option<String> {
+        let p = std::path::Path::new(exe_path);
+        let mut dir = p.parent()?;
+        // Walk up to 2 levels looking for AppxManifest.xml or Assets/
+        for _ in 0..3 {
+            let man = dir.join("AppxManifest.xml");
+            if man.exists() {
+                if let Ok(xml) = std::fs::read_to_string(&man) {
+                    let mut rel = String::new();
+                    for pat in ["Square44x44Logo="", "Logo="", "<Logo>"] {
+                        if let Some(pos) = xml.find(pat) {
+                            let rest = &xml[pos + pat.len()..];
+                            let end_ch = if pat.starts_with('<') { '<' } else { '"' };
+                            if let Some(end) = rest.find(end_ch) {
+                                rel = rest[..end].trim().to_string();
+                                break;
+                            }
+                        }
+                    }
+                    if !rel.is_empty() {
+                        let cand = dir.join(rel.replace('/', "\\"));
+                        if cand.exists() {
+                            return Some(cand.to_string_lossy().to_string());
+                        }
+                        if let (Some(ldir), Some(stem)) = (cand.parent(), cand.file_stem().and_then(|s| s.to_str())) {
+                            if let Ok(rd) = std::fs::read_dir(ldir) {
+                                let stem_low = stem.to_lowercase();
+                                let mut best: Option<(u64, String)> = None;
+                                for ent in rd.flatten() {
+                                    let fname = ent.file_name().to_string_lossy().to_lowercase();
+                                    if fname.starts_with(&stem_low) && fname.ends_with(".png") && !fname.contains("contrast") {
+                                        let sz = ent.metadata().map(|m| m.len()).unwrap_or(0);
+                                        if best.as_ref().map(|b| sz > b.0).unwrap_or(true) {
+                                            best = Some((sz, ent.path().to_string_lossy().to_string()));
+                                        }
+                                    }
+                                }
+                                if let Some((_, path)) = best {
+                                    return Some(path);
+                                }
+                            }
+                        }
+                    }
+                }
+                // Fallback: look in Assets/ for any Logo*.png
+                let assets = dir.join("Assets");
+                if let Ok(rd) = std::fs::read_dir(&assets) {
+                    let mut best: Option<(u64, String)> = None;
+                    for ent in rd.flatten() {
+                        let fname = ent.file_name().to_string_lossy().to_lowercase();
+                        if fname.ends_with(".png") && (fname.contains("logo") || fname.contains("icon") || fname.contains("app")) && !fname.contains("splash") && !fname.contains("wide") {
+                            let sz = ent.metadata().map(|m| m.len()).unwrap_or(0);
+                            if best.as_ref().map(|b| sz > b.0).unwrap_or(true) {
+                                best = Some((sz, ent.path().to_string_lossy().to_string()));
+                            }
+                        }
+                    }
+                    if let Some((_, path)) = best {
+                        return Some(path);
+                    }
+                }
+            }
+            if let Some(parent) = dir.parent() {
+                dir = parent;
+            } else {
+                break;
+            }
+        }
+        None
+    }
+
     fn get_exe_path(pid: u32) -> String {
         unsafe {
             let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
@@ -518,6 +614,19 @@ mod imp {
         }
 
         let low = exe_path.to_lowercase();
+        if low.contains("windowsapps") || low.contains("systemapps") || low.contains("immersivecontrolpanel") {
+            if let Some(png_path) = find_appx_logo_png(exe_path) {
+                if let Ok(bytes) = std::fs::read(&png_path) {
+                    let uri = format!("data:image/png;base64,{}", B64.encode(&bytes));
+                    if let Ok(mut cache) = icon_cache().lock() {
+                        if cache.len() < 240 {
+                            cache.insert(exe_path.to_string(), uri.clone());
+                        }
+                    }
+                    return uri;
+                }
+            }
+        }
         if low.ends_with(".png") || low.ends_with(".jpg") || low.ends_with(".jpeg") {
             if let Ok(bytes) = std::fs::read(exe_path) {
                 let mime = if low.ends_with(".png") { "image/png" } else { "image/jpeg" };
@@ -666,8 +775,20 @@ mod imp {
             return 1;
         }
 
-        let exe = get_exe_path(pid);
-        let mut icon = extract_exe_icon_data_uri(&exe);
+        let mut exe = get_exe_path(pid);
+        let mut effective_pid = pid;
+        if exe.to_lowercase().ends_with("applicationframehost.exe") {
+            let real_pid = resolve_real_uwp_pid(hwnd, pid);
+            if real_pid != pid {
+                let real_exe = get_exe_path(real_pid);
+                if !real_exe.is_empty() {
+                    exe = real_exe;
+                    effective_pid = real_pid;
+                }
+            }
+        }
+        let is_frame_host = exe.to_lowercase().ends_with("applicationframehost.exe");
+        let mut icon = if is_frame_host { String::new() } else { extract_exe_icon_data_uri(&exe) };
         if icon.is_empty() {
             let mut res_ptr: usize = 0;
             let ok = SendMessageTimeoutW(hwnd, WM_GETICON, ICON_BIG as usize, 0, SMTO_ABORTIFHUNG, 60, &mut res_ptr);
@@ -679,7 +800,7 @@ mod imp {
             }
         }
 
-        let key = if !exe.is_empty() { exe.to_lowercase() } else { format!("pid:{}", pid) };
+        let key = if !exe.is_empty() && !is_frame_host { exe.to_lowercase() } else { format!("uwp:{}", title.to_lowercase()) };
         let active = hwnd == ctx.fg;
         let hwnd_i64 = hwnd as isize as i64;
         let w_item = WindowItem { hwnd: hwnd_i64, title: title.clone(), active };
@@ -696,7 +817,7 @@ mod imp {
                 key,
                 RunningApp {
                     hwnd: hwnd_i64,
-                    pid,
+                    pid: effective_pid,
                     title,
                     exe,
                     icon,
