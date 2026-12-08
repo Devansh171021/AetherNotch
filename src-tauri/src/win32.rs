@@ -523,7 +523,7 @@ mod imp {
             if man.exists() {
                 if let Ok(xml) = std::fs::read_to_string(&man) {
                     let mut rel = String::new();
-                    for pat in ["Square44x44Logo="", "Logo="", "<Logo>"] {
+                    for pat in [r#"Square44x44Logo=""#, r#"Logo=""#, "<Logo>"] {
                         if let Some(pos) = xml.find(pat) {
                             let rest = &xml[pos + pat.len()..];
                             let end_ch = if pat.starts_with('<') { '<' } else { '"' };
