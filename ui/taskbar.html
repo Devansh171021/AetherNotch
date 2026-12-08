@@ -308,11 +308,18 @@ pvStrip.addEventListener('mouseleave', () => scheduleHidePreview());
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (openFlyout) closeFlyout();
+    closeCtx();
     hidePreview();
   }
 });
+function closeCtx() {
+  if (ctx.style.display !== 'none') {
+    ctx.style.display = 'none';
+    if (!openFlyout && !pvWrap.classList.contains('open')) invoke('set_taskbar_height', { height: 84 });
+  }
+}
 window.addEventListener('click', e => {
-  ctx.style.display = 'none';
+  closeCtx();
   if (openFlyout && !flyCard.contains(e.target) && !e.target.closest('#left-pill') && !e.target.closest('#right-pill')) {
     closeFlyout();
   }
@@ -336,12 +343,13 @@ grid.addEventListener('contextmenu', e => {
   items.forEach(([lbl, fn]) => {
     const b = document.createElement('button');
     b.textContent = lbl;
-    b.onclick = () => { ctx.style.display = 'none'; fn(); };
+    b.onclick = () => { closeCtx(); fn(); };
     ctx.appendChild(b);
   });
+  invoke('set_taskbar_height', { height: 280 });
   ctx.style.display = 'flex';
-  ctx.style.left = Math.min(window.innerWidth - 170, Math.max(10, e.clientX - 70)) + 'px';
-  ctx.style.bottom = '62px';
+  ctx.style.left = Math.min(window.innerWidth - 175, Math.max(10, e.clientX - 75)) + 'px';
+  ctx.style.bottom = '68px';
 });
 
 function closeFlyout() {
@@ -656,27 +664,28 @@ function openCtx(e, app) {
   hidePreview();
   ctx.innerHTML = '';
   if (app.exe) {
-    const b0 = document.createElement('button'); b0.textContent = 'New Window'; b0.onclick = () => invoke('launch_new_instance', { exe: app.exe }); ctx.appendChild(b0);
-    const bAdm = document.createElement('button'); bAdm.textContent = 'Run as Administrator'; bAdm.onclick = () => invoke('run_as_admin', { exe: app.exe }); ctx.appendChild(bAdm);
+    const b0 = document.createElement('button'); b0.textContent = 'New Window'; b0.onclick = () => { closeCtx(); invoke('launch_new_instance', { exe: app.exe }); }; ctx.appendChild(b0);
+    const bAdm = document.createElement('button'); bAdm.textContent = 'Run as Administrator'; bAdm.onclick = () => { closeCtx(); invoke('run_as_admin', { exe: app.exe }); }; ctx.appendChild(bAdm);
     const b1 = document.createElement('button');
     b1.textContent = app.pinned ? 'Unpin from Taskbar' : 'Pin to Taskbar';
-    b1.onclick = () => invoke('toggle_pin_app', { exe: app.exe });
+    b1.onclick = () => { closeCtx(); invoke('toggle_pin_app', { exe: app.exe }); };
     ctx.appendChild(b1);
   }
   if (app.hwnd) {
-    const b2 = document.createElement('button'); b2.textContent = 'Minimize'; b2.onclick = () => invoke('minimize_app', { hwnd: app.hwnd }); ctx.appendChild(b2);
-    const b3 = document.createElement('button'); b3.textContent = 'Close Window'; b3.style.color = '#fca5a5'; b3.onclick = () => invoke('close_app', { hwnd: app.hwnd }); ctx.appendChild(b3);
+    const b2 = document.createElement('button'); b2.textContent = 'Minimize'; b2.onclick = () => { closeCtx(); invoke('minimize_app', { hwnd: app.hwnd }); }; ctx.appendChild(b2);
+    const b3 = document.createElement('button'); b3.textContent = 'Close Window'; b3.style.color = '#fca5a5'; b3.onclick = () => { closeCtx(); invoke('close_app', { hwnd: app.hwnd }); }; ctx.appendChild(b3);
   }
   if (app.windows && app.windows.length > 1) {
     const bAll = document.createElement('button');
     bAll.textContent = `Close All (${app.windows.length})`;
     bAll.style.color = '#f87171';
-    bAll.onclick = () => invoke('close_all_windows', { hwnds: app.windows.map(w => w.hwnd) });
+    bAll.onclick = () => { closeCtx(); invoke('close_all_windows', { hwnds: app.windows.map(w => w.hwnd) }); };
     ctx.appendChild(bAll);
   }
+  invoke('set_taskbar_height', { height: 280 });
   ctx.style.display = 'flex';
-  ctx.style.left = Math.min(window.innerWidth - 170, Math.max(10, e.clientX - 70)) + 'px';
-  ctx.style.bottom = '62px';
+  ctx.style.left = Math.min(window.innerWidth - 175, Math.max(10, e.clientX - 75)) + 'px';
+  ctx.style.bottom = '68px';
 }
 
 function makeAppBtn(app) {
@@ -849,7 +858,7 @@ async function init() {
     document.getElementById('bat-txt').textContent = `${tele.battery.charging ? '⚡' : ''}${tele.battery.percent}%`;
     updateTrayIcons(tele.quick);
     updateClock();
-    if (!cfg || cfg.taskbarVisibility === 'always' || openFlyout || pvWrap.classList.contains('open')) {
+    if (!cfg || cfg.taskbarVisibility === 'always' || openFlyout || pvWrap.classList.contains('open') || ctx.style.display === 'flex') {
       grid.classList.remove('hidden-dock');
       return;
     }

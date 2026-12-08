@@ -660,6 +660,10 @@ fn get_dock_apps(state: State<AppState>) -> DockPayload {
     let mut merged_pins: Vec<(String, String, String)> = Vec::new();
     if cfg.sync_windows_pinned {
         for p in state.win_pinned.lock().unwrap().iter() {
+            let low = p.0.to_lowercase();
+            if cfg.hidden_win_pins.iter().any(|h| h == &low) {
+                continue;
+            }
             if !merged_pins.iter().any(|x| x.0.eq_ignore_ascii_case(&p.0)) {
                 merged_pins.push(p.clone());
             }
@@ -736,12 +740,24 @@ fn toggle_pin_app(app: AppHandle, state: State<AppState>, exe: String) {
     if exe.is_empty() {
         return;
     }
-    let mut cfg = state.config.lock().unwrap();
     let lower = exe.to_lowercase();
-    if cfg.pinned_app_paths.iter().any(|p| p.to_lowercase() == lower) {
+    let is_win_pin = state.win_pinned.lock().unwrap().iter().any(|p| p.0.to_lowercase() == lower);
+    let mut cfg = state.config.lock().unwrap();
+    let in_custom = cfg.pinned_app_paths.iter().any(|p| p.to_lowercase() == lower);
+    let is_hidden_win = cfg.hidden_win_pins.iter().any(|h| h == &lower);
+
+    if in_custom || (is_win_pin && !is_hidden_win) {
+        // Unpin!
         cfg.pinned_app_paths.retain(|p| p.to_lowercase() != lower);
+        if is_win_pin && !is_hidden_win {
+            cfg.hidden_win_pins.push(lower);
+        }
     } else {
-        cfg.pinned_app_paths.push(exe);
+        // Pin!
+        cfg.hidden_win_pins.retain(|h| h != &lower);
+        if !is_win_pin {
+            cfg.pinned_app_paths.push(exe);
+        }
     }
     cfg.save();
     let clone = cfg.clone();
@@ -2116,8 +2132,15 @@ pub fn run() {
                 let mut last_mon_key = String::new();
 
                 loop {
-                    std::thread::sleep(Duration::from_millis(650));
+                    std::thread::sleep(Duration::from_millis(320));
                     tick += 1;
+                    {
+                        let st = handle.state::<AppState>();
+                        let c = st.config.lock().unwrap();
+                        if c.enable_taskbar && c.hide_native_taskbar {
+                            win32::enforce_native_taskbar_hidden();
+                        }
+                    }
 
                     sys.refresh_cpu_usage();
                     sys.refresh_memory();
@@ -2170,7 +2193,7 @@ pub fn run() {
                             )
                         };
                         if hide_native {
-                            win32::set_native_taskbar_visible(false);
+                            win32::enforce_native_taskbar_hidden();
                         }
                         #[cfg(windows)]
                         if pin_w && !active_ids.is_empty() {

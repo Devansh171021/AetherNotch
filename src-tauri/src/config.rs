@@ -138,6 +138,8 @@ pub struct AppConfig {
     pub taskbar_corner_radius: u32,
     pub taskbar_opacity: u32,
     pub pinned_app_paths: Vec<String>,
+    #[serde(default)]
+    pub hidden_win_pins: Vec<String>,
 
     #[serde(default)]
     pub v58_native_bar_migrated: bool,
@@ -245,6 +247,7 @@ impl Default for AppConfig {
             taskbar_corner_radius: 18,
             taskbar_opacity: 88,
             pinned_app_paths: vec![],
+            hidden_win_pins: vec![],
             v58_native_bar_migrated: true,
             enable_global_hotkeys: true,
             installed_plugins: vec![],

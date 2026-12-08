@@ -95,12 +95,12 @@ mod imp {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         keybd_event, RegisterHotKey, KEYEVENTF_KEYUP, VK_LWIN,
     };
-    use windows_sys::Win32::UI::Shell::{ExtractIconExW, SHAppBarMessage, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA};
+    use windows_sys::Win32::UI::Shell::{ExtractIconExW, SHAppBarMessage, SHGetFileInfoW, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         DestroyIcon, EnumWindows, FindWindowExW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
         GetIconInfo, GetSystemMetrics, GetWindowLongW, GetWindowRect, GetWindowTextLengthW,
         GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed,
-        PostMessageW, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWLP_HWNDPARENT, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SystemParametersInfoW, GWL_EXSTYLE, HICON,
+        PostMessageW, SendMessageTimeoutW, SetForegroundWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWLP_HWNDPARENT, ICON_BIG, ICON_SMALL2, LWA_ALPHA, SMTO_ABORTIFHUNG, WM_GETICON, WS_EX_LAYERED, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SystemParametersInfoW, GWL_EXSTYLE, HICON,
         ICONINFO, SM_CXSCREEN, SM_CYSCREEN, SPI_GETDESKWALLPAPER, SW_HIDE, SW_MINIMIZE,
         GetMessageW, MSG, SW_RESTORE, SW_SHOW, WM_CLOSE, WM_HOTKEY, WS_EX_TOOLWINDOW,
     };
@@ -337,32 +337,60 @@ mod imp {
         }
     }
 
+    unsafe fn apply_tray_visibility(hwnd: HWND, visible: bool) {
+        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        if !visible {
+            if (ex & WS_EX_LAYERED) == 0 {
+                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, (ex | WS_EX_LAYERED) as isize);
+            }
+            SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA);
+            if IsWindowVisible(hwnd) != 0 {
+                ShowWindow(hwnd, SW_HIDE);
+            }
+        } else {
+            if (ex & WS_EX_LAYERED) != 0 {
+                SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
+            }
+            ShowWindow(hwnd, SW_SHOW);
+        }
+    }
+
     pub fn set_native_taskbar_visible(visible: bool) {
-        let cmd = if visible { SW_SHOW } else { SW_HIDE };
-        let swp = SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | if visible { SWP_SHOWWINDOW } else { SWP_HIDEWINDOW };
         let cls = to_wide("Shell_TrayWnd");
         let sec = to_wide("Shell_SecondaryTrayWnd");
         unsafe {
             let hwnd = FindWindowW(cls.as_ptr(), null());
             if !hwnd.is_null() {
-                // Tell Windows 11 AppBar manager to release/reclaim taskbar work area
                 let mut abd: APPBARDATA = std::mem::zeroed();
                 abd.cbSize = std::mem::size_of::<APPBARDATA>() as u32;
                 abd.hWnd = hwnd;
                 abd.lParam = if visible { 0 } else { ABS_AUTOHIDE as isize };
                 SHAppBarMessage(ABM_SETSTATE, &mut abd);
-
-                SetWindowPos(hwnd, null_mut(), 0, 0, 0, 0, swp);
-                ShowWindow(hwnd, cmd);
+                apply_tray_visibility(hwnd, visible);
             }
             let mut prev: HWND = null_mut();
             loop {
                 let sh = FindWindowExW(null_mut(), prev, sec.as_ptr(), null());
-                if sh.is_null() {
-                    break;
-                }
-                SetWindowPos(sh, null_mut(), 0, 0, 0, 0, swp);
-                ShowWindow(sh, cmd);
+                if sh.is_null() { break; }
+                apply_tray_visibility(sh, visible);
+                prev = sh;
+            }
+        }
+    }
+
+    pub fn enforce_native_taskbar_hidden() {
+        let cls = to_wide("Shell_TrayWnd");
+        let sec = to_wide("Shell_SecondaryTrayWnd");
+        unsafe {
+            let hwnd = FindWindowW(cls.as_ptr(), null());
+            if !hwnd.is_null() {
+                apply_tray_visibility(hwnd, false);
+            }
+            let mut prev: HWND = null_mut();
+            loop {
+                let sh = FindWindowExW(null_mut(), prev, sec.as_ptr(), null());
+                if sh.is_null() { break; }
+                apply_tray_visibility(sh, false);
                 prev = sh;
             }
         }
@@ -493,15 +521,29 @@ mod imp {
         }
 
         let wide = to_wide(exe_path);
-        let mut hicon: HICON = null_mut();
         let uri = unsafe {
-            let count = ExtractIconExW(wide.as_ptr(), 0, &mut hicon, null_mut(), 1);
-            if count == 0 || hicon.is_null() {
-                String::new()
-            } else {
-                let res = hicon_to_png_data_uri(hicon);
-                DestroyIcon(hicon);
+            let mut sfi: SHFILEINFOW = std::mem::zeroed();
+            let got = SHGetFileInfoW(
+                wide.as_ptr(),
+                0,
+                &mut sfi,
+                std::mem::size_of::<SHFILEINFOW>() as u32,
+                SHGFI_ICON | SHGFI_LARGEICON,
+            );
+            if got != 0 && !sfi.hIcon.is_null() {
+                let res = hicon_to_png_data_uri(sfi.hIcon);
+                DestroyIcon(sfi.hIcon);
                 res
+            } else {
+                let mut hicon: HICON = null_mut();
+                let count = ExtractIconExW(wide.as_ptr(), 0, &mut hicon, null_mut(), 1);
+                if count == 0 || hicon.is_null() {
+                    String::new()
+                } else {
+                    let res = hicon_to_png_data_uri(hicon);
+                    DestroyIcon(hicon);
+                    res
+                }
             }
         };
 
@@ -551,8 +593,15 @@ mod imp {
             return String::new();
         }
 
+        let mut any_alpha = false;
         for px in bgra.chunks_exact_mut(4) {
             px.swap(0, 2);
+            if px[3] > 0 { any_alpha = true; }
+        }
+        if !any_alpha {
+            for px in bgra.chunks_exact_mut(4) {
+                if px[0] > 0 || px[1] > 0 || px[2] > 0 { px[3] = 255; }
+            }
         }
 
         if let Some(img) = image::RgbaImage::from_raw(w, h, bgra) {
@@ -607,9 +656,16 @@ mod imp {
         }
 
         let exe = get_exe_path(pid);
-        let icon = extract_exe_icon_data_uri(&exe);
+        let mut icon = extract_exe_icon_data_uri(&exe);
         if icon.is_empty() {
-            return 1;
+            let mut res_ptr: usize = 0;
+            let ok = SendMessageTimeoutW(hwnd, WM_GETICON, ICON_BIG as usize, 0, SMTO_ABORTIFHUNG, 60, &mut res_ptr);
+            if ok == 0 || res_ptr == 0 {
+                let _ = SendMessageTimeoutW(hwnd, WM_GETICON, ICON_SMALL2 as usize, 0, SMTO_ABORTIFHUNG, 60, &mut res_ptr);
+            }
+            if res_ptr != 0 {
+                icon = hicon_to_png_data_uri(res_ptr as HICON);
+            }
         }
 
         let key = if !exe.is_empty() { exe.to_lowercase() } else { format!("pid:{}", pid) };
@@ -769,6 +825,7 @@ mod imp {
     pub fn paste_into_last_window() {}
     pub fn send_win_key(_: Option<u8>) {}
     pub fn set_native_taskbar_visible(_: bool) {}
+    pub fn enforce_native_taskbar_hidden() {}
     pub fn focus_window(_: i64) {}
     pub fn toggle_focus_window(_: i64) {}
     pub fn minimize_window(_: i64) {}
