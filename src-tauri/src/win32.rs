@@ -95,12 +95,12 @@ mod imp {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
         keybd_event, RegisterHotKey, KEYEVENTF_KEYUP, VK_LWIN,
     };
-    use windows_sys::Win32::UI::Shell::{ExtractIconExW, SHAppBarMessage, SHGetFileInfoW, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
+    use windows_sys::Win32::UI::Shell::{ExtractIconExW, SHAppBarMessage, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA, SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         DestroyIcon, EnumWindows, FindWindowExW, FindWindowW, GetClassNameW, GetCursorPos, GetForegroundWindow,
         GetIconInfo, GetSystemMetrics, GetWindowLongW, GetWindowRect, GetWindowTextLengthW,
         GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, IsZoomed,
-        PostMessageW, SendMessageTimeoutW, SetForegroundWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWLP_HWNDPARENT, ICON_BIG, ICON_SMALL2, LWA_ALPHA, SMTO_ABORTIFHUNG, WM_GETICON, WS_EX_LAYERED, SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SWP_SHOWWINDOW, SystemParametersInfoW, GWL_EXSTYLE, HICON,
+        PostMessageW, SendMessageTimeoutW, SetForegroundWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWLP_HWNDPARENT, ICON_BIG, ICON_SMALL2, LWA_ALPHA, SMTO_ABORTIFHUNG, WM_GETICON, WS_EX_LAYERED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SystemParametersInfoW, GWL_EXSTYLE, HICON,
         ICONINFO, SM_CXSCREEN, SM_CYSCREEN, SPI_GETDESKWALLPAPER, SW_HIDE, SW_MINIMIZE,
         GetMessageW, MSG, SW_RESTORE, SW_SHOW, WM_CLOSE, WM_HOTKEY, WS_EX_TOOLWINDOW,
     };
@@ -108,6 +108,17 @@ mod imp {
     #[link(name = "user32")]
     extern "system" {
         fn PrintWindow(hwnd: HWND, hdc_blt: HDC, n_flags: u32) -> BOOL;
+    }
+
+    #[link(name = "shell32")]
+    extern "system" {
+        fn SHGetFileInfoW(
+            psz_path: *const u16,
+            dw_file_attributes: u32,
+            psfi: *mut SHFILEINFOW,
+            cb_file_info: u32,
+            u_flags: u32,
+        ) -> usize;
     }
 
     fn to_wide(s: &str) -> Vec<u16> {
