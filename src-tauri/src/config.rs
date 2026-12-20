@@ -7,6 +7,10 @@ fn default_scale() -> f64 { 1.0 }
 fn default_min_style() -> String { "handle".into() }
 fn default_min_w() -> u32 { 76 }
 fn default_min_h() -> u32 { 16 }
+fn default_mode() -> String { "standard".into() }
+fn default_display_mode() -> String { "standard".into() }
+fn default_quote_text() -> String { "Stay hungry, stay foolish.".into() }
+fn default_quote_author() -> String { "Steve Jobs".into() }
 fn default_overview_cards() -> Vec<String> {
     vec![
         "vitals".into(),
@@ -36,7 +40,17 @@ pub struct AppConfig {
     // Core Modules
     pub enable_notch: bool,
     pub enable_taskbar: bool,
+    #[serde(default = "default_true")]
+    pub enable_menubar: bool,
     pub launch_at_startup: bool,
+    #[serde(default = "default_mode")]
+    pub active_mode: String,           // standard | creator | gaming | focus | zen
+    #[serde(default = "default_display_mode")]
+    pub display_mode: String,          // standard | vivid | oled | studio | cinema | night
+    #[serde(default = "default_quote_text")]
+    pub quote_text: String,
+    #[serde(default = "default_quote_author")]
+    pub quote_author: String,
 
     // General
     pub notch_position: i32,
@@ -158,9 +172,14 @@ pub struct AppConfig {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
-            enable_notch: true,
-            enable_taskbar: false,
+            enable_notch: false,
+            enable_taskbar: true,
+            enable_menubar: true,
             launch_at_startup: false,
+            active_mode: default_mode(),
+            display_mode: default_display_mode(),
+            quote_text: default_quote_text(),
+            quote_author: default_quote_author(),
             notch_position: 0,
             monitor_mode: "primary".into(),
             auto_hide_notch: false,
@@ -175,9 +194,9 @@ impl Default for AppConfig {
             weather_city_override: String::new(),
             hover_open_delay_ms: 90,
             close_delay_ms: 260,
-            theme_mode: "dark".into(),
+            theme_mode: "midnight".into(),
             accent_source: "custom".into(),
-            custom_accent_hex: "#e11d48".into(),
+            custom_accent_hex: "#38bdf8".into(),
             notch_shape: "notch".into(),
             notch_size_percent: 100,
             black_notch: false,
@@ -216,7 +235,7 @@ impl Default for AppConfig {
                 "clipboard".into(), "files".into(), "weather".into(), "units".into(), "notes".into(),
             ],
             overview_cards: default_overview_cards(),
-            taskbar_style: "floating".into(),
+            taskbar_style: "dock".into(),
             taskbar_alignment: "center".into(),
             taskbar_search_style: "icon".into(),
             taskbar_show_task_view: true,
@@ -233,10 +252,10 @@ impl Default for AppConfig {
             taskbar_show_previews: true,
             taskbar_show_privacy: true,
             taskbar_all_monitors: false,
-            taskbar_start_mode: "windows".into(),
+            taskbar_start_mode: "aether".into(),
             taskbar_search_mode: "aether".into(),
-            taskbar_qs_mode: "windows".into(),
-            taskbar_clock_mode: "windows".into(),
+            taskbar_qs_mode: "aether".into(),
+            taskbar_clock_mode: "aether".into(),
             taskbar_visibility: "always".into(),
             show_desktop_corner: true,
             hide_native_taskbar: true,
@@ -253,7 +272,32 @@ impl Default for AppConfig {
             installed_plugins: vec![],
             widgets_pin_to_desktop: true,
             widgets_locked: false,
-            active_widgets: vec![],
+            active_widgets: vec![
+                WidgetPlacement {
+                    id: "live-dashboard".into(),
+                    left: 32.0,
+                    top: 56.0,
+                    width: 320.0,
+                    height: 142.0,
+                    scale: 1.0,
+                },
+                WidgetPlacement {
+                    id: "crypto-ticker".into(),
+                    left: 32.0,
+                    top: 214.0,
+                    width: 154.0,
+                    height: 152.0,
+                    scale: 1.0,
+                },
+                WidgetPlacement {
+                    id: "midnight-clock".into(),
+                    left: 198.0,
+                    top: 214.0,
+                    width: 154.0,
+                    height: 152.0,
+                    scale: 1.0,
+                },
+            ],
         }
     }
 }

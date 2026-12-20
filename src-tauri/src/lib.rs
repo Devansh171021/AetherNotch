@@ -10,7 +10,7 @@ use std::path::Path;
 use std::process::Command;
 use std::sync::Mutex;
 use std::time::Duration;
-use sysinfo::System;
+use sysinfo::{Disks, Networks, System};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -105,11 +105,24 @@ struct MediaInfo {
     album_art: String,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AudioOutputDevice {
+    id: String,
+    name: String,
+    active: bool,
+    status: String,
+}
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct LiveTelemetry {
     cpu: u32,
     ram: u32,
+    disk_used: u32,
+    net_up_kbps: u32,
+    net_down_kbps: u32,
+    active_app_name: String,
     battery: BatteryStatus,
     desktop: DesktopState,
     wallpaper: WallpaperInfo,
@@ -165,6 +178,14 @@ fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
             let _ = tb.show();
         } else {
             let _ = tb.hide();
+        }
+    }
+    if let Some(mb) = app.get_webview_window("menubar") {
+        if cfg.enable_menubar {
+            position_menubar(&mb, 38.0);
+            let _ = mb.show();
+        } else {
+            let _ = mb.hide();
         }
     }
     sync_secondary_taskbars(&app, &cfg);
@@ -585,6 +606,244 @@ fn trigger_show_desktop() {
     win32::send_win_key(Some(0x44)); // Win+D (Show Desktop)
 }
 
+#[tauri::command]
+fn trigger_win_cast() {
+    win32::send_win_key(Some(0x4B)); // Win+K (Cast / Connect)
+}
+
+#[tauri::command]
+fn trigger_window_split(side: String) {
+    let vk = if side == "right" { 0x27 } else { 0x25 }; // VK_RIGHT / VK_LEFT
+    win32::send_win_key(Some(vk));
+}
+
+#[tauri::command]
+fn trigger_screen_record() {
+    win32::send_win_alt_key(0x52); // Win+Alt+R (Xbox Game Bar Record)
+}
+
+#[tauri::command]
+fn trigger_stage_focus() {
+    win32::stage_minimize_others();
+}
+
+#[tauri::command]
+fn open_calculator() {
+    #[cfg(windows)]
+    { let _ = Command::new("cmd").args(["/C", "start", "", "calc.exe"]).spawn(); }
+}
+
+#[tauri::command]
+fn set_menubar_height(app: AppHandle, height: f64) {
+    if let Some(mb) = app.get_webview_window("menubar") {
+        position_menubar(&mb, height.clamp(36.0, 560.0));
+    }
+}
+
+#[tauri::command]
+async fn get_audio_output_devices() -> Vec<AudioOutputDevice> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let ps = r#"
+$code = @'
+using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+public class AudioDevList {
+  [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator {}
+  [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceEnumerator {
+    [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IMMDeviceCollection ppDevices);
+    [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice ppDevice);
+  }
+  [Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceCollection {
+    [PreserveSig] int GetCount(out uint pcDevices);
+    [PreserveSig] int Item(uint nDevice, out IMMDevice ppDevice);
+  }
+  [Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDevice {
+    [PreserveSig] int Activate(ref Guid iid, int dwClsCtx, IntPtr pActivationParams, [MarshalAs(UnmanagedType.IUnknown)] out object ppInterface);
+    [PreserveSig] int OpenPropertyStore(int stgmAccess, out IPropertyStore ppProperties);
+    [PreserveSig] int GetId([MarshalAs(UnmanagedType.LPWStr)] out string ppstrId);
+  }
+  [Guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IPropertyStore {
+    [PreserveSig] int GetCount(out uint cProps);
+    [PreserveSig] int GetAt(uint iProp, out PROPERTYKEY pkey);
+    [PreserveSig] int GetValue(ref PROPERTYKEY key, out PROPVARIANT pv);
+  }
+  [StructLayout(LayoutKind.Sequential)] struct PROPERTYKEY { public Guid fmtid; public uint pid; }
+  [StructLayout(LayoutKind.Sequential)] struct PROPVARIANT { public ushort vt; public ushort r1, r2, r3; public IntPtr val; public IntPtr val2; }
+  public static string List() {
+    var list = new List<string>();
+    var en = (IMMDeviceEnumerator)(new MMDeviceEnumerator());
+    IMMDevice defDev; string defId = "";
+    if (en.GetDefaultAudioEndpoint(0, 1, out defDev) == 0 && defDev != null) defDev.GetId(out defId);
+    IMMDeviceCollection col;
+    if (en.EnumAudioEndpoints(0, 1, out col) != 0) return "";
+    uint cnt = 0; col.GetCount(out cnt);
+    var pkName = new PROPERTYKEY { fmtid = new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), pid = 14 };
+    for (uint i = 0; i < cnt; i++) {
+      IMMDevice dev; if (col.Item(i, out dev) != 0 || dev == null) continue;
+      string id = ""; dev.GetId(out id);
+      string name = "Audio Output " + (i + 1);
+      IPropertyStore ps;
+      if (dev.OpenPropertyStore(0, out ps) == 0 && ps != null) {
+        PROPVARIANT pv;
+        if (ps.GetValue(ref pkName, out pv) == 0 && pv.vt == 31 && pv.val != IntPtr.Zero) {
+          name = Marshal.PtrToStringUni(pv.val) ?? name;
+        }
+      }
+      bool act = (!string.IsNullOrEmpty(defId) && id == defId);
+      list.Add(id + "|" + name + "|" + (act ? "1" : "0"));
+    }
+    return string.Join("\n", list);
+  }
+}
+'@
+Add-Type -TypeDefinition $code -Language CSharp -ErrorAction SilentlyContinue
+[AudioDevList]::List()
+"#;
+        if let Ok(out) = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps])
+            .creation_flags(0x08000000)
+            .output()
+        {
+            let mut devs = Vec::new();
+            for line in String::from_utf8_lossy(&out.stdout).lines() {
+                let p: Vec<&str> = line.trim().splitn(3, '|').collect();
+                if p.len() == 3 && !p[1].is_empty() {
+                    let active = p[2] == "1";
+                    devs.push(AudioOutputDevice {
+                        id: p[0].to_string(),
+                        name: p[1].to_string(),
+                        active,
+                        status: if active { "Default Output".into() } else { "Ready".into() },
+                    });
+                }
+            }
+            devs.sort_by(|a, b| b.active.cmp(&a.active));
+            return devs;
+        }
+    }
+    vec![]
+}
+
+#[tauri::command]
+async fn set_audio_output_device(id: String) -> bool {
+    #[cfg(windows)]
+    {
+        if id.is_empty() { return false; }
+        use std::os::windows::process::CommandExt;
+        let esc = id.replace("'", "''");
+        let ps = format!(r#"
+$code = @'
+using System;
+using System.Runtime.InteropServices;
+[ComImport, Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")] class PolicyConfigClient {{}}
+[Guid("f8679f50-850a-41cf-9c72-430f290290c8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IPolicyConfig {{
+  int f0(); int f1(); int f2(); int f3(); int f4(); int f5(); int f6(); int f7(); int f8(); int f9();
+  [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string wszDeviceId, int eRole);
+}}
+public class AudioSwitch {{
+  public static int Switch(string devId) {{
+    var pc = (IPolicyConfig)(new PolicyConfigClient());
+    int r0 = pc.SetDefaultEndpoint(devId, 0);
+    pc.SetDefaultEndpoint(devId, 1);
+    pc.SetDefaultEndpoint(devId, 2);
+    return r0;
+  }}
+}}
+'@
+Add-Type -TypeDefinition $code -Language CSharp -ErrorAction SilentlyContinue
+Write-Output ([AudioSwitch]::Switch('{esc}'))
+"#, esc = esc);
+        if let Ok(out) = Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(0x08000000)
+            .output()
+        {
+            return String::from_utf8_lossy(&out.stdout).trim() == "0";
+        }
+    }
+    false
+}
+
+#[tauri::command]
+async fn apply_mode_preset(app: AppHandle, state: State<'_, AppState>, mode: String) -> Result<(), String> {
+    let presets: Vec<(&str, f64, f64)> = match mode.as_str() {
+        "creator" => vec![
+            ("live-dashboard", 32.0, 56.0),
+            ("now-playing", 32.0, 212.0),
+            ("sticky-note", 32.0, 344.0),
+            ("midnight-clock", 368.0, 56.0),
+        ],
+        "gaming" => vec![
+            ("vitals", 32.0, 56.0),
+            ("midnight-clock", 338.0, 56.0),
+        ],
+        "focus" => vec![
+            ("pomodoro", 32.0, 56.0),
+            ("midnight-clock", 288.0, 56.0),
+            ("mini-calendar", 32.0, 266.0),
+            ("sticky-note", 298.0, 266.0),
+        ],
+        "zen" => vec![],
+        _ => vec![ // standard (video default!)
+            ("live-dashboard", 32.0, 56.0),
+            ("crypto-ticker", 32.0, 214.0),
+            ("midnight-clock", 198.0, 214.0),
+        ],
+    };
+
+    let (old_ids, locked, new_placements, clone) = {
+        let mut cfg = state.config.lock().unwrap();
+        let old_ids: Vec<String> = cfg.active_widgets.iter().map(|w| w.id.clone()).collect();
+        let new_placements: Vec<WidgetPlacement> = presets
+            .iter()
+            .map(|(id, left, top)| {
+                let (w, h) = widget_default_size(id);
+                WidgetPlacement {
+                    id: (*id).to_string(),
+                    left: *left,
+                    top: *top,
+                    width: w,
+                    height: h,
+                    scale: 1.0,
+                }
+            })
+            .collect();
+        cfg.active_mode = mode.clone();
+        cfg.taskbar_dnd = mode == "focus" || mode == "gaming";
+        cfg.active_widgets = new_placements.clone();
+        cfg.save();
+        (old_ids, cfg.widgets_locked, new_placements, cfg.clone())
+    };
+
+    for oid in old_ids {
+        if let Some(w) = app.get_webview_window(&format!("widget-{}", oid)) {
+            let _ = w.close();
+        }
+    }
+    for pl in &new_placements {
+        spawn_widget_window(&app, pl, locked);
+    }
+
+    if mode == "gaming" {
+        let _ = set_power_mode("perf".into()).await;
+    } else if mode == "zen" {
+        let _ = set_power_mode("saver".into()).await;
+    } else {
+        let _ = set_power_mode("balanced".into()).await;
+    }
+
+    let _ = app.emit("config-changed", &clone);
+    Ok(())
+}
+
 
 #[tauri::command]
 fn run_system_tool(tool: String) {
@@ -969,6 +1228,9 @@ fn read_windows_pinned_exes() -> Vec<(String, String, String)> { vec![] }
 
 fn widget_default_size(id: &str) -> (f64, f64) {
     match id {
+        "live-dashboard" => (320.0, 142.0),
+        "crypto-ticker" => (154.0, 152.0),
+        "midnight-clock" => (154.0, 152.0),
         "monolith" => (240.0, 175.0),
         "weekday-script" => (300.0, 150.0),
         "neo-tokyo" => (260.0, 130.0),
@@ -1639,10 +1901,13 @@ fn hide_floating_panels(app: AppHandle) {
             let _ = w.hide();
         }
     }
+    if let Some(mb) = app.get_webview_window("menubar") {
+        position_menubar(&mb, 38.0);
+    }
 }
 
 #[tauri::command]
-fn toggle_floating_panel(app: AppHandle, kind: String) {
+fn toggle_floating_panel(app: AppHandle, kind: String, anchor: Option<String>) {
     let all = ["start", "search", "quicksettings"];
     let mut was_visible = false;
     if let Some(target) = app.get_webview_window(&kind) {
@@ -1653,18 +1918,25 @@ fn toggle_floating_panel(app: AppHandle, kind: String) {
             let _ = w.hide();
         }
     }
+    if let Some(mb) = app.get_webview_window("menubar") {
+        position_menubar(&mb, 38.0);
+    }
     if was_visible {
         return;
     }
     if let Some(win) = app.get_webview_window(&kind) {
         if let Ok(Some(mon)) = app.primary_monitor() {
             let scale = mon.scale_factor();
+            let mx = mon.position().x as f64 / scale;
+            let my = mon.position().y as f64 / scale;
             let sw = mon.size().width as f64 / scale;
             let sh = mon.size().height as f64 / scale;
+            let is_top = anchor.as_deref() == Some("top");
             let (w_sz, h_sz, x, y) = match kind.as_str() {
-                "start" => (580.0, 560.0, (sw - 580.0) / 2.0, (sh - 560.0 - 78.0).max(20.0)),
-                "search" => (760.0, 500.0, (sw - 760.0) / 2.0, (sh - 500.0) / 2.0 - 24.0),
-                _ => (360.0, 456.0, (sw - 360.0 - 14.0).max(12.0), (sh - 456.0 - 78.0).max(20.0)),
+                "start" => (sw, (sh - 34.0).max(500.0), mx, my + 34.0),
+                "search" => (760.0, 500.0, mx + (sw - 760.0) / 2.0, my + (sh - 500.0) / 2.0 - 24.0),
+                _ if is_top => (368.0, 592.0, mx + (sw - 368.0 - 12.0).max(12.0), my + 38.0),
+                _ => (368.0, 592.0, mx + (sw - 368.0 - 14.0).max(12.0), my + (sh - 592.0 - 78.0).max(38.0)),
             };
             let _ = win.set_size(LogicalSize::new(w_sz, h_sz));
             let _ = win.set_position(LogicalPosition::new(x.round(), y.round()));
@@ -1893,6 +2165,22 @@ fn sync_secondary_taskbars(app: &AppHandle, cfg: &AppConfig) {
     }
 }
 
+fn position_menubar(mb: &tauri::WebviewWindow, height: f64) {
+    let mon_opt = mb
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| mb.primary_monitor().ok().flatten());
+    if let Some(mon) = mon_opt {
+        let scale = mon.scale_factor();
+        let mx = mon.position().x as f64 / scale;
+        let my = mon.position().y as f64 / scale;
+        let sw = mon.size().width as f64 / scale;
+        let _ = mb.set_size(LogicalSize::new(sw.max(600.0), height));
+        let _ = mb.set_position(LogicalPosition::new(mx, my));
+    }
+}
+
 fn position_taskbar(tb: &tauri::WebviewWindow, cfg: &AppConfig) {
     if let Ok(Some(mon)) = tb.current_monitor() {
         let scale = mon.scale_factor();
@@ -1965,6 +2253,15 @@ pub fn run() {
             trigger_win_action_bar,
             trigger_win_tray_overflow,
             trigger_show_desktop,
+            trigger_win_cast,
+            trigger_window_split,
+            trigger_screen_record,
+            trigger_stage_focus,
+            open_calculator,
+            set_menubar_height,
+            get_audio_output_devices,
+            set_audio_output_device,
+            apply_mode_preset,
             run_system_tool,
             power_action,
             launch_new_instance,
@@ -2095,6 +2392,14 @@ pub fn run() {
                 }
             }
             win32::set_native_taskbar_visible(!(cfg.enable_taskbar && cfg.hide_native_taskbar));
+            if let Some(mb) = app.get_webview_window("menubar") {
+                position_menubar(&mb, 38.0);
+                if cfg.enable_menubar {
+                    let _ = mb.show();
+                } else {
+                    let _ = mb.hide();
+                }
+            }
             if let Some(tb) = app.get_webview_window("taskbar") {
                 position_taskbar(&tb, &cfg);
                 if cfg.enable_taskbar {
@@ -2116,7 +2421,7 @@ pub fn run() {
                 let enabled = hk_handle.state::<AppState>().config.lock().unwrap().enable_global_hotkeys;
                 if !enabled { return; }
                 match id {
-                    1 => toggle_floating_panel(hk_handle.clone(), "search".into()),
+                    1 => toggle_floating_panel(hk_handle.clone(), "search".into(), None),
                     2 => { let _ = hk_handle.emit("toggle-island", true); }
                     3 => open_ocr_overlay(hk_handle.clone()),
                     4 => {
@@ -2139,10 +2444,17 @@ pub fn run() {
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 let mut sys = System::new_all();
+                let mut disks = Disks::new_with_refreshed_list();
+                let mut networks = Networks::new_with_refreshed_list();
                 let mut last_clip = String::new();
                 let mut last_wp_path = String::new();
                 let mut tick: u64 = 0;
                 let mut last_mon_key = String::new();
+                let mut disk_used_pct: u32 = 0;
+                let mut net_up_kbps: u32 = 0;
+                let mut net_down_kbps: u32 = 0;
+                let mut prev_rx: u64 = 0;
+                let mut prev_tx: u64 = 0;
 
                 loop {
                     std::thread::sleep(Duration::from_millis(320));
@@ -2160,6 +2472,40 @@ pub fn run() {
                     let cpu = sys.global_cpu_usage().round() as u32;
                     let total_mem = sys.total_memory().max(1);
                     let ram = ((sys.used_memory() as f64 / total_mem as f64) * 100.0).round() as u32;
+
+                    // Network throughput (every ~1s)
+                    if tick % 3 == 0 {
+                        networks.refresh(false);
+                        let mut rx: u64 = 0;
+                        let mut tx: u64 = 0;
+                        for (_name, data) in &networks {
+                            rx = rx.saturating_add(data.total_received());
+                            tx = tx.saturating_add(data.total_transmitted());
+                        }
+                        if prev_rx > 0 && rx >= prev_rx {
+                            net_down_kbps = ((rx - prev_rx) / 1024) as u32;
+                        }
+                        if prev_tx > 0 && tx >= prev_tx {
+                            net_up_kbps = ((tx - prev_tx) / 1024) as u32;
+                        }
+                        prev_rx = rx;
+                        prev_tx = tx;
+                    }
+
+                    // Disk usage (every ~12s)
+                    if tick == 1 || tick % 38 == 0 {
+                        disks.refresh(false);
+                        let mut total_sp: u64 = 0;
+                        let mut avail_sp: u64 = 0;
+                        for d in &disks {
+                            total_sp = total_sp.saturating_add(d.total_space());
+                            avail_sp = avail_sp.saturating_add(d.available_space());
+                        }
+                        if total_sp > 0 {
+                            let used = total_sp.saturating_sub(avail_sp);
+                            disk_used_pct = ((used as f64 / total_sp as f64) * 100.0).round() as u32;
+                        }
+                    }
 
                     // Clipboard poll
                     if let Ok(mut cb) = arboard::Clipboard::new() {
@@ -2256,6 +2602,10 @@ pub fn run() {
                     let payload = LiveTelemetry {
                         cpu,
                         ram,
+                        disk_used: disk_used_pct,
+                        net_up_kbps,
+                        net_down_kbps,
+                        active_app_name: win32::get_foreground_app_name(),
                         battery: win32::get_battery_status(),
                         desktop: win32::get_desktop_state(),
                         wallpaper: st.wallpaper.lock().unwrap().clone(),

@@ -348,6 +348,92 @@ mod imp {
         }
     }
 
+    pub fn send_win_alt_key(vk: u8) {
+        unsafe {
+            keybd_event(VK_LWIN as u8, 0, 0, 0);
+            keybd_event(0x12, 0, 0, 0); // VK_MENU (Alt)
+            keybd_event(vk, 0, 0, 0);
+            keybd_event(vk, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(0x12, 0, KEYEVENTF_KEYUP, 0);
+            keybd_event(VK_LWIN as u8, 0, KEYEVENTF_KEYUP, 0);
+        }
+    }
+
+    pub fn get_foreground_app_name() -> String {
+        unsafe {
+            let fg = GetForegroundWindow();
+            if fg.is_null() { return "Finder".into(); }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(fg, &mut pid);
+            if pid == GetCurrentProcessId() {
+                let last = last_ext_fg().lock().map(|g| *g).unwrap_or(0);
+                if last == 0 { return "Finder".into(); }
+                let h = last as isize as HWND;
+                let mut lpid = 0u32;
+                GetWindowThreadProcessId(h, &mut lpid);
+                if lpid == 0 { return "Finder".into(); }
+                let exe = get_exe_path(lpid);
+                return std::path::Path::new(&exe)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .map(|s| {
+                        let low = s.to_lowercase();
+                        if low == "explorer" { "Finder".into() }
+                        else {
+                            let mut c = s.chars();
+                            match c.next() {
+                                None => "Finder".into(),
+                                Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
+                            }
+                        }
+                    })
+                    .unwrap_or_else(|| "Finder".into());
+            }
+            let mut cbuf = [0u16; 64];
+            let clen = GetClassNameW(fg, cbuf.as_mut_ptr(), cbuf.len() as i32);
+            let cls = if clen > 0 { String::from_utf16_lossy(&cbuf[..clen as usize]) } else { String::new() };
+            if cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" {
+                return "Finder".into();
+            }
+            let exe = get_exe_path(pid);
+            std::path::Path::new(&exe)
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .map(|s| {
+                    let low = s.to_lowercase();
+                    if low == "explorer" { "Finder".into() }
+                    else {
+                        let mut c = s.chars();
+                        match c.next() {
+                            None => "Finder".into(),
+                            Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
+                        }
+                    }
+                })
+                .unwrap_or_else(|| "Finder".into())
+        }
+    }
+
+    pub fn stage_minimize_others() {
+        let keep = unsafe {
+            let fg = GetForegroundWindow();
+            let mut pid = 0u32;
+            if !fg.is_null() { GetWindowThreadProcessId(fg, &mut pid); }
+            if pid == GetCurrentProcessId() {
+                last_ext_fg().lock().map(|g| *g).unwrap_or(0)
+            } else {
+                fg as isize as i64
+            }
+        };
+        for app in list_running_apps() {
+            for w in app.windows {
+                if w.hwnd != keep {
+                    minimize_window(w.hwnd);
+                }
+            }
+        }
+    }
+
     unsafe fn apply_tray_visibility(hwnd: HWND, visible: bool) {
         let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
         if !visible {
@@ -956,6 +1042,9 @@ mod imp {
     pub fn capture_window_thumbnail(_: i64) -> String { String::new() }
     pub fn paste_into_last_window() {}
     pub fn send_win_key(_: Option<u8>) {}
+    pub fn send_win_alt_key(_: u8) {}
+    pub fn get_foreground_app_name() -> String { "Finder".into() }
+    pub fn stage_minimize_others() {}
     pub fn set_native_taskbar_visible(_: bool) {}
     pub fn enforce_native_taskbar_hidden() {}
     pub fn focus_window(_: i64) {}

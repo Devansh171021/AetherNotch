@@ -157,6 +157,36 @@
   .search-box-btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--muted); border-radius: 99px; padding: 5px 12px; height: 34px; font-size: 11.5px; cursor: pointer; }
   .search-box-btn:hover { background: rgba(255,255,255,0.12); color: var(--text); }
   .app-btn:hover { background: rgba(255,255,255,0.12); }
+  .app-btn::after {
+    content: attr(data-label);
+    position: absolute; bottom: calc(100% + 12px); left: 50%;
+    transform: translateX(-50%) translateY(6px) scale(0.95);
+    padding: 4px 10px; border-radius: 8px;
+    background: rgba(12, 17, 38, 0.9); border: 1px solid rgba(148, 163, 224, 0.28);
+    color: #f4f7ff; font-size: 11px; font-weight: 600; white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6); pointer-events: none;
+    opacity: 0; transition: all 0.14s ease; z-index: 60;
+  }
+  .app-btn:hover::after { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  body.edge-top .app-btn::after { bottom: auto; top: calc(100% + 12px); }
+  .net-spd {
+    display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.15;
+    font-size: 9px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums;
+    padding: 0 5px;
+  }
+  .lang-pill {
+    font-size: 9.5px; font-weight: 800; color: var(--text); opacity: 0.85;
+    padding: 3px 6px; border-radius: 6px; letter-spacing: 0.4px;
+  }
+  .clk-badge {
+    display: inline-flex; flex-direction: column; align-items: center; line-height: 1.12;
+    padding: 4px 10px; border-radius: 10px;
+    background: linear-gradient(135deg, rgba(234, 88, 12, 0.9), rgba(220, 38, 38, 0.82));
+    color: #fff; font-variant-numeric: tabular-nums;
+    box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+  }
+  .clk-badge .clock-t { font-size: 11px; font-weight: 800; }
+  .clk-badge .clock-d { font-size: 8.5px; opacity: 0.92; color: #fff; }
   .app-btn:active { transform: scale(0.9) !important; }
   body.hov-magnify .app-btn:hover { transform: translateY(-6px) scale(1.22); }
   body.hov-subtle .app-btn:hover { transform: translateY(-3px) scale(1.08); }
@@ -254,12 +284,16 @@
         <span id="bat-txt" style="color:#4ade80;font-size:11px">100%</span>
       </button>
       <div class="sep"></div>
-      <button class="tray-btn" title="Calendar &amp; Notifications" id="btn-notif">
-        <div class="clock-col">
-          <span class="clock-t" id="clk-t">12:45 PM</span>
-          <span class="clock-d" id="clk-d">Dec 7</span>
+      <span class="net-spd" id="net-spd" title="Live network speed"><span id="net-up">↑ 0 KB/s</span><span id="net-dn">↓ 0 KB/s</span></span>
+      <span class="lang-pill">ENG</span>
+      <button class="tray-btn" style="padding:2px 4px" title="Calendar &amp; Notifications" id="btn-notif">
+        <div class="clk-badge">
+          <span class="clock-t" id="clk-t">22:42</span>
+          <span class="clock-d" id="clk-d">Wed 9</span>
         </div>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      </button>
+      <button class="icon-btn" style="width:28px;height:36px" title="AetherNotch Settings" id="btn-tb-set">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
       <button class="icon-btn" style="width:16px;height:36px;margin-left:2px" title="Show Desktop (Win+D)" id="btn-desk">
         <span style="width:2px;height:18px;border-radius:99px;background:var(--border-hi)"></span>
@@ -657,6 +691,7 @@ document.getElementById('btn-tkb').onclick = () => invoke('open_touch_keyboard')
 document.getElementById('btn-desk').onclick = () => invoke('trigger_show_desktop');
 document.getElementById('btn-tv').onclick = () => invoke('trigger_win_task_view');
 document.getElementById('btn-wid').onclick = () => invoke('open_settings_tab', { tab: 'widgets' });
+document.getElementById('btn-tb-set').onclick = () => invoke('open_settings');
 document.getElementById('btn-start').oncontextmenu = e => { e.preventDefault(); toggleFlyout('poweruser', 'flex-start'); };
 
 function openCtx(e, app) {
@@ -694,6 +729,7 @@ function makeAppBtn(app) {
   b.className = 'app-btn' + (app.active ? ' active' : '') + (!app.running ? ' not-run' : '');
   const winCount = (app.windows && app.windows.length) || (app.running ? 1 : 0);
   b.title = `${app.title}${winCount > 1 ? ` (${winCount} windows)` : ''}`;
+  b.setAttribute('data-label', app.title);
   const icoHtml = app.icon ? `<img src="${app.icon}" />` : `<span style="width:var(--tb-icon,34px);height:var(--tb-icon,34px);border-radius:9px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">${esc((app.title||'A').slice(0,2).toUpperCase())}</span>`;
   const dots = winCount > 1 ? '<span class="ind"></span><span class="ind"></span>' : '<span class="ind"></span>';
   const bdg = (cfg?.taskbarShowBadges !== false && winCount > 1) ? `<span class="app-bdg">${winCount}</span>` : '';
@@ -857,6 +893,9 @@ async function init() {
   listen('telemetry', e => {
     tele = e.payload;
     document.getElementById('bat-txt').textContent = `${tele.battery.charging ? '⚡' : ''}${tele.battery.percent}%`;
+    const fmtSpd = kb => kb >= 1024 ? `${(kb/1024).toFixed(1)} MB/s` : `${kb} KB/s`;
+    const nUp = document.getElementById('net-up'), nDn = document.getElementById('net-dn');
+    if (nUp && nDn) { nUp.textContent = `↑ ${fmtSpd(tele.netUpKbps || 0)}`; nDn.textContent = `↓ ${fmtSpd(tele.netDownKbps || 0)}`; }
     updateTrayIcons(tele.quick);
     updateClock();
     if (!cfg || cfg.taskbarVisibility === 'always' || openFlyout || pvWrap.classList.contains('open') || ctx.style.display === 'flex') {

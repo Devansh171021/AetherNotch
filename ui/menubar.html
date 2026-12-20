@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="shared/theme.css" />
+<style>
+  html, body {
+    width: 100%; height: 100%; background: transparent !important; overflow: hidden;
+    color: var(--text); font-size: 12px;
+  }
+
+  .bar {
+    height: 34px; width: 100%; padding: 0 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(8, 12, 28, 0.72);
+    border-bottom: 1px solid rgba(148, 163, 224, 0.14);
+    backdrop-filter: blur(28px) saturate(165%);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255,255,255,0.03);
+  }
+  body.is-light .bar {
+    background: rgba(246, 248, 252, 0.78);
+    border-bottom-color: rgba(15, 23, 42, 0.1);
+  }
+
+  .left, .right { display: flex; align-items: center; gap: 4px; height: 100%; }
+
+  .brand-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px;
+    border-radius: 99px; border: 1px solid rgba(56, 189, 248, 0.35);
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(59, 130, 246, 0.18));
+    color: #e0f2fe; font-size: 10.5px; font-weight: 800; letter-spacing: 0.9px;
+    cursor: pointer; margin-right: 6px; transition: all 0.16s;
+  }
+  .brand-pill:hover { filter: brightness(1.18); box-shadow: 0 0 14px rgba(56, 189, 248, 0.35); }
+  .brand-pill .gem {
+    width: 8px; height: 8px; border: 1.8px solid #38bdf8; transform: rotate(45deg);
+    display: inline-block; box-shadow: 0 0 8px #38bdf8;
+  }
+  body.is-light .brand-pill { color: #0369a1; }
+
+  .m-btn {
+    border: none; background: transparent; color: var(--text); opacity: 0.84;
+    font-size: 12px; font-weight: 500; height: 24px; padding: 0 8px; border-radius: 6px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.13s;
+  }
+  .m-btn:hover, .m-btn.active { background: rgba(255, 255, 255, 0.1); opacity: 1; }
+  .m-btn.app-name { font-weight: 700; opacity: 1; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.is-light .m-btn:hover, body.is-light .m-btn.active { background: rgba(15, 23, 42, 0.08); }
+
+  .modes-pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 23px; padding: 0 11px;
+    border-radius: 99px; border: 1px solid rgba(56, 189, 248, 0.28);
+    background: rgba(18, 42, 72, 0.56); color: #bae6fd; font-size: 11px; font-weight: 700;
+    cursor: pointer; margin-right: 4px; transition: all 0.15s;
+  }
+  .modes-pill:hover, .modes-pill.active {
+    background: rgba(14, 165, 233, 0.28); border-color: rgba(56, 189, 248, 0.65);
+    color: #fff; box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+  }
+  body.is-light .modes-pill { background: rgba(14, 165, 233, 0.14); color: #0369a1; }
+
+  .tray-ico {
+    width: 26px; height: 24px; border: none; background: transparent; color: var(--text);
+    opacity: 0.86; border-radius: 6px; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; transition: all 0.13s;
+  }
+  .tray-ico:hover, .tray-ico.active { background: rgba(255, 255, 255, 0.12); opacity: 1; }
+  .tray-ico svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  .bat-mini {
+    position: relative; width: 20px; height: 10.5px; border: 1.4px solid rgba(226, 232, 240, 0.72);
+    border-radius: 3px; padding: 1.5px; display: inline-flex; align-items: center;
+  }
+  .bat-mini::after {
+    content: ""; position: absolute; right: -3px; width: 1.8px; height: 4.5px;
+    border-radius: 0 1.5px 1.5px 0; background: rgba(226, 232, 240, 0.72);
+  }
+  .bat-mini > i { display: block; height: 100%; border-radius: 1.2px; background: #34d399; width: 80%; }
+
+  .clk-pill {
+    height: 23px; padding: 0 11px; border-radius: 99px; border: 1px solid rgba(148, 163, 224, 0.22);
+    background: rgba(255, 255, 255, 0.08); color: var(--text); font-size: 11px; font-weight: 600;
+    cursor: pointer; margin-left: 4px; font-variant-numeric: tabular-nums; transition: all 0.14s;
+    display: inline-flex; align-items: center; white-space: nowrap;
+  }
+  .clk-pill:hover { background: rgba(255, 255, 255, 0.16); border-color: rgba(203, 213, 255, 0.35); }
+  body.is-light .clk-pill { background: rgba(15, 23, 42, 0.07); border-color: rgba(15, 23, 42, 0.12); }
+
+  /* Backdrop catch-all when dropdown is open */
+  .backdrop {
+    position: fixed; inset: 34px 0 0 0; display: none; z-index: 40;
+  }
+  .backdrop.open { display: block; }
+
+  /* Shared Dropdown Glass Card */
+  .dd {
+    position: fixed; top: 40px; z-index: 60; display: none; flex-direction: column;
+    background: rgba(12, 17, 38, 0.86); border: 1px solid rgba(148, 163, 224, 0.24);
+    backdrop-filter: blur(34px) saturate(170%); border-radius: 18px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: var(--text); padding: 8px;
+    animation: dropIn 0.16s cubic-bezier(0.22, 1.15, 0.36, 1);
+  }
+  .dd.open { display: flex; }
+  body.is-light .dd { background: rgba(248, 250, 255, 0.92); border-color: rgba(15, 23, 42, 0.12); }
+  @keyframes dropIn { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  /* 1-Click Modes Dropdown */
+  #dd-modes { right: 196px; width: 256px; gap: 2px; }
+  .mode-row {
+    border: 1px solid transparent; background: transparent; color: var(--text);
+    border-radius: 11px; padding: 9px 11px; cursor: pointer; display: flex; align-items: center;
+    gap: 10px; font-size: 12px; font-weight: 600; text-align: left; transition: all 0.14s;
+  }
+  .mode-row:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(255, 255, 255, 0.1); }
+  .mode-row.active {
+    background: linear-gradient(90deg, rgba(168, 85, 247, 0.22), rgba(56, 189, 248, 0.16));
+    border-color: rgba(168, 85, 247, 0.45);
+  }
+  .mode-ico { width: 18px; text-align: center; font-size: 13px; flex-shrink: 0; }
+  .mode-chk { margin-left: auto; color: #38bdf8; font-size: 11px; font-weight: 800; }
+
+  /* Master Sound Dropdown */
+  #dd-sound { right: 112px; width: 292px; padding: 12px; gap: 10px; }
+  .snd-card {
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(148, 163, 224, 0.16);
+    border-radius: 13px; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px;
+  }
+  .snd-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; }
+  .snd-hdr span:last-child { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .sl-row { display: flex; align-items: center; gap: 9px; }
+  .sl-track {
+    position: relative; flex: 1; height: 6px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .sl-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px;
+    background: linear-gradient(90deg, #06b6d4, #8b5cf6);
+  }
+  .sl-thumb {
+    position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%;
+    background: #fff; transform: translate(-50%, -50%);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); pointer-events: none;
+  }
+  .sl-inp {
+    position: absolute; inset: -8px 0; width: 100%; height: 22px; opacity: 0; cursor: pointer; margin: 0;
+  }
+  .mute-mini {
+    border: none; background: transparent; color: var(--text); opacity: 0.85;
+    width: 24px; height: 24px; border-radius: 7px; cursor: pointer; font-size: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .mute-mini:hover { background: rgba(255, 255, 255, 0.12); opacity: 1; }
+  .dev-lbl { font-size: 9.5px; font-weight: 700; letter-spacing: 0.8px; color: var(--muted); text-transform: uppercase; padding: 0 2px; }
+  .dev-row {
+    border: 1px solid transparent; background: rgba(255, 255, 255, 0.03); color: var(--text);
+    border-radius: 10px; padding: 8px 10px; cursor: pointer; display: flex; align-items: center;
+    gap: 9px; text-align: left; transition: all 0.13s;
+  }
+  .dev-row:hover { background: rgba(255, 255, 255, 0.09); border-color: rgba(148, 163, 224, 0.2); }
+  .dev-row.active { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.36); }
+  .dev-ico {
+    width: 26px; height: 26px; border-radius: 8px; background: rgba(255, 255, 255, 0.08);
+    display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0;
+  }
+  .dev-row.active .dev-ico { background: rgba(16, 185, 129, 0.24); color: #34d399; }
+  .dev-meta { flex: 1; min-width: 0; }
+  .dev-name { font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev-sub { font-size: 9.5px; color: var(--muted); }
+  .dev-badge {
+    font-size: 9px; font-weight: 800; padding: 2px 7px; border-radius: 99px;
+    background: rgba(16, 185, 129, 0.22); color: #4ade80; border: 1px solid rgba(16, 185, 129, 0.4);
+  }
+  .dd-foot {
+    border: 1px solid rgba(148, 163, 224, 0.2); background: rgba(255, 255, 255, 0.06);
+    color: var(--text); border-radius: 10px; padding: 7px; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: all 0.13s;
+  }
+  .dd-foot:hover { background: rgba(255, 255, 255, 0.13); }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="left">
+      <button class="brand-pill" id="btn-brand" title="Open Instant App Launchpad">
+        <span class="gem"></span>AETHER
+      </button>
+      <button class="m-btn app-name" id="lbl-app">Finder</button>
+      <button class="m-btn" id="m-file" title="File Explorer">File</button>
+      <button class="m-btn" id="m-edit" title="Search Everything">Edit</button>
+      <button class="m-btn" id="m-view" title="Task View">View</button>
+      <button class="m-btn" id="m-win" title="Show Desktop">Window</button>
+      <button class="m-btn" id="m-help" title="AetherNotch Settings">Help</button>
+    </div>
+
+    <div class="right">
+      <button class="modes-pill" id="btn-modes" title="1-Click Desktop Modes">⚡ Modes</button>
+      <button class="tray-ico" id="btn-tray" title="Hidden Tray Icons">
+        <svg viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></svg>
+      </button>
+      <button class="tray-ico" id="btn-vol" title="Master Sound &amp; Output Devices">
+        <svg id="vol-svg" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </button>
+      <button class="tray-ico" id="btn-bat" title="Power &amp; Battery">
+        <span class="bat-mini"><i id="bat-fill"></i></span>
+      </button>
+      <button class="tray-ico" id="btn-wifi" title="Network &amp; Wi-Fi">
+        <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+      </button>
+      <button class="tray-ico" id="btn-cc" title="Control Center">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="3"/><circle cx="8" cy="7" r="1.5" fill="currentColor"/><rect x="3" y="14" width="18" height="6" rx="3"/><circle cx="16" cy="17" r="1.5" fill="currentColor"/></svg>
+      </button>
+      <button class="clk-pill" id="btn-clk" title="Notifications &amp; Calendar">Wed 9 Dec · 10:42 PM</button>
+    </div>
+  </div>
+
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- 1-CLICK MODES DROPDOWN -->
+  <div class="dd" id="dd-modes">
+    <button class="mode-row" data-mode="creator"><span class="mode-ico">👑</span><span>Creator Mode (YouTube &amp; Social)</span><span class="mode-chk"></span></button>
+    <button class="mode-row" data-mode="gaming"><span class="mode-ico">🎮</span><span>Gaming Mode (Compact HUD)</span><span class="mode-chk"></span></button>
+    <button class="mode-row" data-mode="focus"><span class="mode-ico">💻</span><span>Dev &amp; Focus Mode</span><span class="mode-chk"></span></button>
+    <button class="mode-row" data-mode="zen"><span class="mode-ico">✨</span><span>Zen Minimalist</span><span class="mode-chk"></span></button>
+    <button class="mode-row" data-mode="standard"><span class="mode-ico">↻</span><span>Standard Layout</span><span class="mode-chk"></span></button>
+  </div>
+
+  <!-- MASTER SOUND DROPDOWN -->
+  <div class="dd" id="dd-sound">
+    <div class="snd-card">
+      <div class="snd-hdr"><span>Master Sound</span><span id="snd-val">Muted</span></div>
+      <div class="sl-row">
+        <span style="font-size:12px;opacity:0.75">🔈</span>
+        <div class="sl-track">
+          <div class="sl-fill" id="snd-fill" style="width:65%"></div>
+          <div class="sl-thumb" id="snd-thumb" style="left:65%"></div>
+          <input class="sl-inp" id="snd-r" type="range" min="0" max="100" value="65" />
+        </div>
+        <button class="mute-mini" id="snd-mute" title="Mute / Unmute">🔇</button>
+      </div>
+    </div>
+    <div class="snd-card" style="gap:6px">
+      <div class="dev-lbl">Audio Output Devices</div>
+      <div id="dev-list" style="display:flex;flex-direction:column;gap:5px">
+        <div style="font-size:11px;color:var(--muted);padding:4px 2px">Scanning output devices...</div>
+      </div>
+    </div>
+    <button class="dd-foot" id="btn-snd-set">Sound &amp; Mixer Settings...</button>
+  </div>
+
+<script type="module">
+import { invoke, listen, applyTheme } from './shared/bridge.js';
+
+let cfg = null, wp = null, openMenu = null;
+let qs = { masterVolume: 65, muted: false };
+
+const backdrop = document.getElementById('backdrop');
+const ddModes = document.getElementById('dd-modes');
+const ddSound = document.getElementById('dd-sound');
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function closeAll() {
+  openMenu = null;
+  backdrop.classList.remove('open');
+  ddModes.classList.remove('open');
+  ddSound.classList.remove('open');
+  document.getElementById('btn-modes').classList.remove('active');
+  document.getElementById('btn-vol').classList.remove('active');
+  invoke('set_menubar_height', { height: 38 });
+}
+
+function toggleMenu(name) {
+  if (openMenu === name) { closeAll(); return; }
+  closeAll();
+  invoke('hide_floating_panels');
+  openMenu = name;
+  backdrop.classList.add('open');
+  if (name === 'modes') {
+    syncActiveMode();
+    ddModes.classList.add('open');
+    document.getElementById('btn-modes').classList.add('active');
+    invoke('set_menubar_height', { height: 290 });
+  } else if (name === 'sound') {
+    ddSound.classList.add('open');
+    document.getElementById('btn-vol').classList.add('active');
+    invoke('set_menubar_height', { height: 360 });
+    renderSoundUi();
+    loadAudioDevices();
+  }
+}
+
+function syncActiveMode() {
+  const cur = cfg?.activeMode || 'standard';
+  ddModes.querySelectorAll('.mode-row').forEach(row => {
+    const on = row.dataset.mode === cur;
+    row.classList.toggle('active', on);
+    row.querySelector('.mode-chk').textContent = on ? '✓' : '';
+  });
+}
+
+function renderSoundUi() {
+  const vol = qs.masterVolume ?? 65;
+  const muted = !!qs.muted;
+  const shown = muted ? 0 : vol;
+  document.getElementById('snd-r').value = vol;
+  document.getElementById('snd-fill').style.width = shown + '%';
+  document.getElementById('snd-thumb').style.left = shown + '%';
+  document.getElementById('snd-val').textContent = muted ? 'Muted' : `${vol}%`;
+  document.getElementById('snd-mute').textContent = muted ? '🔇' : '🔊';
+  document.getElementById('vol-svg').innerHTML = muted
+    ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`
+    : `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>`;
+}
+
+async function loadAudioDevices() {
+  const list = document.getElementById('dev-list');
+  try {
+    const devs = await invoke('get_audio_output_devices');
+    if (!devs || !devs.length) {
+      list.innerHTML = `<div style="font-size:11px;color:var(--muted);padding:4px 2px">Default Windows speakers active</div>`;
+      return;
+    }
+    list.innerHTML = devs.map(d => `
+      <button class="dev-row ${d.active?'active':''}" data-devid="${esc(d.id)}">
+        <div class="dev-ico">🔊</div>
+        <div class="dev-meta">
+          <div class="dev-name">${esc(d.name)}</div>
+          <div class="dev-sub">${esc(d.status)}</div>
+        </div>
+        ${d.active ? '<span class="dev-badge">Active</span>' : ''}
+      </button>`).join('');
+    list.querySelectorAll('[data-devid]').forEach(btn => {
+      btn.onclick = async () => {
+        const ok = await invoke('set_audio_output_device', { id: btn.dataset.devid });
+        if (ok) setTimeout(loadAudioDevices, 250);
+        else { closeAll(); invoke('run_system_tool', { tool: 'sound' }); }
+      };
+    });
+  } catch {
+    list.innerHTML = `<div style="font-size:11px;color:var(--muted);padding:4px 2px">Could not query audio devices</div>`;
+  }
+}
+
+function updateClock() {
+  const now = new Date();
+  const is24 = cfg?.timeFormat === '24h';
+  const day = now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+  const tm = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: !is24 });
+  document.getElementById('btn-clk').textContent = `${day} · ${tm}`;
+}
+
+backdrop.onclick = closeAll;
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+
+// Left bar buttons
+document.getElementById('btn-brand').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'start', anchor: 'top' }); };
+document.getElementById('lbl-app').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'start', anchor: 'top' }); };
+document.getElementById('m-file').onclick = () => { closeAll(); invoke('run_system_tool', { tool: 'explorer' }); };
+document.getElementById('m-edit').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'search', anchor: 'top' }); };
+document.getElementById('m-view').onclick = () => { closeAll(); invoke('trigger_win_task_view'); };
+document.getElementById('m-win').onclick = () => { closeAll(); invoke('trigger_show_desktop'); };
+document.getElementById('m-help').onclick = () => { closeAll(); invoke('open_settings'); };
+
+// Right bar buttons
+document.getElementById('btn-modes').onclick = () => toggleMenu('modes');
+document.getElementById('btn-vol').onclick = () => toggleMenu('sound');
+document.getElementById('btn-tray').onclick = () => { closeAll(); invoke('trigger_win_tray_overflow'); };
+document.getElementById('btn-bat').onclick = () => { closeAll(); invoke('open_ms_settings', { uri: 'ms-settings:powersleep' }); };
+document.getElementById('btn-wifi').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'quicksettings', anchor: 'top' }); };
+document.getElementById('btn-cc').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'quicksettings', anchor: 'top' }); };
+document.getElementById('btn-clk').onclick = () => { closeAll(); invoke('trigger_win_notifications'); };
+
+// Wheel volume on speaker icon
+document.getElementById('btn-vol').addEventListener('wheel', e => {
+  e.preventDefault();
+  invoke('media_action', { action: e.deltaY < 0 ? 'volup' : 'voldown' });
+}, { passive: false });
+
+// Mode selection
+ddModes.querySelectorAll('.mode-row').forEach(btn => {
+  btn.onclick = async () => {
+    const mode = btn.dataset.mode;
+    closeAll();
+    await invoke('apply_mode_preset', { mode });
+  };
+});
+
+// Sound controls
+const sndR = document.getElementById('snd-r');
+sndR.oninput = () => { qs.masterVolume = +sndR.value; qs.muted = false; renderSoundUi(); };
+sndR.onchange = () => invoke('set_master_volume', { volume: +sndR.value, mute: null });
+document.getElementById('snd-mute').onclick = () => {
+  qs.muted = !qs.muted;
+  renderSoundUi();
+  invoke('set_master_volume', { volume: qs.masterVolume ?? 65, mute: qs.muted });
+};
+document.getElementById('btn-snd-set').onclick = () => { closeAll(); invoke('run_system_tool', { tool: 'mixer' }); };
+
+async function init() {
+  cfg = await invoke('get_config');
+  wp = await invoke('get_wallpaper_info');
+  applyTheme(cfg, wp);
+  updateClock();
+  syncActiveMode();
+  setInterval(updateClock, 5000);
+
+  listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); syncActiveMode(); updateClock(); });
+  listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); });
+  listen('telemetry', e => {
+    const t = e.payload;
+    if (t.activeAppName) document.getElementById('lbl-app').textContent = t.activeAppName;
+    if (t.battery) {
+      const bf = document.getElementById('bat-fill');
+      bf.style.width = `${Math.max(10, t.battery.percent)}%`;
+      bf.style.background = t.battery.percent <= 20 ? '#f87171' : (t.battery.charging ? '#34d399' : '#e2e8f0');
+    }
+    if (t.quick && openMenu !== 'sound') {
+      qs = t.quick;
+      renderSoundUi();
+    }
+  });
+}
+init();
+</script>
+</body>
+</html>

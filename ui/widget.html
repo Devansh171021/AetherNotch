@@ -6,11 +6,22 @@
 <style>
   html, body { width: 100%; height: 100%; background: transparent !important; overflow: hidden; color: var(--text); }
   .w-root {
-    width: 100%; height: 100%; border-radius: 20px; position: relative; overflow: hidden;
-    background: var(--surface); border: 1px solid var(--border); backdrop-filter: blur(var(--blur));
-    padding: 16px; display: flex; flex-direction: column; justify-content: center;
-    box-shadow: 0 14px 36px rgba(0,0,0,0.45);
+    width: 100%; height: 100%; border-radius: 22px; position: relative; overflow: hidden;
+    background: var(--surface); border: 1px solid rgba(148, 163, 224, 0.22);
+    backdrop-filter: blur(32px) saturate(165%);
+    padding: 15px 16px; display: flex; flex-direction: column; justify-content: center;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.52), inset 0 1px 0 rgba(255,255,255,0.14);
   }
+  .w-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 99px;
+    font-size: 9px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .w-stat {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(148,163,224,0.16);
+    border-radius: 10px; padding: 5px 10px; display: flex; flex-direction: column; gap: 1px;
+  }
+  .w-stat small { font-size: 7.5px; color: var(--muted); font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+  .w-stat b { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
   .w-root.clear { background: transparent; border: none; backdrop-filter: none; box-shadow: none; }
   .drag-bar {
     position: fixed; top: 8px; right: 8px; z-index: 20; display: flex; align-items: center; gap: 4px;
@@ -78,6 +89,17 @@ const win = getWin();
 let cfg = null, wp = null, curScale = 1.0;
 let pomoSec = 1500, pomoRun = false, quoteIdx = new Date().getDate() % QUOTES.length;
 let noteLoaded = false, noteTimer = null;
+let cryptoCache = { btc: 91420, eth: 3180, sol: 215, chg: 2.4 };
+let dashData = (() => {
+  try {
+    return JSON.parse(localStorage.getItem('aether_dash') || 'null') || {
+      badge: 'SHOPIFY LIVE', value: '$2,840', delta: '+18.2%', sub: 'Net Sales · mystore.myshopify.com',
+      s1k: 'ORDERS', s1v: '24', s2k: 'CONV.', s2v: '3.8%'
+    };
+  } catch {
+    return { badge: 'SHOPIFY LIVE', value: '$2,840', delta: '+18.2%', sub: 'Net Sales · mystore.myshopify.com', s1k: 'ORDERS', s1v: '24', s2k: 'CONV.', s2v: '3.8%' };
+  }
+})();
 
 document.getElementById('btn-close').onclick = () => invoke('toggle_widget', { id });
 document.getElementById('btn-sm').onclick = () => setScale(curScale - 0.15);
@@ -111,7 +133,87 @@ function renderClockStatic() {
   const fd = now.toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
   const tm = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: cfg?.timeFormat !== '24h' });
 
-  if (id === 'monolith') {
+  if (id === 'live-dashboard') {
+    mount.style.justifyContent = 'space-between';
+    mount.style.padding = '13px 15px 0';
+    mount.style.gap = '6px';
+    mount.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span class="w-chip" style="background:rgba(16,185,129,0.22);color:#4ade80;border:1px solid rgba(16,185,129,0.4)">● ${dashData.badge}</span>
+        <span class="w-chip" style="background:rgba(20,184,166,0.16);color:#5eead4;border:1px solid rgba(45,212,191,0.3)">↗ ${dashData.delta}</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px">
+        <div style="min-width:0">
+          <div style="font-size:28px;font-weight:800;letter-spacing:-0.8px;line-height:1.05;font-variant-numeric:tabular-nums">${dashData.value}</div>
+          <div class="muted" style="font-size:9.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${dashData.sub}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0">
+          <div class="w-stat"><small>${dashData.s1k}</small><b>${dashData.s1v}</b></div>
+          <div class="w-stat"><small>${dashData.s2k}</small><b>${dashData.s2v}</b></div>
+        </div>
+      </div>
+      <svg viewBox="0 0 320 26" preserveAspectRatio="none" style="width:calc(100% + 30px);height:26px;margin:0 -15px;display:block">
+        <defs>
+          <linearGradient id="dashG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M0,22 C50,18 90,24 140,16 C190,8 235,20 275,10 C295,6 310,8 320,6 L320,26 L0,26 Z" fill="url(#dashG)"/>
+        <path d="M0,22 C50,18 90,24 140,16 C190,8 235,20 275,10 C295,6 310,8 320,6" fill="none" stroke="#2dd4bf" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>`;
+    mount.ondblclick = () => {
+      const nv = prompt('Dashboard value (e.g. $2,840):', dashData.value);
+      if (nv !== null && nv.trim()) {
+        dashData.value = nv.trim();
+        const nb = prompt('Badge label:', dashData.badge);
+        if (nb !== null && nb.trim()) dashData.badge = nb.trim().toUpperCase();
+        try { localStorage.setItem('aether_dash', JSON.stringify(dashData)); } catch {}
+        renderClockStatic();
+      }
+    };
+  } else if (id === 'crypto-ticker') {
+    const up = cryptoCache.chg >= 0;
+    const fmt = n => '$' + Number(n).toLocaleString(undefined, { maximumFractionDigits: 0 });
+    mount.style.justifyContent = 'space-between';
+    mount.style.padding = '14px';
+    mount.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+        <span class="w-chip" style="background:rgba(245,158,11,0.22);color:#fbbf24;border:1px solid rgba(245,158,11,0.4)">CRYPTO</span>
+        <span style="font-size:9.5px;font-weight:800;color:${up?'#4ade80':'#f87171'}">${up?'+':''}${cryptoCache.chg.toFixed(1)}% ${up?'▲':'▼'}</span>
+      </div>
+      <div>
+        <div style="font-size:24px;font-weight:800;letter-spacing:-0.6px;font-variant-numeric:tabular-nums">${fmt(cryptoCache.btc)}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px">Bitcoin (BTC)</div>
+        <div style="font-size:9px;color:var(--muted);opacity:0.85;margin-top:4px;font-variant-numeric:tabular-nums">ETH: ${fmt(cryptoCache.eth)} · SOL: ${fmt(cryptoCache.sol)}</div>
+      </div>`;
+  } else if (id === 'midnight-clock') {
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    const dateChip = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
+    const isNight = now.getHours() < 6 || now.getHours() >= 19;
+    const dayPct = (((now.getHours() * 60 + now.getMinutes()) / 1440) * 100).toFixed(1);
+    mount.style.justifyContent = 'space-between';
+    mount.style.padding = '14px';
+    mount.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span class="w-chip" style="background:rgba(255,255,255,0.1);color:var(--text);border:1px solid rgba(255,255,255,0.12)">${dateChip}</span>
+        <span style="width:24px;height:24px;border-radius:50%;background:rgba(99,102,241,0.22);display:inline-flex;align-items:center;justify-content:center;font-size:11px">${isNight?'🌙':'☀'}</span>
+      </div>
+      <div style="display:flex;align-items:baseline;justify-content:center;gap:2px;margin:2px 0">
+        <span style="font-size:36px;font-weight:800;letter-spacing:-1.2px;font-variant-numeric:tabular-nums">${hh}:${mm}</span>
+        <span style="font-size:12px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums">:${ss}</span>
+      </div>
+      <div>
+        <div style="height:3px;border-radius:99px;background:rgba(255,255,255,0.14);overflow:hidden;margin-bottom:6px">
+          <div style="height:100%;width:${dayPct}%;background:linear-gradient(90deg,#60a5fa,#a78bfa);border-radius:99px"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--muted);font-weight:600">
+          <span>Local Time</span><span style="letter-spacing:0.6px">${isNight?'NIGHT':'DAY'}</span>
+        </div>
+      </div>`;
+  } else if (id === 'monolith') {
     mount.style.alignItems = 'center'; mount.style.textAlign = 'center'; mount.style.gap = '6px';
     mount.innerHTML = `<div class="muted" style="font-size:10px;letter-spacing:3px">${gr}</div>
       <div style="width:42px;height:1px;background:var(--border-hi)"></div>
@@ -263,6 +365,23 @@ function syncPlacementScale() {
   }
 }
 
+async function refreshCrypto() {
+  if (id !== 'crypto-ticker') return;
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true');
+    const j = await r.json();
+    if (j?.bitcoin?.usd) {
+      cryptoCache = {
+        btc: j.bitcoin.usd,
+        eth: j.ethereum?.usd || cryptoCache.eth,
+        sol: j.solana?.usd || cryptoCache.sol,
+        chg: typeof j.bitcoin.usd_24h_change === 'number' ? j.bitcoin.usd_24h_change : 0
+      };
+      renderClockStatic();
+    }
+  } catch {}
+}
+
 async function init() {
   cfg = await invoke('get_config');
   wp = await invoke('get_wallpaper_info');
@@ -273,12 +392,14 @@ async function init() {
   renderPomodoro();
   initStickyNote();
   renderWeatherWidget();
+  refreshCrypto();
 
   setInterval(() => {
-    if (id === 'analog-clock') renderClockStatic();
+    if (id === 'analog-clock' || id === 'midnight-clock') renderClockStatic();
     if (id === 'pomodoro' && pomoRun && pomoSec > 0) { pomoSec--; renderPomodoro(); }
   }, 1000);
-  setInterval(() => { if (id !== 'analog-clock') renderClockStatic(); }, 5000);
+  setInterval(() => { if (id !== 'analog-clock' && id !== 'midnight-clock') renderClockStatic(); }, 5000);
+  setInterval(refreshCrypto, 60000);
 
   listen('config-changed', e => {
     cfg = e.payload;

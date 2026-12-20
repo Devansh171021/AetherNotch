@@ -140,6 +140,7 @@
 
         <div class="slbl">Display &amp; Placement</div>
         <div class="group">
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="5" rx="2"/><path d="M6 15h12"/></svg></div><div><div class="rt">Top floating Menu Bar</div><div class="rd">macOS-style top glass bar with 1-Click Modes, Master Sound &amp; Control Center</div></div></div><label class="sw"><input id="k-enableMenubar" type="checkbox"><span></span></label></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg></div><div><div class="rt">Notch position</div><div class="rd">Slide the notch left or right along the top edge</div></div></div><div class="rng"><input id="r-notchPosition" type="range" min="-100" max="100" step="5"><span id="v-notchPosition" class="bdg">Center</span></div></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div><div class="rt">Monitor</div><div class="rd">Which display shows the notch (Follow cursor switches live)</div></div></div><div class="seg" data-k="monitorMode"><button data-v="primary">Primary</button><button data-v="secondary">Secondary</button><button data-v="cursor">Follow cursor</button></div></div>
         </div>
@@ -247,7 +248,7 @@
 
         <div class="slbl">Theme &amp; Accent</div>
         <div class="group">
-          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg></div><div><div class="rt">Theme</div><div class="rd">Auto follows your active wallpaper's light or dark brightness</div></div></div><div class="seg" data-k="themeMode"><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
+          <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg></div><div><div class="rt">Theme</div><div class="rd">Midnight Glass matches the frosted navy showcase aesthetic</div></div></div><div class="seg" data-k="themeMode"><button data-v="midnight">Midnight</button><button data-v="auto">Auto</button><button data-v="dark">Dark</button><button data-v="light">Light</button></div></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 10l-5 3.6L16.5 20 12 16.6 7.5 20 9 13.6 4 10l6.1-1.2z"/></svg></div><div><div class="rt">Accent source</div><div class="rd">Wallpaper color, your real Windows DWM accent, or Custom</div></div></div><div class="seg" data-k="accentSource"><button data-v="wallpaper">Wallpaper</button><button data-v="windows">Windows</button><button data-v="custom">Custom</button></div></div>
           <div class="row"><div class="r-left"><div class="ico-box"><svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg></div><div><div class="rt">Custom accent color</div><div class="rd">Picking one switches Accent source to Custom</div></div></div><div class="dots" id="acc-dots"></div></div>
         </div>
@@ -431,6 +432,9 @@ const MOD_LIST = [
   ['notes','Notes','Auto-saved Markdown scratchpad']
 ];
 const WIDGET_DEFS = [
+  ['live-dashboard','Live Dashboard','Business','Store/creator KPI card with LIVE badge, Orders/Conv stats & sparkline (double-click to edit).'],
+  ['crypto-ticker','Crypto Ticker','Markets','Live BTC, ETH & SOL prices with 24h percentage delta.'],
+  ['midnight-clock','Midnight Clock','Clocks','Bold glass clock with seconds, date pill, moon/sun badge & day-progress bar.'],
   ['monolith','Monolith Clock','Clocks','Editorial greeting, bold weekday & crisp hairlines.'],
   ['weekday-script','Weekday Script','Clocks','Oversized time with cursive script weekday overlay.'],
   ['neo-tokyo','Neo Tokyo','Clocks','Minimalist Katakana Japanese desktop clock.'],
@@ -474,7 +478,7 @@ function hydrate() {
   applyTheme(cfg, wp);
 
   const checks = [
-    'enableNotch','scrollSwitchesTabs','enableCatPet','showClosedTime','showClosedDate','showClosedBattery',
+    'enableMenubar','enableNotch','scrollSwitchesTabs','enableCatPet','showClosedTime','showClosedDate','showClosedBattery',
     'scrollToTuck','musicInClosedNotch','hideOnFullscreen','alwaysOnTop','launchAtStartup','enableGlobalHotkeys',
     'blackNotch','minimizedShowEyes','glowEnabled','enableTaskbar','syncWindowsPinned','showDesktopCorner',
     'hideNativeTaskbar','widgetsLocked','widgetsPinToDesktop','taskbarShowTaskView','taskbarShowWidgets',

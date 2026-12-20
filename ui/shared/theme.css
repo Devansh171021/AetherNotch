@@ -1,4 +1,48 @@
 :root {
+  --bg: #0c1020;
+  --sidebar: #10152a;
+  --surface: rgba(13, 18, 38, 0.72);
+  --card: rgba(20, 27, 54, 0.62);
+  --card-hi: rgba(30, 39, 74, 0.78);
+  --border: rgba(148, 163, 210, 0.16);
+  --border-hi: rgba(203, 213, 255, 0.28);
+  --text: #f3f6ff;
+  --muted: #93a1c2;
+  --accent: #38bdf8;
+  --accent-2: #8b5cf6;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --grad-accent: linear-gradient(90deg, #06b6d4 0%, #6366f1 55%, #a855f7 100%);
+  --edge: #38bdf8;
+  --edge-op: 0.8;
+  --edge-dur: 3.3s;
+  --outline-w: 1px;
+  --blur: 28px;
+  --grain-op: 0.18;
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.11);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  font-family: 'Segoe UI Variable', 'SF Pro Display', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+body.is-midnight {
+  --bg: #0b1020;
+  --sidebar: #0e1428;
+  --surface: rgba(12, 17, 38, 0.72);
+  --card: rgba(22, 30, 62, 0.58);
+  --card-hi: rgba(32, 43, 84, 0.78);
+  --border: rgba(148, 163, 224, 0.18);
+  --border-hi: rgba(203, 213, 255, 0.30);
+  --text: #f4f7ff;
+  --muted: #93a1c6;
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+body.is-obsidian {
   --bg: #111113;
   --sidebar: #141417;
   --surface: rgba(18, 18, 22, 0.82);
@@ -8,22 +52,6 @@
   --border-hi: rgba(255, 255, 255, 0.2);
   --text: #f4f4f6;
   --muted: #8a8d98;
-  --accent: #e11d48;
-  --accent-soft: rgba(225, 29, 72, 0.14);
-  --edge: #e11d48;
-  --edge-op: 0.8;
-  --edge-dur: 3.3s;
-  --outline-w: 1px;
-  --blur: 22px;
-  --grain-op: 0.25;
-}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  user-select: none;
-  font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 
 body.is-light {
@@ -36,4 +64,5 @@ body.is-light {
   --border-hi: rgba(15, 23, 42, 0.22);
   --text: #0f172a;
   --muted: #64748b;
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }

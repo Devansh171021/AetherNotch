@@ -9,167 +9,325 @@
     display: flex; padding: 6px;
   }
   .panel {
-    width: 100%; height: 100%; background: var(--surface); border: 1px solid var(--border-hi);
-    backdrop-filter: blur(32px); border-radius: 20px; color: var(--text);
-    box-shadow: 0 24px 64px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.08);
+    width: 100%; height: 100%;
+    background: rgba(11, 16, 36, 0.86);
+    border: 1px solid rgba(148, 163, 224, 0.24);
+    backdrop-filter: blur(36px) saturate(165%);
+    border-radius: 24px; color: var(--text);
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     display: flex; flex-direction: column; overflow: hidden;
-    animation: popIn 0.16s cubic-bezier(0.22, 1.15, 0.36, 1);
+    animation: ccIn 0.16s cubic-bezier(0.22, 1.15, 0.36, 1);
   }
-  @keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  body.is-light .panel { background: rgba(246, 248, 255, 0.9); border-color: rgba(15, 23, 42, 0.14); }
+  @keyframes ccIn { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 
-  .main-view { flex: 1; display: flex; flex-direction: column; padding: 14px; gap: 14px; }
+  .main-view { flex: 1; display: flex; flex-direction: column; padding: 14px; gap: 9px; overflow: hidden; }
   .sub-view { flex: 1; display: none; flex-direction: column; padding: 14px; gap: 10px; min-height: 0; }
   .sub-view.open { display: flex; }
   .main-view.hide { display: none; }
 
-  /* Top 2 Hero Accent Pills (Wi-Fi & Bluetooth) */
-  .hero-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .hero-pill {
-    border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text);
-    border-radius: 14px; padding: 11px 12px; display: flex; align-items: center; justify-content: space-between;
-    cursor: pointer; transition: all 0.14s; text-align: left;
+  /* Header */
+  .cc-hdr { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 4px; }
+  .cc-title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.2px; }
+  .hdr-btns { display: flex; gap: 6px; }
+  .circ-btn {
+    width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(148,163,224,0.18);
+    background: rgba(255,255,255,0.07); color: var(--text); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; transition: all 0.14s;
   }
-  .hero-pill.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .hero-pill:hover { filter: brightness(1.08); }
-  .h-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
-  .h-title { font-size: 12px; font-weight: 700; }
-  .h-sub { font-size: 10px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 92px; }
-  .h-chev { font-size: 15px; opacity: 0.8; padding-left: 4px; }
+  .circ-btn:hover { background: rgba(255,255,255,0.16); }
+  .circ-btn.on { background: rgba(139,92,246,0.34); border-color: rgba(167,139,250,0.6); color: #fff; }
+  .circ-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-  /* 4x2 Circular Quick Tiles */
-  .tile-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 6px; }
-  .c-tile {
-    border: none; background: transparent; color: var(--text); cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  /* Cards */
+  .cc-card {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(148,163,224,0.15);
+    border-radius: 16px; color: var(--text); transition: all 0.14s;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
   }
-  .c-circle {
-    width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.07);
-    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
-    transition: all 0.15s;
-  }
-  .c-tile:hover .c-circle { background: rgba(255,255,255,0.14); transform: translateY(-1px); }
-  .c-tile.on .c-circle { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 16px var(--accent-soft); }
-  .c-circle svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-  .c-lbl { font-size: 10px; color: var(--muted); font-weight: 600; }
-  .c-tile.on .c-lbl { color: var(--text); }
+  body.is-light .cc-card { background: rgba(15,23,42,0.045); border-color: rgba(15,23,42,0.1); }
+  button.cc-card { cursor: pointer; text-align: left; }
+  button.cc-card:hover { background: rgba(255,255,255,0.11); border-color: rgba(203,213,255,0.28); }
+  button.cc-card.on { background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.45); }
 
-  /* Thick Accent-Filled Pill Sliders (exact recording look!) */
-  .sliders { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
-  .pill-slider {
-    position: relative; height: 34px; border-radius: 99px; background: rgba(255,255,255,0.08);
-    border: 1px solid var(--border); overflow: hidden; display: flex; align-items: center;
-    padding: 0 12px; gap: 10px;
+  /* Top 2-col section */
+  .top-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .left-stack { display: flex; flex-direction: column; gap: 9px; }
+  .wifi-card {
+    padding: 10px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .pill-fill {
-    position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); opacity: 0.92;
-    border-radius: 99px; pointer-events: none; transition: width 0.06s linear;
+  .wifi-ico {
+    width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(99,102,241,0.4);
   }
-  .pill-ico { position: relative; z-index: 2; border: none; background: transparent; color: #fff; cursor: pointer; display: flex; align-items: center; padding: 0; }
-  .pill-val { position: relative; z-index: 2; margin-left: auto; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.4); pointer-events: none; }
-  .pill-range {
-    position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 3; margin: 0;
-  }
+  .wifi-ico.off { background: rgba(255,255,255,0.12); color: var(--muted); box-shadow: none; }
+  .w-meta { flex: 1; min-width: 0; }
+  .w-t { font-size: 12px; font-weight: 700; }
+  .w-s { font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* Sub-view (Inline Wi-Fi & Bluetooth Lists) */
+  .mini-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mini-sq {
+    padding: 9px 6px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 4px; text-align: center;
+  }
+  .mini-sq svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .mini-sq span { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+  .mini-sq.on span { color: var(--text); }
+
+  /* Right Tall Media Card */
+  .media-card {
+    padding: 11px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .m-art {
+    width: 38px; height: 38px; border-radius: 10px; overflow: hidden;
+    background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: var(--text);
+  }
+  .m-art img { width: 100%; height: 100%; object-fit: cover; }
+  .m-t { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 6px; }
+  .m-a { font-size: 9.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-ctrls { display: flex; align-items: center; justify-content: space-around; margin-top: 6px; }
+  .m-btn {
+    border: none; background: transparent; color: var(--text); opacity: 0.86;
+    width: 26px; height: 26px; border-radius: 8px; cursor: pointer; font-size: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .m-btn:hover { background: rgba(255,255,255,0.14); opacity: 1; }
+
+  /* Row 2: Focus + Mission + Cast */
+  .mid-row { display: grid; grid-template-columns: 1.9fr 1fr 1fr; gap: 8px; }
+  .focus-card { padding: 10px 11px; display: flex; align-items: center; gap: 10px; }
+  .f-orb {
+    width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.09);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .focus-card.on .f-orb { background: #6366f1; color: #fff; box-shadow: 0 0 14px rgba(99,102,241,0.5); }
+
+  /* Wide Slider Cards */
+  .sl-card { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .sl-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 700; }
+  .sl-hdr .val { font-size: 10.5px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sl-row { display: flex; align-items: center; gap: 9px; }
+  .sl-track {
+    position: relative; flex: 1; height: 6px; border-radius: 99px;
+    background: rgba(255,255,255,0.14);
+  }
+  .sl-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px;
+    background: linear-gradient(90deg, #06b6d4 0%, #6366f1 60%, #c084fc 100%);
+  }
+  .sl-fill.sound { background: linear-gradient(90deg, #e2e8f0, #94a3b8); }
+  .sl-thumb {
+    position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%;
+    background: #fff; transform: translate(-50%, -50%);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.55); pointer-events: none;
+  }
+  .sl-inp {
+    position: absolute; inset: -9px 0; width: 100%; height: 24px; opacity: 0; cursor: pointer; margin: 0;
+  }
+  .sl-ico-btn {
+    border: none; background: rgba(255,255,255,0.08); color: var(--text); width: 24px; height: 24px;
+    border-radius: 50%; cursor: pointer; font-size: 11px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .sl-ico-btn:hover { background: rgba(255,255,255,0.18); }
+
+  /* Row 5: 4 Square Utility Buttons */
+  .util-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .util-sq { padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .util-sq svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .util-sq span { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+
+  /* Row 6: Stage Manager + Split + Record */
+  .bot-row { display: grid; grid-template-columns: 1.9fr 1fr 1fr; gap: 8px; }
+  .rec-card {
+    background: rgba(239, 68, 68, 0.9) !important; border-color: rgba(248, 113, 113, 0.7) !important;
+    color: #fff !important; box-shadow: 0 8px 22px rgba(239, 68, 68, 0.35) !important;
+  }
+  .rec-card span { color: #fff !important; font-weight: 700 !important; }
+  .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px rgba(255,255,255,0.7); }
+  .rec-card.recording .rec-dot { animation: blink 1s infinite; }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* Footer Settings Pill */
+  .cc-foot {
+    margin-top: auto; width: 100%; border-radius: 99px; padding: 8px 12px;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(148,163,224,0.18);
+    color: var(--text); font-size: 11px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.14s;
+  }
+  .cc-foot:hover { background: rgba(255,255,255,0.14); }
+
+  /* Sub-views (Wi-Fi / Bluetooth) */
   .sub-hdr { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-  .sub-back {
-    border: none; background: rgba(255,255,255,0.07); color: var(--text); border-radius: 8px;
-    padding: 5px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
-  }
-  .sub-back:hover { background: rgba(255,255,255,0.14); }
+  .sub-back { border: none; background: rgba(255,255,255,0.08); color: var(--text); border-radius: 8px; padding: 5px 10px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .sub-back:hover { background: rgba(255,255,255,0.16); }
   .sub-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
   .sub-list::-webkit-scrollbar { width: 4px; }
   .sub-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 99px; }
   .net-row {
-    border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text);
+    border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: var(--text);
     border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left;
-    display: flex; align-items: center; justify-content: space-between; transition: all 0.14s;
+    display: flex; align-items: center; justify-content: space-between;
   }
-  .net-row:hover { background: rgba(255,255,255,0.1); border-color: var(--accent); }
+  .net-row:hover { background: rgba(255,255,255,0.11); border-color: var(--accent); }
   .net-row.conn { border-color: var(--accent); background: var(--accent-soft); }
-  .sub-more {
-    border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600;
-    cursor: pointer; text-align: left; padding: 6px 4px 0;
-  }
+  .sub-more { border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 600; cursor: pointer; text-align: left; padding: 4px; }
   .sub-more:hover { color: var(--text); }
-
-  .foot {
-    border-top: 1px solid var(--border); padding: 9px 14px; background: rgba(0,0,0,0.2);
-    display: flex; align-items: center; justify-content: space-between; font-size: 11px;
-  }
 </style>
 </head>
 <body>
   <div class="panel">
-    <!-- MAIN QUICK SETTINGS VIEW -->
     <div class="main-view" id="v-main">
-      <div class="hero-row">
-        <button class="hero-pill on" id="hp-wifi">
-          <div class="h-left">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
-            <div><div class="h-title">Wi-Fi</div><div class="h-sub" id="wifi-sub">Connected</div></div>
+      <!-- Header -->
+      <div class="cc-hdr">
+        <div class="cc-title">Control Center</div>
+        <div class="hdr-btns">
+          <button class="circ-btn" id="h-night" title="Toggle Night Light"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+          <button class="circ-btn" id="h-set" title="AetherNotch Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+          <button class="circ-btn" id="h-cls" title="Close"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        </div>
+      </div>
+
+      <!-- Top 2-col: Connectivity + Media -->
+      <div class="top-grid">
+        <div class="left-stack">
+          <button class="cc-card wifi-card" id="hp-wifi">
+            <div class="wifi-ico" id="wifi-ico">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor"/></svg>
+            </div>
+            <div class="w-meta"><div class="w-t">Wi-Fi</div><div class="w-s" id="wifi-sub">Connected</div></div>
+            <span style="opacity:0.6;font-size:14px">›</span>
+          </button>
+          <div class="mini-pair">
+            <button class="cc-card mini-sq" id="hp-bt">
+              <svg viewBox="0 0 24 24"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
+              <span>Bluetooth</span>
+            </button>
+            <button class="cc-card mini-sq" data-tool="airplane">
+              <svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+              <span>Airplane</span>
+            </button>
           </div>
-          <span class="h-chev">›</span>
+        </div>
+
+        <div class="cc-card media-card">
+          <div>
+            <div class="m-art" id="m-art">♫</div>
+            <div class="m-t" id="m-t">Not Playing</div>
+            <div class="m-a" id="m-a">Open media to control</div>
+          </div>
+          <div class="m-ctrls">
+            <button class="m-btn" id="m-prev" title="Previous">⏮</button>
+            <button class="m-btn" id="m-pp" title="Play / Pause" style="font-size:14px">▶</button>
+            <button class="m-btn" id="m-next" title="Next">⏭</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Focus / Mission / Cast -->
+      <div class="mid-row">
+        <button class="cc-card focus-card" id="t-focus">
+          <div class="f-orb">🌙</div>
+          <div><div class="w-t">Focus</div><div class="w-s" id="focus-sub">Off</div></div>
         </button>
-        <button class="hero-pill on" id="hp-bt">
-          <div class="h-left">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
-            <div><div class="h-title">Bluetooth</div><div class="h-sub">Devices</div></div>
-          </div>
-          <span class="h-chev">›</span>
+        <button class="cc-card mini-sq" id="t-mission">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Mission</span>
+        </button>
+        <button class="cc-card mini-sq" id="t-cast">
+          <svg viewBox="0 0 24 24"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>
+          <span>Cast</span>
         </button>
       </div>
 
-      <div class="tile-grid">
-        <button class="c-tile" data-tool="airplane"><div class="c-circle"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></div><span class="c-lbl">Airplane</span></button>
-        <button class="c-tile" data-tool="nightlight"><div class="c-circle"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></div><span class="c-lbl">Night light</span></button>
-        <button class="c-tile on" id="t-perf"><div class="c-circle"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><span class="c-lbl" id="t-perf-lbl">Balanced</span></button>
-        <button class="c-tile" id="t-cof"><div class="c-circle"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg></div><span class="c-lbl">Coffee</span></button>
-        <button class="c-tile" data-tool="hotspot"><div class="c-circle"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg></div><span class="c-lbl">Hotspot</span></button>
-        <button class="c-tile" data-uri="ms-settings:connecteddevices"><div class="c-circle"><svg viewBox="0 0 24 24"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg></div><span class="c-lbl">Cast</span></button>
-        <button class="c-tile" data-uri="ms-settings:display"><div class="c-circle"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div><span class="c-lbl">Project</span></button>
-        <button class="c-tile" data-tool="mixer"><div class="c-circle"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg></div><span class="c-lbl">Mixer</span></button>
+      <!-- Brightness Gradient Slider -->
+      <div class="cc-card sl-card" id="bri-wrap">
+        <div class="sl-hdr"><span>Brightness</span><span class="val" id="bri-val">75%</span></div>
+        <div class="sl-row">
+          <span style="font-size:11px;opacity:0.65">☀</span>
+          <div class="sl-track">
+            <div class="sl-fill" id="bri-fill" style="width:75%"></div>
+            <div class="sl-thumb" id="bri-thumb" style="left:75%"></div>
+            <input class="sl-inp" id="bri-r" type="range" min="5" max="100" value="75" />
+          </div>
+          <span style="font-size:14px">☀</span>
+        </div>
       </div>
 
-      <div class="sliders">
-        <div class="pill-slider" id="bri-wrap">
-          <div class="pill-fill" id="bri-fill" style="width:75%"></div>
-          <span class="pill-ico">☀</span>
-          <span class="pill-val" id="bri-val">75%</span>
-          <input class="pill-range" id="bri-r" type="range" min="5" max="100" value="75" />
-        </div>
-        <div class="pill-slider">
-          <div class="pill-fill" id="vol-fill" style="width:65%"></div>
-          <button class="pill-ico" id="vol-mute" title="Mute / Unmute" style="z-index:4">🔊</button>
-          <span class="pill-val" id="vol-val">65%</span>
-          <input class="pill-range" id="vol-r" type="range" min="0" max="100" value="65" style="left:32px;width:calc(100% - 32px)" />
+      <!-- Sound Slider -->
+      <div class="cc-card sl-card">
+        <div class="sl-hdr"><span>Sound</span><span class="val" id="vol-val">65%</span></div>
+        <div class="sl-row">
+          <span style="font-size:12px;opacity:0.7">🔈</span>
+          <div class="sl-track">
+            <div class="sl-fill sound" id="vol-fill" style="width:65%"></div>
+            <div class="sl-thumb" id="vol-thumb" style="left:65%"></div>
+            <input class="sl-inp" id="vol-r" type="range" min="0" max="100" value="65" />
+          </div>
+          <button class="sl-ico-btn" id="vol-mute" title="Mute / Unmute">🔇</button>
+          <button class="sl-ico-btn" data-tool="mixer" title="Audio Output &amp; Mixer">🎧</button>
         </div>
       </div>
+
+      <!-- 4 Utility Square Buttons -->
+      <div class="util-row">
+        <button class="cc-card util-sq" data-tool="hotspot">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49"/></svg>
+          <span>Hotspot</span>
+        </button>
+        <button class="cc-card util-sq" id="u-calc">
+          <svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8.01" y2="11"/><line x1="12" y1="11" x2="12.01" y2="11"/><line x1="16" y1="11" x2="16.01" y2="11"/><line x1="8" y1="16" x2="8.01" y2="16"/><line x1="12" y1="16" x2="12.01" y2="16"/><line x1="16" y1="16" x2="16.01" y2="16"/></svg>
+          <span>Calc</span>
+        </button>
+        <button class="cc-card util-sq" id="u-timer">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+          <span>Timer</span>
+        </button>
+        <button class="cc-card util-sq" id="u-capture">
+          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Capture</span>
+        </button>
+      </div>
+
+      <!-- Stage Manager + Split + Record -->
+      <div class="bot-row">
+        <button class="cc-card focus-card" id="b-stage">
+          <div class="f-orb">▤</div>
+          <div><div class="w-t">Stage Manager</div><div class="w-s" id="stage-sub">Minimize others</div></div>
+        </button>
+        <button class="cc-card mini-sq" id="b-split">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          <span>Split</span>
+        </button>
+        <button class="cc-card mini-sq rec-card" id="b-rec">
+          <div class="rec-dot"></div>
+          <span id="rec-lbl">Record</span>
+        </button>
+      </div>
+
+      <button class="cc-foot" id="btn-cc-set">⚙ Control Center Settings</button>
     </div>
 
-    <!-- INLINE WI-FI NETWORKS SUB-VIEW -->
+    <!-- INLINE WI-FI SUB-VIEW -->
     <div class="sub-view" id="v-wifi">
       <div class="sub-hdr">
         <button class="sub-back" id="back-wifi">‹ Wi-Fi</button>
         <button class="sub-back" id="ref-wifi">Refresh</button>
       </div>
-      <div class="sub-list" id="wifi-list"><div style="color:var(--muted);font-size:11.5px;padding:10px">Scanning Wi-Fi networks...</div></div>
+      <div class="sub-list" id="wifi-list"></div>
       <button class="sub-more" id="more-wifi">More Wi-Fi settings ›</button>
     </div>
 
-    <!-- INLINE BLUETOOTH DEVICES SUB-VIEW -->
+    <!-- INLINE BLUETOOTH SUB-VIEW -->
     <div class="sub-view" id="v-bt">
       <div class="sub-hdr">
         <button class="sub-back" id="back-bt">‹ Bluetooth</button>
         <button class="sub-back" id="ref-bt">Refresh</button>
       </div>
-      <div class="sub-list" id="bt-list"><div style="color:var(--muted);font-size:11.5px;padding:10px">Loading Bluetooth devices...</div></div>
+      <div class="sub-list" id="bt-list"></div>
       <button class="sub-more" id="more-bt">More Bluetooth settings ›</button>
-    </div>
-
-    <div class="foot">
-      <span id="bat-foot" style="color:#4ade80;font-weight:700">⚡ 100% Charging</span>
-      <button class="sub-back" style="padding:3px 9px;font-size:10.5px" id="btn-wina">Win+A</button>
     </div>
   </div>
 
@@ -177,14 +335,12 @@
 import { invoke, listen, applyTheme } from './shared/bridge.js';
 
 let cfg = null, wp = null, qs = { masterVolume: 65, muted: false, brightness: 75, wifiSsid: '', netType: 'wifi' };
-let pmModes = [['balanced','Balanced'], ['perf','Performance'], ['saver','Energy saver']];
-let pmIdx = 0, coffeeOn = false;
+let focusOn = false, splitSide = 'left', recTimer = null, recSecs = 0;
 
 const vMain = document.getElementById('v-main');
 const vWifi = document.getElementById('v-wifi');
 const vBt = document.getElementById('v-bt');
-
-function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
 function showView(name) {
   vMain.classList.toggle('hide', name !== 'main');
@@ -194,19 +350,39 @@ function showView(name) {
 
 function renderSliders() {
   const bv = qs.brightness >= 0 ? qs.brightness : 75;
-  document.getElementById('bri-wrap').style.display = qs.brightness < 0 ? 'none' : 'flex';
   document.getElementById('bri-r').value = bv;
   document.getElementById('bri-fill').style.width = bv + '%';
-  document.getElementById('bri-val').textContent = bv + '%';
+  document.getElementById('bri-thumb').style.left = bv + '%';
+  document.getElementById('bri-val').textContent = qs.brightness < 0 ? 'Auto' : (bv + '%');
 
   const vv = qs.muted ? 0 : (qs.masterVolume ?? 65);
   document.getElementById('vol-r').value = qs.masterVolume ?? 65;
   document.getElementById('vol-fill').style.width = vv + '%';
-  document.getElementById('vol-val').textContent = qs.muted ? 'Muted' : `${qs.masterVolume}%`;
+  document.getElementById('vol-thumb').style.left = vv + '%';
+  document.getElementById('vol-val').textContent = qs.muted ? 'Muted' : `${qs.masterVolume ?? 65}%`;
   document.getElementById('vol-mute').textContent = qs.muted ? '🔇' : '🔊';
 
-  document.getElementById('wifi-sub').textContent = qs.wifiSsid || (qs.netType === 'offline' ? 'Offline' : 'Connected');
-  document.getElementById('hp-wifi').classList.toggle('on', qs.netType !== 'offline');
+  const offline = qs.netType === 'offline';
+  document.getElementById('wifi-sub').textContent = qs.wifiSsid || (offline ? 'Offline' : 'Connected');
+  document.getElementById('wifi-ico').classList.toggle('off', offline);
+}
+
+function renderMedia(m) {
+  const art = document.getElementById('m-art');
+  const t = document.getElementById('m-t');
+  const a = document.getElementById('m-a');
+  const pp = document.getElementById('m-pp');
+  if (m && m.hasSession && m.title) {
+    t.textContent = m.title;
+    a.textContent = m.artist || 'Media Playing';
+    pp.textContent = m.isPlaying ? '⏸' : '▶';
+    art.innerHTML = m.albumArt ? `<img src="${m.albumArt}" />` : '♫';
+  } else {
+    t.textContent = 'Not Playing';
+    a.textContent = 'Open media to control';
+    pp.textContent = '▶';
+    art.innerHTML = '♫';
+  }
 }
 
 async function loadWifi() {
@@ -245,6 +421,12 @@ async function loadBt() {
   } catch {}
 }
 
+// Header & navigation
+document.getElementById('h-cls').onclick = () => invoke('hide_floating_panels');
+document.getElementById('h-set').onclick = () => { invoke('hide_floating_panels'); invoke('open_settings'); };
+document.getElementById('h-night').onclick = () => { invoke('hide_floating_panels'); invoke('run_system_tool', { tool: 'nightlight' }); };
+document.getElementById('btn-cc-set').onclick = () => { invoke('hide_floating_panels'); invoke('open_settings'); };
+
 document.getElementById('hp-wifi').onclick = () => { showView('wifi'); loadWifi(); };
 document.getElementById('hp-bt').onclick = () => { showView('bt'); loadBt(); };
 document.getElementById('back-wifi').onclick = () => showView('main');
@@ -253,28 +435,58 @@ document.getElementById('ref-wifi').onclick = loadWifi;
 document.getElementById('ref-bt').onclick = loadBt;
 document.getElementById('more-wifi').onclick = () => { invoke('hide_floating_panels'); invoke('open_ms_settings', { uri: 'ms-settings:network-wifi' }); };
 document.getElementById('more-bt').onclick = () => { invoke('hide_floating_panels'); invoke('open_ms_settings', { uri: 'ms-settings:bluetooth' }); };
-document.getElementById('btn-wina').onclick = () => { invoke('hide_floating_panels'); invoke('trigger_win_action_bar'); };
 
+// Media
+document.getElementById('m-prev').onclick = () => invoke('media_action', { action: 'prev' });
+document.getElementById('m-pp').onclick = () => invoke('media_action', { action: 'playpause' });
+document.getElementById('m-next').onclick = () => invoke('media_action', { action: 'next' });
+
+// Focus, Mission, Cast
+document.getElementById('t-focus').onclick = async () => {
+  focusOn = await invoke('toggle_coffee');
+  document.getElementById('t-focus').classList.toggle('on', focusOn);
+  document.getElementById('focus-sub').textContent = focusOn ? 'Awake On' : 'Off';
+};
+document.getElementById('t-mission').onclick = () => { invoke('hide_floating_panels'); invoke('trigger_win_task_view'); };
+document.getElementById('t-cast').onclick = () => { invoke('hide_floating_panels'); invoke('trigger_win_cast'); };
+
+// Tools & Utilities
 document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => {
   invoke('hide_floating_panels');
   invoke('run_system_tool', { tool: b.dataset.tool });
 });
-document.querySelectorAll('[data-uri]').forEach(b => b.onclick = () => {
+document.getElementById('u-calc').onclick = () => { invoke('hide_floating_panels'); invoke('open_calculator'); };
+document.getElementById('u-timer').onclick = () => { invoke('hide_floating_panels'); invoke('toggle_widget', { id: 'pomodoro' }); };
+document.getElementById('u-capture').onclick = () => { invoke('hide_floating_panels'); invoke('open_ocr_overlay'); };
+
+// Stage Manager, Split, Record
+document.getElementById('b-stage').onclick = () => {
   invoke('hide_floating_panels');
-  invoke('open_ms_settings', { uri: b.dataset.uri });
-});
-
-document.getElementById('t-perf').onclick = () => {
-  pmIdx = (pmIdx + 1) % pmModes.length;
-  const [id, lbl] = pmModes[pmIdx];
-  document.getElementById('t-perf-lbl').textContent = lbl;
-  invoke('set_power_mode', { mode: id });
+  invoke('trigger_stage_focus');
 };
-document.getElementById('t-cof').onclick = async () => {
-  coffeeOn = await invoke('toggle_coffee');
-  document.getElementById('t-cof').classList.toggle('on', coffeeOn);
+document.getElementById('b-split').onclick = () => {
+  invoke('trigger_window_split', { side: splitSide });
+  splitSide = splitSide === 'left' ? 'right' : 'left';
+};
+document.getElementById('b-rec').onclick = () => {
+  const btn = document.getElementById('b-rec');
+  const lbl = document.getElementById('rec-lbl');
+  invoke('trigger_screen_record');
+  if (recTimer) {
+    clearInterval(recTimer); recTimer = null; recSecs = 0;
+    btn.classList.remove('recording'); lbl.textContent = 'Record';
+  } else {
+    recSecs = 0; btn.classList.add('recording');
+    lbl.textContent = 'Stop 0:00';
+    recTimer = setInterval(() => {
+      recSecs++;
+      const m = Math.floor(recSecs / 60), s = String(recSecs % 60).padStart(2, '0');
+      lbl.textContent = `Stop ${m}:${s}`;
+    }, 1000);
+  }
 };
 
+// Sliders
 const briR = document.getElementById('bri-r');
 briR.oninput = () => { qs.brightness = +briR.value; renderSliders(); };
 briR.onchange = () => invoke('set_brightness', { level: +briR.value });
@@ -286,16 +498,13 @@ volR.onchange = () => invoke('set_master_volume', { volume: +volR.value, mute: n
 document.getElementById('vol-mute').onclick = () => {
   qs.muted = !qs.muted;
   renderSliders();
-  invoke('set_master_volume', { volume: qs.masterVolume, mute: qs.muted });
+  invoke('set_master_volume', { volume: qs.masterVolume ?? 65, mute: qs.muted });
 };
 
 window.addEventListener('keydown', e => { if (e.key === 'Escape') invoke('hide_floating_panels'); });
 
 async function refreshQs() {
-  try {
-    qs = await invoke('get_quick_status');
-    renderSliders();
-  } catch {}
+  try { qs = await invoke('get_quick_status'); renderSliders(); } catch {}
 }
 
 async function init() {
@@ -306,19 +515,14 @@ async function init() {
   listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); });
   listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); });
   listen('telemetry', e => {
-    const b = e.payload.battery;
-    coffeeOn = !!e.payload.coffeeOn;
-    document.getElementById('t-cof').classList.toggle('on', coffeeOn);
-    if (b) {
-      const rem = b.remainingMins > 0 ? ` • ${Math.floor(b.remainingMins/60)}h ${b.remainingMins%60}m` : '';
-      document.getElementById('bat-foot').textContent = b.charging ? `⚡ ${b.percent}% Charging` : `🔋 ${b.percent}%${rem}`;
-    }
+    const t = e.payload;
+    focusOn = !!t.coffeeOn;
+    document.getElementById('t-focus').classList.toggle('on', focusOn);
+    document.getElementById('focus-sub').textContent = focusOn ? 'Awake On' : 'Off';
+    renderMedia(t.media);
   });
   listen('panel-opened', e => {
-    if (e.payload === 'quicksettings') {
-      showView('main');
-      refreshQs();
-    }
+    if (e.payload === 'quicksettings') { showView('main'); refreshQs(); }
   });
 }
 init();
