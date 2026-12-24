@@ -31,14 +31,14 @@ pub struct SearchResponse {
 }
 
 pub struct SystemIndexer {
-    entries: Arc<Mutex<Vec<IndexedEntry>>>,
+    entries: Arc<Mutex<Arc<Vec<IndexedEntry>>>>,
     indexing: Arc<AtomicBool>,
 }
 
 impl SystemIndexer {
     pub fn new() -> Self {
         let idx = Self {
-            entries: Arc::new(Mutex::new(Vec::new())),
+            entries: Arc::new(Mutex::new(Arc::new(Vec::new()))),
             indexing: Arc::new(AtomicBool::new(false)),
         };
         idx.start_reindex();
@@ -65,7 +65,7 @@ impl SystemIndexer {
 
             // Publish apps immediately so app search works in <1s
             if let Ok(mut g) = entries.lock() {
-                *g = list.clone();
+                *g = Arc::new(list.clone());
             }
 
             // Phase 1B: Priority User Folders (fast, deep)
@@ -87,7 +87,7 @@ impl SystemIndexer {
             }
 
             if let Ok(mut g) = entries.lock() {
-                *g = list.clone();
+                *g = Arc::new(list.clone());
             }
 
             // Phase 2: Full System Multi-Drive Index (C:\, D:\, E:\, ... up to 140,000 entries)
@@ -97,9 +97,6 @@ impl SystemIndexer {
                     let drv = PathBuf::from(format!("{}:\\", letter as char));
                     if drv.exists() {
                         walk_dir(&drv, 8, 140_000, &mut visited_dirs, &mut list);
-                        if let Ok(mut g) = entries.lock() {
-                            *g = list.clone();
-                        }
                         if list.len() >= 140_000 {
                             break;
                         }
@@ -108,7 +105,7 @@ impl SystemIndexer {
             }
 
             if let Ok(mut g) = entries.lock() {
-                *g = list;
+                *g = Arc::new(list);
             }
             indexing.store(false, Ordering::SeqCst);
         });
@@ -117,7 +114,7 @@ impl SystemIndexer {
     pub fn search(&self, query: &str, filter: &str, limit: usize) -> SearchResponse {
         let q = query.trim();
         let is_indexing = self.indexing.load(Ordering::SeqCst);
-        let guard = self.entries.lock().unwrap();
+        let guard = Arc::clone(&self.entries.lock().unwrap_or_else(|e| e.into_inner()));
         let total_indexed = guard.len();
 
         if q.is_empty() {

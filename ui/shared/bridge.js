@@ -73,6 +73,8 @@ const ICONS = {
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/>',
   circle: '<circle cx="12" cy="12" r="9"/>',
   terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+  chevLeft: '<polyline points="15 18 9 12 15 6"/>',
+  chevRight: '<polyline points="9 18 15 12 9 6"/>',
 };
 
 export function icon(name, size = 16) {
@@ -100,12 +102,15 @@ export function applyTheme(cfg, wp) {
   if (!cfg) return;
 
   const mode = cfg.themeMode || 'dark';
-  let isLight = mode === 'light';
-  const isMidnight = mode === 'midnight';
-  if (mode === 'auto' && wp && wp.path) isLight = !!wp.isLight;
+  let resolved = mode;
+  if (mode === 'auto') resolved = (wp && wp.path && wp.isLight) ? 'light' : 'dark';
+  const isLight = resolved === 'light';
+  const isMidnight = resolved === 'midnight';
+  const isObsidian = resolved === 'obsidian';
   document.body.classList.toggle('is-light', isLight);
   document.body.classList.toggle('is-midnight', isMidnight);
-  document.body.classList.toggle('is-obsidian', !isLight && !isMidnight);
+  document.body.classList.toggle('is-obsidian', isObsidian);
+  document.body.classList.toggle('is-dark', !isLight && !isMidnight && !isObsidian);
 
   let accent = cfg.customAccentHex || '#e87a35';
   if (cfg.accentSource === 'wallpaper' && wp && wp.accentHex) accent = wp.accentHex;
@@ -125,26 +130,39 @@ export function applyTheme(cfg, wp) {
   document.documentElement.style.setProperty('--edge-op', edgeOp.toFixed(2));
   document.documentElement.style.setProperty('--edge-dur', edgeDur);
 
-  const op = cfg.materialMode === 'solid' ? 0.99 : Math.max(0.42, (cfg.glassOpacity || 86) / 100);
-  if (cfg.tintHex) {
-    const [tr, tg, tb] = hexToRgb(cfg.tintHex);
-    document.documentElement.style.setProperty('--surface', `rgba(${tr},${tg},${tb},${op.toFixed(2)})`);
-  } else if (isLight) {
-    document.documentElement.style.setProperty('--surface', `rgba(246,243,238,${op.toFixed(2)})`);
-  } else if (isMidnight) {
-    document.documentElement.style.setProperty('--surface', `rgba(11,13,20,${op.toFixed(2)})`);
-  } else {
-    document.documentElement.style.setProperty('--surface', `rgba(20,19,18,${op.toFixed(2)})`);
-  }
+  const mat = cfg.materialMode || 'liquid';
+  const baseOp = mat === 'solid'
+    ? 0.99
+    : mat === 'liquid'
+      ? Math.max(0.42, Math.min(0.82, ((cfg.glassOpacity || 78) - 10) / 100))
+      : Math.max(0.48, (cfg.glassOpacity || 86) / 100);
+  let surfRgb = isLight ? [246, 243, 238] : (isMidnight ? [11, 13, 20] : (isObsidian ? [12, 12, 12] : [20, 19, 18]));
+  if (cfg.tintHex) surfRgb = hexToRgb(cfg.tintHex);
+  const surfVal = `rgba(${surfRgb[0]},${surfRgb[1]},${surfRgb[2]},${baseOp.toFixed(2)})`;
+  document.documentElement.style.setProperty('--surface', surfVal);
+  document.documentElement.style.setProperty('--glass-bg', surfVal);
 
-  document.documentElement.style.setProperty('--blur', cfg.materialMode === 'solid' ? '0px' : '20px');
+  const blurVal = mat === 'solid' ? '0px' : (mat === 'liquid' ? '28px' : '18px');
+  const satVal = mat === 'liquid' ? '155%' : (mat === 'solid' ? '100%' : '115%');
+  document.documentElement.style.setProperty('--blur', blurVal);
+  document.documentElement.style.setProperty('--glass-blur', blurVal);
+  document.documentElement.style.setProperty('--glass-sat', satVal);
+  document.documentElement.style.setProperty(
+    '--glass-specular',
+    mat === 'solid'
+      ? 'none'
+      : isLight
+        ? 'inset 0 1px 0 rgba(255,255,255,0.88), inset 0 -1px 0 rgba(28,25,22,0.06)'
+        : (mat === 'liquid'
+            ? 'inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(0,0,0,0.32)'
+            : 'inset 0 1px 0 rgba(255,255,255,0.08)')
+  );
   document.documentElement.style.setProperty('--grain-op', String((cfg.filmGrain || 0) / 100));
   document.documentElement.style.setProperty('--outline-w', `${(cfg.borderOpacity ?? 50) > 0 ? 1 : 0}px`);
   const bop = Math.max(0, Math.min(100, cfg.borderOpacity ?? 50));
-  document.documentElement.style.setProperty(
-    '--border',
-    isLight
-      ? `rgba(28,25,22,${(0.03 + bop / 700).toFixed(3)})`
-      : `rgba(238,235,229,${(0.02 + bop / 800).toFixed(3)})`
-  );
+  const borderCol = isLight
+    ? `rgba(28,25,22,${(0.03 + bop / 700).toFixed(3)})`
+    : `rgba(238,235,229,${(0.02 + bop / 750).toFixed(3)})`;
+  document.documentElement.style.setProperty('--border', borderCol);
+  document.documentElement.style.setProperty('--glass-rim', borderCol);
 }

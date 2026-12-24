@@ -3,7 +3,12 @@
   --bg-deep: #0f0f0e;
   --bg: #141312;
   --sidebar: #0f0f0e;
-  --surface: rgba(20, 19, 18, 0.92);
+  --surface: rgba(20, 19, 18, 0.78);
+  --glass-bg: rgba(20, 19, 18, 0.74);
+  --glass-specular: inset 0 1px 0 rgba(255, 250, 242, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.24);
+  --glass-rim: rgba(238, 235, 229, 0.12);
+  --glass-blur: 26px;
+  --glass-sat: 145%;
   --card: #1a1918;
   --card-hi: #242220;
   --border: rgba(238, 235, 229, 0.08);
@@ -21,10 +26,10 @@
   --edge-op: 0.72;
   --edge-dur: 4.5s;
   --outline-w: 1px;
-  --blur: 20px;
+  --blur: 26px;
   --grain-op: 0;
-  --glass-hi: inset 0 1px 0 rgba(238, 235, 229, 0.08);
-  --shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.56);
+  --glass-hi: inset 0 1px 0 rgba(238, 235, 229, 0.10);
+  --shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --t-fast: 140ms;
   --t-med: 180ms;
@@ -33,12 +38,34 @@
   --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
 }
 
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
   user-select: none;
   font-family: var(--font-ui);
+}
+
+h1, h2, h3, .vt, .cc-title {
+  text-wrap: balance;
+}
+
+.psub, .rd, .vd, .sub {
+  text-wrap: pretty;
+}
+
+img {
+  outline: 1px solid rgba(255, 255, 255, 0.10);
+  outline-offset: -1px;
+}
+
+body.is-light img {
+  outline-color: rgba(0, 0, 0, 0.08);
 }
 
 button, input, textarea, select {
@@ -62,54 +89,80 @@ select:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-body.is-obsidian {
+/* Reusable glass drop surface (never nest on child elements) */
+.glass-drop {
+  background: var(--glass-bg);
+  border: var(--outline-w) solid var(--glass-rim);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: var(--shadow-panel), var(--glass-specular);
+}
+
+body.is-dark {
   --bg-deep: #0f0f0e;
   --bg: #141312;
   --sidebar: #0f0f0e;
-  --surface: rgba(20, 19, 18, 0.92);
   --card: #1a1918;
   --card-hi: #242220;
   --border: rgba(238, 235, 229, 0.08);
   --border-hi: rgba(238, 235, 229, 0.14);
+  --glass-rim: rgba(238, 235, 229, 0.12);
   --text: #eeebe5;
   --text-2: #a8a299;
   --muted: #8a847b;
   --positive: #4cc38a;
   --negative: #e5484d;
-  --glass-hi: inset 0 1px 0 rgba(238, 235, 229, 0.08);
+  --glass-hi: inset 0 1px 0 rgba(238, 235, 229, 0.10);
+}
+
+body.is-obsidian {
+  --bg-deep: #0a0a0a;
+  --bg: #0f0f0f;
+  --sidebar: #0a0a0a;
+  --card: #161616;
+  --card-hi: #202020;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-hi: rgba(255, 255, 255, 0.16);
+  --glass-rim: rgba(255, 255, 255, 0.14);
+  --text: #f2f2f2;
+  --text-2: #a3a3a3;
+  --muted: #808080;
+  --positive: #4cc38a;
+  --negative: #e5484d;
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 body.is-midnight {
   --bg-deep: #07080d;
   --bg: #0b0d14;
   --sidebar: #07080d;
-  --surface: rgba(11, 13, 20, 0.92);
   --card: #11141c;
   --card-hi: #1a1e28;
   --border: rgba(238, 240, 245, 0.08);
   --border-hi: rgba(238, 240, 245, 0.14);
+  --glass-rim: rgba(238, 240, 245, 0.13);
   --text: #eef0f5;
   --text-2: #a3a9b8;
   --muted: #7a8296;
   --positive: #4cc38a;
   --negative: #e5484d;
-  --glass-hi: inset 0 1px 0 rgba(238, 240, 245, 0.08);
+  --glass-hi: inset 0 1px 0 rgba(238, 240, 245, 0.11);
 }
 
 body.is-light {
   --bg-deep: #efebe4;
   --bg: #f6f3ee;
   --sidebar: #efebe4;
-  --surface: rgba(246, 243, 238, 0.94);
   --card: #fdfbf8;
   --card-hi: #efe9df;
   --border: rgba(28, 25, 22, 0.09);
   --border-hi: rgba(28, 25, 22, 0.16);
+  --glass-rim: rgba(28, 25, 22, 0.12);
   --text: #1c1916;
   --text-2: #5a5248;
   --muted: #70675c;
   --positive: #16a34a;
   --negative: #dc2626;
-  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.08);
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(28, 25, 22, 0.06);
+  --shadow-panel: 0 10px 28px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.05);
 }

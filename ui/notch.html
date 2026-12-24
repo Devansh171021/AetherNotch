@@ -46,10 +46,11 @@
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   .shell {
-    position: relative; background: var(--surface); border: var(--outline-w) solid var(--border);
-    backdrop-filter: blur(var(--blur));
-    box-shadow: var(--shadow-panel), var(--glass-hi);
+    position: relative; background: var(--glass-bg); border: var(--outline-w) solid var(--glass-rim);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    box-shadow: var(--shadow-panel), var(--glass-specular);
     overflow: hidden;
+    will-change: transform, opacity;
     transition: width var(--t-med) var(--ease), height var(--t-med) var(--ease), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
 
@@ -115,6 +116,7 @@
     transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
   .pbtn:hover { background: var(--border-hi); border-color: var(--border-hi); }
+  .pbtn:active { transform: scale(0.96); }
   .pbtn.pri { background: var(--text); color: var(--bg); border-color: var(--text); }
   .pbtn.pri:hover { opacity: 0.9; }
   .pbtn.acc { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -476,7 +478,7 @@ function renderState(forceBounds = false) {
     medium: '0 16px 40px rgba(0,0,0,0.56)',
     deep: '0 24px 60px rgba(0,0,0,0.78)'
   };
-  shell.style.boxShadow = (shadows[cfg.shadowDepth || 'medium'] || shadows.medium) + ', var(--glass-hi)';
+  shell.style.boxShadow = (shadows[cfg.shadowDepth || 'medium'] || shadows.medium) + ', var(--glass-specular)';
 
   const isPill = cfg.notchStyle === 'island';
   wrap.className = 'wrap r-' + mode + (isPill ? ' island' : '');

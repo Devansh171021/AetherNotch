@@ -187,13 +187,20 @@
     display: flex; justify-content: center; overflow: hidden; margin-bottom: 4px;
   }
   .stage {
-    height: 128px; border-radius: 12px; background: var(--bg-deep); border: 1px solid var(--border);
-    position: relative; display: flex; justify-content: center; align-items: flex-start;
+    height: 152px; border-radius: 12px; background: var(--bg-deep); border: 1px solid var(--border);
+    position: relative; display: flex; flex-direction: column; justify-content: flex-start; align-items: center;
     overflow: hidden; margin-bottom: 16px;
   }
-  .stage-tog { position: absolute; right: 12px; top: 12px; z-index: 4; }
+  .stage-mb {
+    width: 100%; height: 22px; background: var(--glass-bg); border-bottom: 1px solid var(--glass-rim);
+    display: none; align-items: center; justify-content: space-between; padding: 0 10px;
+    font-size: 11px; color: var(--muted); flex-shrink: 0;
+  }
+  .stage-mb.show { display: flex; }
+  .stage-tog { position: absolute; right: 12px; bottom: 12px; z-index: 4; }
   .pv {
-    background: #141312; border: 1px solid var(--border-hi); color: #eeebe5;
+    background: var(--glass-bg); border: 1px solid var(--glass-rim); color: var(--text);
+    box-shadow: var(--glass-specular);
     display: flex; align-items: center; justify-content: space-between; padding: 0 12px;
     font-size: 12px; font-weight: 500;
     transition: width var(--t-med) var(--ease), height var(--t-med) var(--ease), border-radius var(--t-med) var(--ease), border-color var(--t-fast) var(--ease);
@@ -283,6 +290,7 @@
         <div class="psub">Visibility, silhouette, closed-state items, companion eyes, and edge light</div>
 
         <div class="stage">
+          <div class="stage-mb" id="pv-mb"><span>Desktop</span><span class="mono">100%</span></div>
           <div class="seg stage-tog" id="pv-seg"><button class="active" data-pv="resting">Resting</button><button data-pv="open">Open</button></div>
           <div id="pv" class="pv" style="width:220px;height:32px;border-radius:0 0 12px 12px"></div>
         </div>
@@ -321,7 +329,7 @@
         <div class="group">
           <div class="row"><div class="r-left"><div><div class="rt">Closed notch size</div><div class="rd">Scale the resting notch from 75% to 130%</div></div></div><div class="rng"><input id="r-notchSizePercent" type="range" min="75" max="130" step="5"><span id="v-notchSizePercent" class="bdg">100%</span></div></div>
           <div class="row"><div class="r-left"><div><div class="rt">Black notch</div><div class="rd">Solid black cutout instead of tinted surface</div></div></div><label class="sw"><input id="k-blackNotch" type="checkbox"><span></span></label></div>
-          <div class="row"><div class="r-left"><div><div class="rt">Status dot</div><div class="rd">Show the ember indicator in the resting notch</div></div></div><label class="sw"><input id="k-enableCatPet" type="checkbox"><span></span></label></div>
+          <div class="row"><div class="r-left"><div><div class="rt">Status dot</div><div class="rd">Optional ember dot inside the resting notch</div></div></div><label class="sw"><input id="k-enableCatPet" type="checkbox"><span></span></label></div>
           <div class="row"><div class="r-left"><div><div class="rt">Cat eyes when resting</div><div class="rd">Cursor-tracking eyes inside the resting notch</div></div></div><label class="sw"><input id="k-enableEyes" type="checkbox"><span></span></label></div>
         </div>
 
@@ -366,14 +374,14 @@
 
         <div class="slbl">Theme and accent</div>
         <div class="group">
-          <div class="row"><div class="r-left"><div><div class="rt">Theme</div><div class="rd">Dark graphite, light paper, ink midnight, or wallpaper-matched</div></div></div><div class="seg" data-k="themeMode"><button data-v="dark">Dark</button><button data-v="light">Light</button><button data-v="midnight">Ink</button><button data-v="auto">Auto</button></div></div>
+          <div class="row"><div class="r-left"><div><div class="rt">Theme</div><div class="rd">Warm graphite, clear obsidian, ink, paper light, or wallpaper auto</div></div></div><div class="seg" data-k="themeMode"><button data-v="dark">Dark</button><button data-v="obsidian">Obsidian</button><button data-v="midnight">Ink</button><button data-v="light">Light</button><button data-v="auto">Auto</button></div></div>
           <div class="row"><div class="r-left"><div><div class="rt">Accent source</div><div class="rd">Custom ember, wallpaper sample, or Windows DWM accent</div></div></div><div class="seg" data-k="accentSource"><button data-v="custom">Custom</button><button data-v="wallpaper">Wallpaper</button><button data-v="windows">Windows</button></div></div>
           <div class="row"><div class="r-left"><div><div class="rt">Custom accent</div><div class="rd">Choosing a swatch switches accent source to custom</div></div></div><div class="dots" id="acc-dots"></div></div>
         </div>
 
         <div class="slbl">Material and surface</div>
         <div class="group">
-          <div class="row"><div class="r-left"><div><div class="rt">Material</div><div class="rd">Translucent backdrop or solid fill</div></div></div><div class="seg" data-k="materialMode"><button data-v="glass">Translucent</button><button data-v="solid">Solid</button></div></div>
+          <div class="row"><div class="r-left"><div><div class="rt">Material</div><div class="rd">Liquid glass drop, classic frosted blur, or opaque solid</div></div></div><div class="seg" data-k="materialMode"><button data-v="liquid">Glass drop</button><button data-v="glass">Frosted</button><button data-v="solid">Solid</button></div></div>
           <div class="row"><div class="r-left"><div><div class="rt">Surface tint</div><div class="rd">Optional subtle tint over the base ramp</div></div></div><div class="dots" id="tint-dots"></div></div>
           <div class="row"><div class="r-left"><div><div class="rt">Opacity</div><div class="rd">How opaque panels appear over the desktop</div></div></div><div class="rng"><input id="r-glassOpacity" type="range" min="40" max="100"><span id="v-glassOpacity" class="bdg">86%</span></div></div>
         </div>
@@ -669,10 +677,12 @@ function hydrate() {
     hydrate();
   });
   const pv = document.getElementById('pv');
+  const pvMb = document.getElementById('pv-mb');
+  if (pvMb) pvMb.classList.toggle('show', !!cfg.enableMenubar);
   if (pv) {
     const isIsl = cfg.notchStyle === 'island';
     const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: cfg.timeFormat !== '24h' });
-    pv.style.marginTop = isIsl ? '12px' : '0';
+    pv.style.marginTop = isIsl ? '8px' : '0';
     pv.style.borderColor = cfg.glowEnabled ? (cfg.edgeLightColor || 'var(--accent)') : 'var(--border-hi)';
     if (pvMode === 'open') {
       pv.style.width = '360px'; pv.style.height = '96px'; pv.style.borderRadius = isIsl ? '12px' : '0 0 12px 12px';

@@ -157,16 +157,34 @@ fn refresh_wallpaper(app: AppHandle, state: State<AppState>) -> WallpaperInfo {
     wp
 }
 
+fn top_bar_inset(cfg: &AppConfig) -> f64 {
+    if cfg.enable_menubar { 34.0 } else { 0.0 }
+}
+
 #[tauri::command]
 fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
     win32::set_startup_registry(cfg.launch_at_startup);
     win32::set_native_taskbar_visible(!(cfg.enable_taskbar && cfg.hide_native_taskbar));
     cfg.save();
-    *state.config.lock().unwrap() = cfg.clone();
+    *state.config.lock().unwrap_or_else(|e| e.into_inner()) = cfg.clone();
 
+    if let Some(mb) = app.get_webview_window("menubar") {
+        if cfg.enable_menubar {
+            position_menubar(&app, &mb, &cfg.monitor_mode, 34.0);
+            let _ = mb.show();
+        } else {
+            let _ = mb.hide();
+        }
+    }
     if let Some(notch) = app.get_webview_window("notch") {
         let _ = notch.set_always_on_top(cfg.always_on_top);
         if cfg.enable_notch {
+            let sz = notch.outer_size().ok();
+            let mon = pick_notch_monitor(&app, &cfg.monitor_mode);
+            let scale = mon.as_ref().map(|m| m.scale_factor()).unwrap_or(1.0);
+            let w = sz.map(|s| s.width as f64 / scale).unwrap_or(332.0);
+            let h = sz.map(|s| s.height as f64 / scale).unwrap_or(56.0);
+            set_notch_bounds(app.clone(), state, w, h, 0.0);
             let _ = notch.show();
         } else {
             let _ = notch.hide();
@@ -178,14 +196,6 @@ fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
             let _ = tb.show();
         } else {
             let _ = tb.hide();
-        }
-    }
-    if let Some(mb) = app.get_webview_window("menubar") {
-        if cfg.enable_menubar {
-            position_menubar(&mb, 34.0);
-            let _ = mb.show();
-        } else {
-            let _ = mb.hide();
         }
     }
     sync_secondary_taskbars(&app, &cfg);
@@ -229,9 +239,9 @@ fn pick_notch_monitor(app: &AppHandle, mode: &str) -> Option<tauri::Monitor> {
 #[tauri::command]
 fn set_notch_bounds(app: AppHandle, state: State<AppState>, width: f64, height: f64, top_offset: f64) {
     if let Some(notch) = app.get_webview_window("notch") {
-        let (pos_pct, mode) = {
-            let c = state.config.lock().unwrap();
-            (c.notch_position as f64, c.monitor_mode.clone())
+        let (pos_pct, mode, inset) = {
+            let c = state.config.lock().unwrap_or_else(|e| e.into_inner());
+            (c.notch_position as f64, c.monitor_mode.clone(), top_bar_inset(&c))
         };
         if let Some(mon) = pick_notch_monitor(&app, &mode) {
             let scale = mon.scale_factor();
@@ -242,7 +252,7 @@ fn set_notch_bounds(app: AppHandle, state: State<AppState>, width: f64, height: 
             let max_shift = (sw - width) * 0.42;
             let x = mx + (center_x + (pos_pct / 100.0) * max_shift).clamp(8.0, (sw - width - 8.0).max(8.0)).round();
             let _ = notch.set_size(LogicalSize::new(width, height));
-            let _ = notch.set_position(LogicalPosition::new(x, my + top_offset));
+            let _ = notch.set_position(LogicalPosition::new(x, my + inset + top_offset));
         }
     }
 }
@@ -634,9 +644,10 @@ fn open_calculator() {
 }
 
 #[tauri::command]
-fn set_menubar_height(app: AppHandle, height: f64) {
+fn set_menubar_height(app: AppHandle, state: State<AppState>, height: f64) {
+    let mode = state.config.lock().unwrap_or_else(|e| e.into_inner()).monitor_mode.clone();
     if let Some(mb) = app.get_webview_window("menubar") {
-        position_menubar(&mb, height.clamp(34.0, 560.0));
+        position_menubar(&app, &mb, &mode, height.clamp(34.0, 560.0));
     }
 }
 
@@ -1317,7 +1328,10 @@ async fn toggle_widget(app: AppHandle, state: State<'_, AppState>, id: String) -
 
 #[tauri::command]
 fn set_taskbar_height(tb: tauri::WebviewWindow, state: State<AppState>, height: f64) {
-    let edge = state.config.lock().unwrap().taskbar_edge.clone();
+    let (edge, inset) = {
+        let c = state.config.lock().unwrap_or_else(|e| e.into_inner());
+        (c.taskbar_edge.clone(), top_bar_inset(&c))
+    };
     if let Ok(Some(mon)) = tb.current_monitor() {
         let scale = mon.scale_factor();
         let mx = mon.position().x as f64 / scale;
@@ -1327,17 +1341,17 @@ fn set_taskbar_height(tb: tauri::WebviewWindow, state: State<AppState>, height: 
         match edge.as_str() {
             "left" => {
                 let w = if height > 120.0 { 420.0 } else { 84.0 };
-                let _ = tb.set_size(LogicalSize::new(w, (sh - 16.0).max(400.0)));
-                let _ = tb.set_position(LogicalPosition::new(mx, my + 8.0));
+                let _ = tb.set_size(LogicalSize::new(w, (sh - inset - 16.0).max(400.0)));
+                let _ = tb.set_position(LogicalPosition::new(mx, my + inset + 8.0));
             }
             "right" => {
                 let w = if height > 120.0 { 420.0 } else { 84.0 };
-                let _ = tb.set_size(LogicalSize::new(w, (sh - 16.0).max(400.0)));
-                let _ = tb.set_position(LogicalPosition::new(mx + (sw - w).max(0.0), my + 8.0));
+                let _ = tb.set_size(LogicalSize::new(w, (sh - inset - 16.0).max(400.0)));
+                let _ = tb.set_position(LogicalPosition::new(mx + (sw - w).max(0.0), my + inset + 8.0));
             }
             "top" => {
                 let _ = tb.set_size(LogicalSize::new((sw - 16.0).max(600.0), height));
-                let _ = tb.set_position(LogicalPosition::new(mx + 8.0, my));
+                let _ = tb.set_position(LogicalPosition::new(mx + 8.0, my + inset));
             }
             _ => {
                 let _ = tb.set_size(LogicalSize::new((sw - 16.0).max(600.0), height));
@@ -1928,19 +1942,20 @@ fn run_shell_command(cmd: String) {
 }
 
 #[tauri::command]
-fn hide_floating_panels(app: AppHandle) {
+fn hide_floating_panels(app: AppHandle, state: State<AppState>) {
     for lbl in ["start", "search", "quicksettings"] {
         if let Some(w) = app.get_webview_window(lbl) {
             let _ = w.hide();
         }
     }
+    let mode = state.config.lock().unwrap_or_else(|e| e.into_inner()).monitor_mode.clone();
     if let Some(mb) = app.get_webview_window("menubar") {
-        position_menubar(&mb, 34.0);
+        position_menubar(&app, &mb, &mode, 34.0);
     }
 }
 
 #[tauri::command]
-fn toggle_floating_panel(app: AppHandle, kind: String, anchor: Option<String>) {
+fn toggle_floating_panel(app: AppHandle, state: State<AppState>, kind: String, anchor: Option<String>) {
     let all = ["start", "search", "quicksettings"];
     let mut was_visible = false;
     if let Some(target) = app.get_webview_window(&kind) {
@@ -1951,14 +1966,18 @@ fn toggle_floating_panel(app: AppHandle, kind: String, anchor: Option<String>) {
             let _ = w.hide();
         }
     }
+    let (mode, inset) = {
+        let c = state.config.lock().unwrap_or_else(|e| e.into_inner());
+        (c.monitor_mode.clone(), top_bar_inset(&c))
+    };
     if let Some(mb) = app.get_webview_window("menubar") {
-        position_menubar(&mb, 34.0);
+        position_menubar(&app, &mb, &mode, 34.0);
     }
     if was_visible {
         return;
     }
     if let Some(win) = app.get_webview_window(&kind) {
-        if let Ok(Some(mon)) = app.primary_monitor() {
+        if let Some(mon) = pick_notch_monitor(&app, &mode) {
             let scale = mon.scale_factor();
             let mx = mon.position().x as f64 / scale;
             let my = mon.position().y as f64 / scale;
@@ -1966,10 +1985,10 @@ fn toggle_floating_panel(app: AppHandle, kind: String, anchor: Option<String>) {
             let sh = mon.size().height as f64 / scale;
             let is_top = anchor.as_deref() == Some("top");
             let (w_sz, h_sz, x, y) = match kind.as_str() {
-                "start" => (sw, (sh - 34.0).max(500.0), mx, my + 34.0),
+                "start" => (sw, (sh - inset).max(500.0), mx, my + inset),
                 "search" => (760.0, 500.0, mx + (sw - 760.0) / 2.0, my + (sh - 500.0) / 2.0 - 24.0),
-                _ if is_top => (368.0, 592.0, mx + (sw - 368.0 - 12.0).max(12.0), my + 38.0),
-                _ => (368.0, 592.0, mx + (sw - 368.0 - 14.0).max(12.0), my + (sh - 592.0 - 78.0).max(38.0)),
+                _ if is_top => (368.0, 592.0, mx + (sw - 368.0 - 12.0).max(12.0), my + inset + 6.0),
+                _ => (368.0, 592.0, mx + (sw - 368.0 - 14.0).max(12.0), my + (sh - 592.0 - 78.0).max(inset + 6.0)),
             };
             let _ = win.set_size(LogicalSize::new(w_sz, h_sz));
             let _ = win.set_position(LogicalPosition::new(x.round(), y.round()));
@@ -2165,10 +2184,11 @@ fn sync_secondary_taskbars(app: &AppHandle, cfg: &AppConfig) {
         let my = mon.position().y as f64 / scale;
         let sw = mon.size().width as f64 / scale;
         let sh = mon.size().height as f64 / scale;
+        let inset = top_bar_inset(cfg);
         let (w_sz, h_sz, px, py) = match cfg.taskbar_edge.as_str() {
-            "left" => (84.0, (sh - 16.0).max(400.0), mx, my + 8.0),
-            "right" => (84.0, (sh - 16.0).max(400.0), mx + (sw - 84.0).max(0.0), my + 8.0),
-            "top" => ((sw - 16.0).max(600.0), 84.0, mx + 8.0, my),
+            "left" => (84.0, (sh - inset - 16.0).max(400.0), mx, my + inset + 8.0),
+            "right" => (84.0, (sh - inset - 16.0).max(400.0), mx + (sw - 84.0).max(0.0), my + inset + 8.0),
+            "top" => ((sw - 16.0).max(600.0), 84.0, mx + 8.0, my + inset),
             _ => ((sw - 16.0).max(600.0), 84.0, mx + 8.0, my + (sh - 84.0).max(0.0)),
         };
         if let Some(win) = app.get_webview_window(&label) {
@@ -2198,11 +2218,9 @@ fn sync_secondary_taskbars(app: &AppHandle, cfg: &AppConfig) {
     }
 }
 
-fn position_menubar(mb: &tauri::WebviewWindow, height: f64) {
-    let mon_opt = mb
-        .current_monitor()
-        .ok()
-        .flatten()
+fn position_menubar(app: &AppHandle, mb: &tauri::WebviewWindow, mode: &str, height: f64) {
+    let mon_opt = pick_notch_monitor(app, mode)
+        .or_else(|| mb.current_monitor().ok().flatten())
         .or_else(|| mb.primary_monitor().ok().flatten());
     if let Some(mon) = mon_opt {
         let scale = mon.scale_factor();
@@ -2219,23 +2237,24 @@ fn position_taskbar(tb: &tauri::WebviewWindow, cfg: &AppConfig) {
         let scale = mon.scale_factor();
         let sw = mon.size().width as f64 / scale;
         let sh = mon.size().height as f64 / scale;
+        let inset = top_bar_inset(cfg);
         match cfg.taskbar_edge.as_str() {
             "left" => {
                 let w = 84.0;
-                let h = (sh - 16.0).max(400.0);
+                let h = (sh - inset - 16.0).max(400.0);
                 let _ = tb.set_size(LogicalSize::new(w, h));
-                let _ = tb.set_position(LogicalPosition::new(0.0, 8.0));
+                let _ = tb.set_position(LogicalPosition::new(0.0, inset + 8.0));
             }
             "right" => {
                 let w = 84.0;
-                let h = (sh - 16.0).max(400.0);
+                let h = (sh - inset - 16.0).max(400.0);
                 let _ = tb.set_size(LogicalSize::new(w, h));
-                let _ = tb.set_position(LogicalPosition::new((sw - w).max(0.0), 8.0));
+                let _ = tb.set_position(LogicalPosition::new((sw - w).max(0.0), inset + 8.0));
             }
             "top" => {
                 let w = (sw - 16.0).max(600.0);
                 let _ = tb.set_size(LogicalSize::new(w, 84.0));
-                let _ = tb.set_position(LogicalPosition::new(8.0, 0.0));
+                let _ = tb.set_position(LogicalPosition::new(8.0, inset));
             }
             _ => {
                 let w = (sw - 16.0).max(600.0);
@@ -2426,7 +2445,7 @@ pub fn run() {
             }
             win32::set_native_taskbar_visible(!(cfg.enable_taskbar && cfg.hide_native_taskbar));
             if let Some(mb) = app.get_webview_window("menubar") {
-                position_menubar(&mb, 34.0);
+                position_menubar(app.handle(), &mb, &cfg.monitor_mode, 34.0);
                 if cfg.enable_menubar {
                     let _ = mb.show();
                 } else {
@@ -2661,4 +2680,18 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running AetherNotch");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn top_bar_inset_tracks_menubar_flag() {
+        let mut cfg = AppConfig::default();
+        cfg.enable_menubar = true;
+        assert_eq!(top_bar_inset(&cfg), 34.0);
+        cfg.enable_menubar = false;
+        assert_eq!(top_bar_inset(&cfg), 0.0);
+    }
 }

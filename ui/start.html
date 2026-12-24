@@ -10,13 +10,14 @@
   }
   .overlay {
     width: 100%; height: 100%;
-    background: rgba(15, 15, 14, 0.94);
-    backdrop-filter: blur(var(--blur));
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
     display: flex; flex-direction: column; padding: 20px 28px; gap: 16px;
     animation: lpIn var(--t-med) var(--ease);
   }
-  body.is-light .overlay { background: rgba(246, 243, 238, 0.96); }
-  body.is-midnight .overlay { background: rgba(7, 8, 13, 0.94); }
+  body.is-light .overlay { background: rgba(246, 243, 238, 0.92); }
+  body.is-obsidian .overlay { background: rgba(12, 12, 12, 0.88); }
+  body.is-midnight .overlay { background: rgba(7, 8, 13, 0.90); }
   .overlay.dm-vivid { filter: saturate(1.22) contrast(1.04); }
   .overlay.dm-oled { background: rgba(8, 8, 8, 0.97); }
   .overlay.dm-studio { filter: contrast(1.06) brightness(1.02) saturate(0.95); }

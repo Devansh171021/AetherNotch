@@ -12,22 +12,13 @@
   .bar {
     height: 34px; width: 100%; padding: 0 12px;
     display: flex; align-items: center; justify-content: space-between;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    backdrop-filter: blur(var(--blur));
-    box-shadow: var(--glass-hi);
+    background: var(--glass-bg);
+    border-bottom: 1px solid var(--glass-rim);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+    box-shadow: var(--glass-specular);
   }
 
   .left, .right { display: flex; align-items: center; gap: 4px; height: 100%; }
-
-  .brand-pill {
-    display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 8px;
-    border-radius: 6px; border: 1px solid var(--border); background: var(--card);
-    color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer; margin-right: 4px;
-    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
-  }
-  .brand-pill:hover { background: var(--card-hi); border-color: var(--border-hi); }
-  .brand-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
 
   .m-btn {
     border: none; background: transparent; color: var(--text-2);
@@ -84,9 +75,9 @@
 
   .dd {
     position: fixed; top: 40px; z-index: 60; display: none; flex-direction: column;
-    background: var(--surface); border: 1px solid var(--border-hi);
-    backdrop-filter: blur(var(--blur)); border-radius: 12px;
-    box-shadow: var(--shadow-panel), var(--glass-hi);
+    background: var(--glass-bg); border: 1px solid var(--glass-rim);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); border-radius: 12px;
+    box-shadow: var(--shadow-panel), var(--glass-specular);
     color: var(--text); padding: 8px;
     animation: dropIn var(--t-med) var(--ease);
   }
@@ -166,10 +157,7 @@
 <body>
   <div class="bar">
     <div class="left">
-      <button class="brand-pill" id="btn-brand" title="Open launchpad">
-        <span class="brand-dot"></span><span>Aether</span>
-      </button>
-      <button class="m-btn app-name" id="lbl-app">Desktop</button>
+      <button class="m-btn app-name" id="lbl-app" title="Open launchpad">Desktop</button>
       <button class="m-btn" id="m-file" title="File Explorer">Files</button>
       <button class="m-btn" id="m-edit" title="Search">Search</button>
       <button class="m-btn" id="m-view" title="Task View">Views</button>
@@ -335,7 +323,6 @@ function updateClock() {
 backdrop.onclick = closeAll;
 window.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
 
-document.getElementById('btn-brand').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'start', anchor: 'top' }); };
 document.getElementById('lbl-app').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'start', anchor: 'top' }); };
 document.getElementById('m-file').onclick = () => { closeAll(); invoke('run_system_tool', { tool: 'explorer' }); };
 document.getElementById('m-edit').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'search', anchor: 'top' }); };
