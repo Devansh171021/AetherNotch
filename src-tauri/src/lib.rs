@@ -2473,7 +2473,7 @@ pub fn run() {
                 let enabled = hk_handle.state::<AppState>().config.lock().unwrap().enable_global_hotkeys;
                 if !enabled { return; }
                 match id {
-                    1 => toggle_floating_panel(hk_handle.clone(), "search".into(), None),
+                    1 => toggle_floating_panel(hk_handle.clone(), hk_handle.state::<AppState>(), "search".into(), None),
                     2 => { let _ = hk_handle.emit("toggle-island", true); }
                     3 => open_ocr_overlay(hk_handle.clone()),
                     4 => {
