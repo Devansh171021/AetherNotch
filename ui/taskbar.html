@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="shared/theme.css" />
+<style>
+  html, body {
+    width: 100%; height: 100%; background: transparent !important; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    padding: 0 8px 8px;
+  }
+  body.edge-top { justify-content: flex-start; padding: 8px 8px 0; }
+  body.edge-left { flex-direction: row-reverse; justify-content: flex-end; align-items: center; padding: 8px 0 8px 8px; }
+  body.edge-right { flex-direction: row; justify-content: flex-end; align-items: center; padding: 8px 8px 8px 0; }
+  body.edge-left .bar-grid, body.edge-right .bar-grid { width: auto; height: 100%; grid-template-columns: auto; grid-template-rows: auto 1fr auto; }
+  body.edge-left .pill, body.edge-right .pill { flex-direction: column; height: auto; width: calc(var(--tb-icon, 34px) + 18px); padding: 8px 4px; }
+  body.edge-left .sep, body.edge-right .sep { width: 20px; height: 1px; margin: 4px 0; }
+  body.edge-left .tray-btn, body.edge-right .tray-btn { flex-direction: column; height: auto; padding: 6px 4px; gap: 4px; }
+  body.edge-left .bar-grid.hidden-dock { transform: translateX(-72px); }
+  body.edge-right .bar-grid.hidden-dock { transform: translateX(72px); }
+
+  .flyout-wrap {
+    width: 100%; display: none; margin-bottom: 8px; pointer-events: none;
+    animation: flyUp var(--t-med) var(--ease);
+  }
+  .flyout-wrap.open { display: flex; }
+  body.edge-top .flyout-wrap { order: 2; margin-bottom: 0; margin-top: 8px; }
+  @keyframes flyUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .flyout-card {
+    pointer-events: auto; background: var(--surface); border: 1px solid var(--border-hi);
+    backdrop-filter: blur(var(--blur)); border-radius: 12px; padding: 16px;
+    box-shadow: var(--shadow-panel), var(--glass-hi);
+    color: var(--text); width: 344px; max-height: 312px; overflow-y: auto;
+  }
+  .flyout-card::-webkit-scrollbar { width: 6px; }
+  .flyout-card::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+
+  .preview-wrap {
+    width: 100%; display: none; justify-content: center; margin-bottom: 8px; pointer-events: none;
+    animation: flyUp var(--t-fast) var(--ease);
+  }
+  .preview-wrap.open { display: flex; }
+  body.edge-top .preview-wrap { order: 2; margin-bottom: 0; margin-top: 8px; }
+  .preview-strip {
+    pointer-events: auto; display: inline-flex; gap: 8px; padding: 8px;
+    background: var(--surface); border: 1px solid var(--border-hi); backdrop-filter: blur(var(--blur));
+    border-radius: 12px; box-shadow: var(--shadow-panel), var(--glass-hi); max-width: 92vw; overflow-x: auto;
+  }
+  .pv-card {
+    width: 204px; flex-shrink: 0; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card); padding: 8px; cursor: pointer;
+    display: flex; flex-direction: column; gap: 8px;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .pv-card:hover { background: var(--card-hi); border-color: var(--accent); }
+  .pv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pv-title { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .pv-x {
+    width: 20px; height: 20px; border: none; background: transparent; color: var(--muted);
+    border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .pv-x:hover { background: var(--negative); color: #fdfbf8; }
+  .pv-img {
+    width: 100%; height: 108px; border-radius: 6px; background: var(--bg-deep);
+    display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); overflow: hidden;
+  }
+  .pv-img img { width: 100%; height: 100%; object-fit: cover; }
+
+  .f-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 14px; font-weight: 500; gap: 8px; }
+  .f-tabs { display: inline-flex; background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; margin-bottom: 12px; }
+  .f-tabs button { border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+  .f-tabs button.active { background: var(--card-hi); color: var(--text); }
+
+  .f-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .f-app {
+    border: 1px solid var(--border); background: var(--card); border-radius: 8px;
+    padding: 8px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    color: var(--text); font-size: 12px;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .f-app:hover { background: var(--card-hi); border-color: var(--border-hi); }
+  .f-app img { width: 24px; height: 24px; object-fit: contain; }
+  .f-app span { max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .qa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .qa-tile {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 500; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .qa-tile:hover { background: var(--card-hi); border-color: var(--border-hi); }
+  .qa-tile.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .qa-l { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .qs-slider-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+  .qs-slider-row input[type=range] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .cal-d { padding: 4px 0; border-radius: 6px; color: var(--text-2); }
+  .cal-d.hd { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .cal-d.today { background: var(--accent); color: var(--accent-ink); font-weight: 500; }
+
+  .f-inp {
+    width: 100%; background: var(--bg-deep); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); padding: 8px 12px; font-size: 13px; outline: none; user-select: text;
+    margin-bottom: 12px;
+  }
+
+  /* Taskbar row */
+  .bar-grid {
+    width: 100%; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px;
+    transition: transform var(--t-med) var(--ease), opacity var(--t-med) var(--ease);
+    will-change: transform, opacity;
+  }
+  .bar-grid.hidden-dock { transform: translateY(72px); opacity: 0; pointer-events: none; }
+  body.edge-top .bar-grid.hidden-dock { transform: translateY(-72px); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--surface); border: 1px solid var(--border);
+    backdrop-filter: blur(var(--blur));
+    border-radius: var(--tb-rad, 16px); padding: 4px 8px; height: calc(var(--tb-icon, 34px) + 18px);
+    box-shadow: var(--shadow-panel), var(--glass-hi);
+    transition: opacity var(--t-fast) var(--ease), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .center-wrap { display: flex; justify-content: center; }
+  body.align-left .center-wrap { justify-content: flex-start; }
+
+  body.style-dock .bar-grid, body.style-full .bar-grid {
+    background: var(--surface); border: 1px solid var(--border); backdrop-filter: blur(var(--blur));
+    border-radius: var(--tb-rad, 16px); padding: 0 8px; height: calc(var(--tb-icon, 34px) + 18px);
+    box-shadow: var(--shadow-panel), var(--glass-hi);
+  }
+  body.style-dock .bar-grid { width: auto; min-width: 480px; max-width: 96%; }
+  body.style-full .bar-grid { width: 100%; border-radius: 0; border-left: none; border-right: none; }
+  body.style-dock .pill, body.style-full .pill {
+    background: transparent !important; border: none !important; box-shadow: none !important; backdrop-filter: none !important;
+  }
+  body.style-minimal2 .bar-grid { grid-template-columns: 1fr auto 1fr; }
+  body.style-minimal2 #left-pill { justify-self: end; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none; padding-right: 4px; margin-right: -12px; }
+  body.style-minimal2 #apps-pill { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: none; padding-left: 4px; }
+  body.style-minimal2 .center-wrap { justify-content: flex-start; }
+  body.style-minimal2 #right-pill { justify-self: end; }
+
+  .icon-btn {
+    position: relative; width: 36px; height: 36px; border: none; background: transparent;
+    color: var(--text-2); border-radius: 8px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  .icon-btn:hover, .icon-btn.active { background: var(--card-hi); color: var(--text); }
+
+  .app-btn {
+    position: relative; width: calc(var(--tb-icon, 34px) + 10px); height: calc(var(--tb-icon, 34px) + 10px);
+    border: none; background: transparent; border-radius: 8px; cursor: pointer;
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+    transition: transform var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  }
+  .app-btn.drag-over { outline: 2px solid var(--accent); background: var(--card-hi); }
+  .app-btn img { width: var(--tb-icon, 34px); height: var(--tb-icon, 34px); object-fit: contain; pointer-events: none; }
+  .app-btn.labeled { width: auto; padding: 0 10px; flex-direction: row; gap: 8px; }
+  .app-lbl { font-size: 12px; font-weight: 500; color: var(--text); max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .search-box-btn {
+    display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border);
+    background: var(--bg-deep); color: var(--muted); border-radius: 8px; padding: 0 12px;
+    height: 32px; font-size: 12px; cursor: pointer;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .search-box-btn:hover { background: var(--card-hi); color: var(--text); border-color: var(--border-hi); }
+  .app-btn:hover { background: var(--card-hi); }
+  .app-btn::after {
+    content: attr(data-label);
+    position: absolute; bottom: calc(100% + 8px); left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    padding: 4px 8px; border-radius: 6px;
+    background: var(--card-hi); border: 1px solid var(--border-hi);
+    color: var(--text); font-size: 12px; font-weight: 400; white-space: nowrap;
+    box-shadow: var(--shadow-panel); pointer-events: none;
+    opacity: 0; transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease); z-index: 60;
+  }
+  .app-btn:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+  body.edge-top .app-btn::after { bottom: auto; top: calc(100% + 8px); }
+
+  .net-spd {
+    display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 400; color: var(--muted);
+    font-variant-numeric: tabular-nums; padding: 0 4px;
+  }
+  .clk-badge {
+    display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2;
+    padding: 4px 8px; border-radius: 6px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+  .clk-badge .clock-t { font-size: 12px; font-weight: 500; }
+  .clk-badge .clock-d { font-size: 11px; color: var(--muted); }
+  .app-btn:active { transform: scale(0.96); }
+  body.hov-magnify .app-btn:hover { transform: translateY(-2px); }
+  body.hov-subtle .app-btn:hover { transform: translateY(-1px); }
+  body.edge-top.hov-magnify .app-btn:hover { transform: translateY(2px); }
+
+  .ind-row { position: absolute; bottom: 2px; display: flex; gap: 2px; align-items: center; }
+  .app-bdg {
+    position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px;
+    border-radius: 4px; background: var(--accent); color: var(--accent-ink);
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center; pointer-events: none;
+  }
+  .ind { width: 4px; height: 2px; border-radius: 1px; background: var(--muted); }
+  .app-btn.active .ind:first-child { width: 12px; background: var(--accent); }
+  .app-btn.not-run .ind-row { opacity: 0; }
+  .sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+
+  .priv-pill {
+    display: none; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 4px;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 400;
+    background: var(--card); color: var(--warning); border: 1px solid var(--border);
+  }
+  .priv-pill.cam { color: var(--positive); }
+  .priv-pill.show { display: inline-flex; }
+  .priv-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .tray-btn {
+    border: none; background: transparent; color: var(--text); border-radius: 8px;
+    padding: 4px 8px; height: 36px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 500;
+    transition: background var(--t-fast) var(--ease);
+  }
+  .tray-btn:hover, .tray-btn.active { background: var(--card-hi); }
+
+  .ctx {
+    position: fixed; z-index: 999; background: var(--card); border: 1px solid var(--border-hi);
+    border-radius: 10px; padding: 4px; display: none; flex-direction: column; gap: 2px;
+    box-shadow: var(--shadow-panel); min-width: 168px;
+  }
+  .ctx button {
+    border: none; background: transparent; color: var(--text); font-size: 12px; font-weight: 400;
+    padding: 6px 10px; border-radius: 6px; text-align: left; cursor: pointer;
+    transition: background var(--t-fast) var(--ease);
+  }
+  .ctx button:hover { background: var(--card-hi); }
+</style>
+</head>
+<body>
+  <div id="pv-wrap" class="preview-wrap">
+    <div id="pv-strip" class="preview-strip"></div>
+  </div>
+
+  <div id="fly-wrap" class="flyout-wrap">
+    <div id="fly-card" class="flyout-card"></div>
+  </div>
+
+  <div id="grid" class="bar-grid">
+    <div class="pill" id="left-pill">
+      <button class="icon-btn" title="Start menu" id="btn-start">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <rect x="1" y="1" width="6" height="6" rx="1" fill="var(--accent)"/>
+          <rect x="9" y="1" width="6" height="6" rx="1" fill="var(--accent)"/>
+          <rect x="1" y="9" width="6" height="6" rx="1" fill="var(--accent)" fill-opacity="0.65"/>
+          <rect x="9" y="9" width="6" height="6" rx="1" fill="var(--accent)" fill-opacity="0.65"/>
+        </svg>
+      </button>
+      <button class="icon-btn" title="Search" id="btn-search"></button>
+      <button class="icon-btn" title="Task view" id="btn-tv">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="12" height="10" rx="2"/><rect x="9" y="10" width="12" height="10" rx="2"/></svg>
+      </button>
+      <button class="icon-btn" title="Widgets" id="btn-wid"></button>
+    </div>
+
+    <div class="center-wrap">
+      <div class="pill" id="apps-pill" style="padding: 4px 8px;">
+        <span style="font-size:12px;color:var(--muted);padding:0 8px">Loading apps</span>
+      </div>
+    </div>
+
+    <div class="pill" id="right-pill">
+      <span id="priv-mic" class="priv-pill" title="Microphone in use"><span class="priv-dot"></span>Mic</span>
+      <span id="priv-cam" class="priv-pill cam" title="Camera in use"><span class="priv-dot"></span>Cam</span>
+      <button class="icon-btn" style="width:28px;height:36px;display:none" title="Emoji picker" id="btn-emoji"></button>
+      <button class="icon-btn" style="width:28px;height:36px;display:none" title="Touch keyboard" id="btn-tkb"></button>
+      <button class="icon-btn" style="width:28px;height:36px" title="Hidden tray icons" id="btn-tray">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+      </button>
+      <div class="sep"></div>
+      <button class="tray-btn" title="Quick settings (scroll for volume)" id="btn-qs">
+        <span id="net-ico" style="display:inline-flex;align-items:center"></span>
+        <span id="vol-ico" style="display:inline-flex;align-items:center"></span>
+        <span id="bat-txt" class="mono" style="color:var(--positive);font-size:12px">--%</span>
+      </button>
+      <div class="sep"></div>
+      <span class="net-spd" id="net-spd" title="Network speed"><span id="net-up">↑ 0 KB/s</span><span id="net-dn">↓ 0 KB/s</span></span>
+      <button class="tray-btn" style="padding:2px 4px" title="Calendar and notifications" id="btn-notif">
+        <div class="clk-badge">
+          <span class="clock-t" id="clk-t">--:--</span>
+          <span class="clock-d" id="clk-d">---</span>
+        </div>
+      </button>
+      <button class="icon-btn" style="width:28px;height:36px" title="Settings" id="btn-tb-set"></button>
+      <button class="icon-btn" style="width:12px;height:36px" title="Show desktop" id="btn-desk">
+        <span style="width:2px;height:16px;border-radius:1px;background:var(--border-hi)"></span>
+      </button>
+    </div>
+  </div>
+
+  <div id="ctx" class="ctx"></div>
+
+<script type="module">
+import { invoke, listen, applyTheme, esc, safeImg, icon } from './shared/bridge.js';
+
+document.getElementById('btn-search').innerHTML = icon('search', 16);
+document.getElementById('btn-wid').innerHTML = icon('grid', 16);
+document.getElementById('btn-emoji').innerHTML = icon('smile', 16);
+document.getElementById('btn-tkb').innerHTML = icon('keyboard', 16);
+document.getElementById('btn-tb-set').innerHTML = icon('settings', 16);
+document.getElementById('net-ico').innerHTML = icon('wifi', 14);
+document.getElementById('vol-ico').innerHTML = icon('volume', 14);
+
+const WIN_SETTINGS = [
+  { name: 'Display settings', uri: 'ms-settings:display' },
+  { name: 'Sound and audio', uri: 'ms-settings:sound' },
+  { name: 'Wi-Fi and network', uri: 'ms-settings:network-wifi' },
+  { name: 'Bluetooth and devices', uri: 'ms-settings:bluetooth' },
+  { name: 'Power and battery', uri: 'ms-settings:powersleep' },
+  { name: 'Installed apps', uri: 'ms-settings:appsfeatures' },
+  { name: 'Personalization', uri: 'ms-settings:personalization' },
+  { name: 'Taskbar settings', uri: 'ms-settings:taskbar' },
+  { name: 'Windows Update', uri: 'ms-settings:windowsupdate' },
+  { name: 'Privacy and security', uri: 'ms-settings:privacy' }
+];
+
+let cfg = null, wp = null, tele = null, dockData = { pinned: [], running: [] };
+let startCatalog = [], quickSt = null;
+let lastAppSig = '';
+let pointerInside = false;
+let lastLeave = Date.now();
+let openFlyout = null, startTab = 'pinned', calOffset = 0;
+let pvTimer = null, pvHideTimer = null, pvAppKey = null;
+let dragExe = null;
+
+const grid = document.getElementById('grid');
+const flyWrap = document.getElementById('fly-wrap');
+const flyCard = document.getElementById('fly-card');
+const pvWrap = document.getElementById('pv-wrap');
+const pvStrip = document.getElementById('pv-strip');
+const ctx = document.getElementById('ctx');
+
+document.addEventListener('mouseenter', () => { pointerInside = true; grid.classList.remove('hidden-dock'); });
+document.addEventListener('mouseleave', () => { pointerInside = false; lastLeave = Date.now(); scheduleHidePreview(); });
+pvStrip.addEventListener('mouseenter', () => clearTimeout(pvHideTimer));
+pvStrip.addEventListener('mouseleave', () => scheduleHidePreview());
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (openFlyout) closeFlyout();
+    closeCtx();
+    hidePreview();
+  }
+});
+function closeCtx() {
+  if (ctx.style.display !== 'none') {
+    ctx.style.display = 'none';
+    if (!openFlyout && !pvWrap.classList.contains('open')) invoke('set_taskbar_height', { height: 84 });
+  }
+}
+window.addEventListener('click', e => {
+  closeCtx();
+  if (openFlyout && !flyCard.contains(e.target) && !e.target.closest('#left-pill') && !e.target.closest('#right-pill')) {
+    closeFlyout();
+  }
+});
+
+grid.addEventListener('contextmenu', e => {
+  if (e.target.closest('.app-btn') || e.target.closest('#btn-start')) return;
+  e.preventDefault();
+  ctx.innerHTML = '';
+  const items = [
+    ['Task Manager', () => invoke('run_system_tool', { tool: 'taskmgr' })],
+    ['Taskbar settings', () => invoke('open_settings_tab', { tab: 'taskbar' })],
+    ['Show desktop', () => invoke('trigger_show_desktop')],
+    [cfg?.taskbarVisibility === 'autohide' ? 'Disable auto-hide' : 'Enable auto-hide', () => {
+      if (!cfg) return;
+      cfg.taskbarVisibility = cfg.taskbarVisibility === 'autohide' ? 'always' : 'autohide';
+      invoke('save_config', { cfg });
+    }]
+  ];
+  items.forEach(([lbl, fn]) => {
+    const b = document.createElement('button');
+    b.textContent = lbl;
+    b.onclick = () => { closeCtx(); fn(); };
+    ctx.appendChild(b);
+  });
+  invoke('set_taskbar_height', { height: 280 });
+  ctx.style.display = 'flex';
+  ctx.style.left = Math.min(window.innerWidth - 180, Math.max(8, e.clientX - 80)) + 'px';
+  ctx.style.bottom = '68px';
+});
+
+function closeFlyout() {
+  openFlyout = null;
+  flyWrap.classList.remove('open');
+  if (!pvWrap.classList.contains('open')) invoke('set_taskbar_height', { height: 84 });
+}
+
+function hidePreview() {
+  clearTimeout(pvTimer);
+  clearTimeout(pvHideTimer);
+  pvAppKey = null;
+  pvWrap.classList.remove('open');
+  if (!openFlyout) invoke('set_taskbar_height', { height: 84 });
+}
+
+function scheduleHidePreview() {
+  clearTimeout(pvTimer);
+  clearTimeout(pvHideTimer);
+  pvHideTimer = setTimeout(() => hidePreview(), 240);
+}
+
+async function showPreview(app) {
+  if (openFlyout || !cfg?.taskbarShowPreviews || !app.running) return;
+  const wins = (app.windows && app.windows.length) ? app.windows : [{ hwnd: app.hwnd, title: app.title, active: app.active }];
+  pvAppKey = app.exe || String(app.hwnd);
+  pvStrip.innerHTML = wins.map((w, i) => `
+    <div class="pv-card" data-pvh="${Number(w.hwnd) || 0}">
+      <div class="pv-head">
+        <span class="pv-title">${esc(w.title || app.title)}</span>
+        <button class="pv-x" data-pvx="${Number(w.hwnd) || 0}" title="Close window">${icon('x', 12)}</button>
+      </div>
+      <div class="pv-img" id="pvi-${i}">Loading preview</div>
+    </div>
+  `).join('');
+
+  pvWrap.classList.add('open');
+  invoke('set_taskbar_height', { height: 248 });
+
+  pvStrip.querySelectorAll('[data-pvh]').forEach(card => {
+    card.onclick = e => {
+      if (e.target.closest('[data-pvx]')) return;
+      invoke('focus_or_launch_app', { hwnd: Number(card.dataset.pvh), exe: app.exe });
+      hidePreview();
+    };
+  });
+  pvStrip.querySelectorAll('[data-pvx]').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      invoke('close_app', { hwnd: Number(btn.dataset.pvx) });
+      hidePreview();
+      setTimeout(() => refreshApps(true), 250);
+    };
+  });
+
+  wins.forEach(async (w, i) => {
+    try {
+      const dataUri = safeImg(await invoke('get_window_preview', { hwnd: w.hwnd }));
+      const slot = document.getElementById('pvi-' + i);
+      if (!slot) return;
+      slot.innerHTML = dataUri ? `<img src="${dataUri}" />` : `<span>Minimized</span>`;
+    } catch {}
+  });
+}
+
+async function ensureCatalog() {
+  if (startCatalog.length === 0) {
+    try { startCatalog = await invoke('get_start_catalog'); } catch {}
+  }
+}
+
+async function toggleFlyout(kind, align) {
+  hidePreview();
+  if (openFlyout === kind) { closeFlyout(); return; }
+  openFlyout = kind;
+  flyWrap.style.justifyContent = align;
+  flyWrap.classList.add('open');
+  invoke('set_taskbar_height', { height: 412 });
+  renderFlyout();
+  if (kind === 'start' || kind === 'search') {
+    await ensureCatalog();
+    if (openFlyout === kind) renderFlyout();
+  } else if (kind === 'qs') {
+    try {
+      quickSt = await invoke('get_quick_status');
+      if (openFlyout === 'qs') renderFlyout();
+    } catch {}
+  }
+}
+
+function renderFlyout() {
+  if (!openFlyout) return;
+  const allApps = [...(dockData.pinned || []), ...(dockData.running || [])];
+
+  if (openFlyout === 'start') {
+    flyCard.style.width = '368px';
+    const installed = startCatalog.filter(x => x.kind === 'app');
+    const recents = startCatalog.filter(x => x.kind === 'recent');
+    let bodyHtml = '';
+    if (startTab === 'pinned') {
+      bodyHtml = `<div class="f-grid">${allApps.slice(0, 12).map((a, i) => {
+        const ico = safeImg(a.icon);
+        return `<button class="f-app" data-ai="${i}">${ico ? `<img src="${ico}"/>` : `<div style="width:24px;height:24px;border-radius:6px;background:var(--card-hi);color:var(--text-2);display:flex;align-items:center;justify-content:center;font-weight:500">${esc((a.title||'A').slice(0,2))}</div>`}<span>${esc(a.title)}</span></button>`;
+      }).join('')}</div>`;
+    } else if (startTab === 'all') {
+      bodyHtml = `<div style="display:flex;flex-direction:column;gap:4px;max-height:176px;overflow-y:auto">${installed.length ? installed.map((x, i) => `<button class="qa-tile" data-cat="${i}"><span class="qa-l">${esc(x.name)}</span><span style="color:var(--muted)">App</span></button>`).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px">Indexing apps</div>'}</div>`;
+    } else {
+      bodyHtml = `<div style="display:flex;flex-direction:column;gap:4px;max-height:176px;overflow-y:auto">${recents.length ? recents.map((x, i) => `<button class="qa-tile" data-rec="${i}"><span class="qa-l" style="max-width:240px">${esc(x.name)}</span><span style="color:var(--muted)">Recent</span></button>`).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px">No recent files</div>'}</div>`;
+    }
+
+    flyCard.innerHTML = `<div class="f-head"><span style="display:flex;align-items:center;gap:8px"><img src="shared/logo-icon.png" style="width:20px;height:20px;border-radius:4px"/>AetherNotch</span><button class="qa-tile" style="padding:4px 8px" id="f-set">Settings</button></div>
+      <div class="f-tabs"><button class="${startTab==='pinned'?'active':''}" data-st="pinned">Pinned</button><button class="${startTab==='all'?'active':''}" data-st="all">All (${installed.length})</button><button class="${startTab==='recent'?'active':''}" data-st="recent">Recent</button></div>
+      ${bodyHtml}
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <button class="qa-tile" style="padding:4px 8px" id="f-lock">${icon('lock', 12)} Lock</button>
+        <button class="qa-tile" style="padding:4px 8px" id="f-so">${icon('logout', 12)} Sign out</button>
+        <button class="qa-tile" style="padding:4px 8px" id="f-slp">${icon('moon', 12)} Sleep</button>
+        <button class="qa-tile" style="padding:4px 8px" id="f-rst">${icon('refresh', 12)} Restart</button>
+        <button class="qa-tile" style="padding:4px 8px;color:var(--negative)" id="f-off">${icon('power', 12)} Shut down</button>
+      </div>`;
+    document.getElementById('f-set').onclick = () => { closeFlyout(); invoke('open_settings'); };
+    document.getElementById('f-lock').onclick = () => { closeFlyout(); invoke('power_action', { action: 'lock' }); };
+    document.getElementById('f-so').onclick = () => { closeFlyout(); invoke('power_action', { action: 'signout' }); };
+    document.getElementById('f-slp').onclick = () => { closeFlyout(); invoke('power_action', { action: 'sleep' }); };
+    document.getElementById('f-rst').onclick = () => { closeFlyout(); invoke('power_action', { action: 'restart' }); };
+    document.getElementById('f-off').onclick = () => { closeFlyout(); invoke('power_action', { action: 'shutdown' }); };
+    flyCard.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { startTab = b.dataset.st; renderFlyout(); });
+    flyCard.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => {
+      const a = allApps[+b.dataset.ai]; closeFlyout(); invoke('focus_or_launch_app', { hwnd: a.hwnd, exe: a.exe });
+    });
+    flyCard.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => {
+      const x = installed[+b.dataset.cat]; closeFlyout(); invoke('open_path', { path: x.path });
+    });
+    flyCard.querySelectorAll('[data-rec]').forEach(b => b.onclick = () => {
+      const x = recents[+b.dataset.rec]; closeFlyout(); invoke('open_path', { path: x.path });
+    });
+  } else if (openFlyout === 'search') {
+    flyCard.style.width = '400px';
+    flyCard.innerHTML = `<div class="f-head"><span>Search</span><span class="mono" style="font-size:12px;color:var(--muted)">Enter</span></div>
+      <input class="f-inp" id="f-q" placeholder="Search" autofocus />
+      <div id="f-res" style="display:flex;flex-direction:column;gap:4px"></div>`;
+    const inp = document.getElementById('f-q');
+    const res = document.getElementById('f-res');
+    const updateSearch = () => {
+      const q = inp.value.trim();
+      const ql = q.toLowerCase();
+      let html = '';
+      if (/^[0-9+\-*/().\s%^]+$/.test(q) && q.length > 0) {
+        try {
+          const val = Function('"use strict";return (' + q.replace(/\^/g, '**') + ')')();
+          if (typeof val === 'number' && isFinite(val)) {
+            html += `<button class="qa-tile on" id="f-math"><span class="mono">= ${esc(val)}</span><span>Copy</span></button>`;
+          }
+        } catch {}
+      }
+      const dockHits = allApps.filter(a => !ql || a.title.toLowerCase().includes(ql)).slice(0, 3);
+      html += dockHits.map((a, i) => {
+        const ico = safeImg(a.icon);
+        return `<button class="qa-tile" data-si="${i}"><span class="qa-l">${ico?`<img src="${ico}" style="width:16px;height:16px"/>`:''}${esc(a.title)}</span><span style="color:var(--muted)">${a.running?'Switch':'Pinned'}</span></button>`;
+      }).join('');
+
+      const catHits = q ? startCatalog.filter(x => x.name.toLowerCase().includes(ql)).slice(0, 4) : startCatalog.filter(x => x.kind === 'recent').slice(0, 3);
+      html += catHits.map((x, i) => `<button class="qa-tile" data-ci="${i}"><span class="qa-l" style="max-width:260px">${esc(x.name)}</span><span style="color:var(--muted)">${x.kind==='recent'?'Recent':'App'}</span></button>`).join('');
+
+      const setHits = q ? WIN_SETTINGS.filter(s => s.name.toLowerCase().includes(ql)).slice(0, 2) : [];
+      html += setHits.map((s, i) => `<button class="qa-tile" data-seti="${i}"><span class="qa-l">${icon('settings', 14)}${esc(s.name)}</span><span style="color:var(--muted)">Settings</span></button>`).join('');
+
+      if (q) {
+        html += `<button class="qa-tile" id="f-web"><span class="qa-l">${icon('globe', 14)}Search web for "${esc(q)}"</span><span style="color:var(--accent)">Web</span></button>`;
+      }
+      res.innerHTML = html || '<div style="font-size:12px;color:var(--muted);padding:4px 0">Type to search</div>';
+
+      const mb = document.getElementById('f-math');
+      if (mb) mb.onclick = () => { invoke('copy_to_clipboard', { text: mb.firstChild.textContent.slice(2) }); closeFlyout(); };
+      res.querySelectorAll('[data-si]').forEach(b => b.onclick = () => {
+        const a = dockHits[+b.dataset.si]; closeFlyout(); invoke('focus_or_launch_app', { hwnd: a.hwnd, exe: a.exe });
+      });
+      res.querySelectorAll('[data-ci]').forEach(b => b.onclick = () => {
+        const x = catHits[+b.dataset.ci]; closeFlyout(); invoke('open_path', { path: x.path });
+      });
+      res.querySelectorAll('[data-seti]').forEach(b => b.onclick = () => {
+        const s = setHits[+b.dataset.seti]; closeFlyout(); invoke('open_ms_settings', { uri: s.uri });
+      });
+      const wb = document.getElementById('f-web');
+      if (wb) wb.onclick = () => { closeFlyout(); invoke('search_web', { query: q }); };
+    };
+    inp.oninput = updateSearch;
+    inp.onkeydown = e => {
+      if (e.key === 'Enter') {
+        const first = res.querySelector('button');
+        if (first) first.click();
+      }
+    };
+    updateSearch();
+    setTimeout(() => inp.focus(), 30);
+  } else if (openFlyout === 'qs') {
+    flyCard.style.width = '344px';
+    const qs = quickSt || tele?.quick || { masterVolume: 65, muted: false, brightness: -1, wifiSsid: '', netType: 'wifi', powerMode: 'balanced' };
+    const bat = tele?.battery?.percent ?? 100;
+    const chg = tele?.battery?.charging;
+    const rem = tele?.battery?.remainingMins ?? -1;
+    const batLbl = chg ? `${bat}% charging` : (rem > 0 ? `${bat}% · ${Math.floor(rem/60)}h ${rem%60}m` : `${bat}%`);
+    const cof = !!tele?.coffeeOn;
+    const netLbl = qs.netType === 'ethernet' ? (qs.wifiSsid || 'Ethernet') : (qs.wifiSsid || (qs.netType === 'offline' ? 'Offline' : 'Wi-Fi'));
+
+    flyCard.innerHTML = `<div class="f-head"><span>Quick settings</span><span class="mono" style="color:var(--positive);font-size:12px">${esc(batLbl)}</span></div>
+      <div class="qa-grid">
+        <button class="qa-tile ${qs.netType!=='offline'?'on':''}" id="qa-wifi"><span class="qa-l">${icon(qs.netType==='ethernet'?'ethernet':(qs.netType==='offline'?'wifiOff':'wifi'), 14)}${esc(netLbl.slice(0,12))}</span><span>›</span></button>
+        <button class="qa-tile" id="qa-bt"><span class="qa-l">${icon('bluetooth', 14)}Bluetooth</span><span>›</span></button>
+        <button class="qa-tile ${cof?'on':''}" id="qa-cof"><span class="qa-l">${icon('coffee', 14)}Coffee</span><span class="mono">${cof?'On':'Off'}</span></button>
+        <button class="qa-tile" id="qa-nl"><span class="qa-l">${icon('moon', 14)}Night light</span><span>›</span></button>
+        <button class="qa-tile" id="qa-vpn"><span class="qa-l">${icon('shield', 14)}VPN</span><span>›</span></button>
+        <button class="qa-tile" id="qa-mix"><span class="qa-l">${icon('sliders', 14)}Mixer</span><span>›</span></button>
+      </div>
+      <div class="qs-slider-row">
+        <button class="qa-tile" style="padding:4px 8px" id="qa-mute">${icon(qs.muted?'mute':'volume', 14)}</button>
+        <input id="qs-vol" type="range" min="0" max="100" value="${Number(qs.masterVolume) || 0}" />
+        <span id="qs-vol-v" class="mono" style="min-width:36px;text-align:right">${Number(qs.masterVolume) || 0}%</span>
+      </div>
+      ${qs.brightness >= 0 ? `<div class="qs-slider-row">
+        <span style="padding:0 6px;display:inline-flex;color:var(--muted)">${icon('sun', 14)}</span>
+        <input id="qs-bri" type="range" min="5" max="100" value="${Number(qs.brightness) || 0}" />
+        <span id="qs-bri-v" class="mono" style="min-width:36px;text-align:right">${Number(qs.brightness) || 0}%</span>
+      </div>` : ''}
+      <div style="display:flex;gap:4px;margin:8px 0">
+        <button class="qa-tile" style="flex:1;justify-content:center;padding:6px" data-pm="saver">Saver</button>
+        <button class="qa-tile" style="flex:1;justify-content:center;padding:6px" data-pm="balanced">Balanced</button>
+        <button class="qa-tile" style="flex:1;justify-content:center;padding:6px" data-pm="perf">Perf</button>
+      </div>
+      <button class="qa-tile" style="width:100%" id="qa-win"><span>Windows quick settings</span><span class="mono" style="color:var(--muted)">Win+A</span></button>`;
+
+    document.getElementById('qa-cof').onclick = async () => { await invoke('toggle_coffee'); renderFlyout(); };
+    document.getElementById('qa-wifi').onclick = () => { closeFlyout(); invoke('open_ms_settings', { uri: 'ms-settings:network-wifi' }); };
+    document.getElementById('qa-bt').onclick = () => { closeFlyout(); invoke('open_ms_settings', { uri: 'ms-settings:bluetooth' }); };
+    document.getElementById('qa-nl').onclick = () => { closeFlyout(); invoke('run_system_tool', { tool: 'nightlight' }); };
+    document.getElementById('qa-vpn').onclick = () => { closeFlyout(); invoke('run_system_tool', { tool: 'vpn' }); };
+    document.getElementById('qa-mix').onclick = () => { closeFlyout(); invoke('run_system_tool', { tool: 'mixer' }); };
+    document.getElementById('qa-win').onclick = () => { closeFlyout(); invoke('trigger_win_action_bar'); };
+    document.getElementById('qa-mute').onclick = () => {
+      qs.muted = !qs.muted;
+      invoke('set_master_volume', { volume: qs.masterVolume, mute: qs.muted });
+      renderFlyout();
+    };
+    const vSl = document.getElementById('qs-vol');
+    vSl.oninput = () => { document.getElementById('qs-vol-v').textContent = vSl.value + '%'; };
+    vSl.onchange = () => { qs.masterVolume = +vSl.value; invoke('set_master_volume', { volume: +vSl.value, mute: null }); };
+    const bSl = document.getElementById('qs-bri');
+    if (bSl) {
+      bSl.oninput = () => { document.getElementById('qs-bri-v').textContent = bSl.value + '%'; };
+      bSl.onchange = () => { qs.brightness = +bSl.value; invoke('set_brightness', { level: +bSl.value }); };
+    }
+    flyCard.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => {
+      invoke('set_power_mode', { mode: b.dataset.pm });
+      flyCard.querySelectorAll('[data-pm]').forEach(x => x.classList.toggle('on', x === b));
+    });
+  } else if (openFlyout === 'notif') {
+    flyCard.style.width = '320px';
+    const ref = new Date();
+    const view = new Date(ref.getFullYear(), ref.getMonth() + calOffset, 1);
+    const y = view.getFullYear(), m = view.getMonth();
+    const isCur = y === ref.getFullYear() && m === ref.getMonth();
+    const today = ref.getDate();
+    const first = view.getDay(), days = new Date(y, m + 1, 0).getDate();
+    const monthLbl = view.toLocaleDateString([], { month: 'long', year: 'numeric' });
+    let cells = ['S','M','T','W','T','F','S'].map(d => `<div class="cal-d hd">${d}</div>`).join('');
+    for (let i = 0; i < first; i++) cells += `<div class="cal-d"></div>`;
+    for (let d = 1; d <= days; d++) cells += `<div class="cal-d ${isCur && d===today?'today':''}">${d}</div>`;
+    flyCard.innerHTML = `<div class="f-head"><div style="display:flex;align-items:center;gap:8px"><button class="qa-tile" style="padding:2px 8px" id="cal-p">‹</button><span>${esc(monthLbl)}</span><button class="qa-tile" style="padding:2px 8px" id="cal-n">›</button></div><button class="qa-tile ${cfg?.taskbarDnd?'on':''}" style="padding:4px 8px" id="f-dnd">DND</button></div>
+      <div class="cal-grid">${cells}</div>
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:12px;color:var(--muted)">${tele?.clipboard?.[0] ? `Clipboard: <span style="color:var(--text)">${esc(tele.clipboard[0].slice(0,38))}</span>` : 'No recent alerts'}</div>
+        <button class="qa-tile" style="width:100%" id="f-winn"><span>Windows notifications</span><span class="mono" style="color:var(--muted)">Win+N</span></button>
+      </div>`;
+    document.getElementById('cal-p').onclick = () => { calOffset--; renderFlyout(); };
+    document.getElementById('cal-n').onclick = () => { calOffset++; renderFlyout(); };
+    document.getElementById('f-dnd').onclick = () => { if (cfg) { cfg.taskbarDnd = !cfg.taskbarDnd; invoke('save_config', { cfg }); renderFlyout(); } };
+    document.getElementById('f-winn').onclick = () => { closeFlyout(); invoke('trigger_win_notifications'); };
+  } else if (openFlyout === 'poweruser') {
+    flyCard.style.width = '240px';
+    const items = [['taskmgr','Task Manager'],['terminal','Terminal'],['explorer','File Explorer'],['settings','Settings'],['apps','Installed apps'],['devmgmt','Device Manager'],['diskmgmt','Disk Management'],['ncpa','Network connections'],['eventvwr','Event Viewer'],['power','Power options'],['system','System'],['run','Run']];
+    flyCard.innerHTML = `<div class="f-head"><span>Power menu</span><span class="mono" style="font-size:12px;color:var(--muted)">Win+X</span></div><div style="display:flex;flex-direction:column;gap:4px">${items.map(([k,l])=>`<button class="qa-tile" style="padding:6px 10px" data-pu="${k}"><span>${esc(l)}</span></button>`).join('')}</div>`;
+    flyCard.querySelectorAll('[data-pu]').forEach(b => b.onclick = () => { closeFlyout(); invoke('run_system_tool', { tool: b.dataset.pu }); });
+  }
+}
+
+document.getElementById('btn-start').onclick = () => {
+  closeFlyout(); hidePreview();
+  cfg?.taskbarStartMode === 'windows' ? invoke('trigger_win_start') : invoke('toggle_floating_panel', { kind: 'start' });
+};
+document.getElementById('btn-search').onclick = () => {
+  closeFlyout(); hidePreview();
+  cfg?.taskbarSearchMode === 'windows' ? invoke('trigger_win_search') : invoke('toggle_floating_panel', { kind: 'search' });
+};
+document.getElementById('btn-qs').onclick = () => {
+  closeFlyout(); hidePreview();
+  cfg?.taskbarQsMode === 'windows' ? invoke('trigger_win_action_bar') : invoke('toggle_floating_panel', { kind: 'quicksettings' });
+};
+document.getElementById('btn-qs').addEventListener('wheel', e => {
+  e.preventDefault();
+  invoke('media_action', { action: e.deltaY < 0 ? 'volup' : 'voldown' });
+}, { passive: false });
+document.getElementById('btn-notif').onclick = () => cfg?.taskbarClockMode === 'windows' ? invoke('trigger_win_notifications') : toggleFlyout('notif', 'flex-end');
+document.getElementById('btn-tray').onclick = () => invoke('trigger_win_tray_overflow');
+document.getElementById('btn-emoji').onclick = () => invoke('trigger_win_emoji');
+document.getElementById('btn-tkb').onclick = () => invoke('open_touch_keyboard');
+document.getElementById('btn-desk').onclick = () => invoke('trigger_show_desktop');
+document.getElementById('btn-tv').onclick = () => invoke('trigger_win_task_view');
+document.getElementById('btn-wid').onclick = () => invoke('open_settings_tab', { tab: 'widgets' });
+document.getElementById('btn-tb-set').onclick = () => invoke('open_settings');
+document.getElementById('btn-start').oncontextmenu = e => { e.preventDefault(); toggleFlyout('poweruser', 'flex-start'); };
+
+function openCtx(e, app) {
+  e.preventDefault();
+  e.stopPropagation();
+  hidePreview();
+  ctx.innerHTML = '';
+  if (app.exe) {
+    const b0 = document.createElement('button'); b0.textContent = 'New window'; b0.onclick = () => { closeCtx(); invoke('launch_new_instance', { exe: app.exe }); }; ctx.appendChild(b0);
+    const bAdm = document.createElement('button'); bAdm.textContent = 'Run as administrator'; bAdm.onclick = () => { closeCtx(); invoke('run_as_admin', { exe: app.exe }); }; ctx.appendChild(bAdm);
+    const b1 = document.createElement('button');
+    b1.textContent = app.pinned ? 'Unpin from taskbar' : 'Pin to taskbar';
+    b1.onclick = () => { closeCtx(); invoke('toggle_pin_app', { exe: app.exe }); };
+    ctx.appendChild(b1);
+  }
+  if (app.hwnd) {
+    const b2 = document.createElement('button'); b2.textContent = 'Minimize'; b2.onclick = () => { closeCtx(); invoke('minimize_app', { hwnd: app.hwnd }); }; ctx.appendChild(b2);
+    const b3 = document.createElement('button'); b3.textContent = 'Close window'; b3.style.color = 'var(--negative)'; b3.onclick = () => { closeCtx(); invoke('close_app', { hwnd: app.hwnd }); }; ctx.appendChild(b3);
+  }
+  if (app.windows && app.windows.length > 1) {
+    const bAll = document.createElement('button');
+    bAll.textContent = `Close all (${app.windows.length})`;
+    bAll.style.color = 'var(--negative)';
+    bAll.onclick = () => { closeCtx(); invoke('close_all_windows', { hwnds: app.windows.map(w => w.hwnd) }); };
+    ctx.appendChild(bAll);
+  }
+  invoke('set_taskbar_height', { height: 280 });
+  ctx.style.display = 'flex';
+  ctx.style.left = Math.min(window.innerWidth - 180, Math.max(8, e.clientX - 80)) + 'px';
+  ctx.style.bottom = '68px';
+}
+
+function makeAppBtn(app) {
+  const b = document.createElement('button');
+  b.className = 'app-btn' + (app.active ? ' active' : '') + (!app.running ? ' not-run' : '');
+  const winCount = (app.windows && app.windows.length) || (app.running ? 1 : 0);
+  b.title = `${app.title}${winCount > 1 ? ` (${winCount} windows)` : ''}`;
+  b.setAttribute('data-label', app.title);
+  const ico = safeImg(app.icon);
+  const icoHtml = ico
+    ? `<img src="${ico}" />`
+    : `<span style="width:var(--tb-icon,34px);height:var(--tb-icon,34px);border-radius:8px;background:var(--card-hi);border:1px solid var(--border);color:var(--text-2);display:flex;align-items:center;justify-content:center;font-weight:500;font-size:12px">${esc((app.title||'A').slice(0,2).toUpperCase())}</span>`;
+  const dots = winCount > 1 ? '<span class="ind"></span><span class="ind"></span>' : '<span class="ind"></span>';
+  const bdg = (cfg?.taskbarShowBadges !== false && winCount > 1) ? `<span class="app-bdg">${winCount}</span>` : '';
+  b.innerHTML = `${icoHtml}${bdg}<span class="ind-row">${dots}</span>`;
+  if (cfg?.taskbarCombineMode === 'never') {
+    b.classList.add('labeled');
+    b.innerHTML += `<span class="app-lbl">${esc(app.title)}</span>`;
+  }
+
+  if (app.running) {
+    b.addEventListener('mouseenter', () => {
+      clearTimeout(pvHideTimer);
+      clearTimeout(pvTimer);
+      pvTimer = setTimeout(() => showPreview(app), 240);
+    });
+    b.addEventListener('mouseleave', () => scheduleHidePreview());
+  }
+
+  if (app.pinned && app.exe) {
+    b.draggable = true;
+    b.addEventListener('dragstart', e => { dragExe = app.exe; hidePreview(); e.dataTransfer.effectAllowed = 'move'; });
+    b.addEventListener('dragover', e => { if (dragExe && dragExe !== app.exe) { e.preventDefault(); b.classList.add('drag-over'); } });
+    b.addEventListener('dragleave', () => b.classList.remove('drag-over'));
+    b.addEventListener('drop', e => {
+      e.preventDefault();
+      b.classList.remove('drag-over');
+      if (!dragExe || dragExe === app.exe) return;
+      const cur = (dockData.pinned || []).map(p => p.exe).filter(Boolean);
+      const from = cur.indexOf(dragExe);
+      const to = cur.indexOf(app.exe);
+      if (from >= 0 && to >= 0) {
+        cur.splice(from, 1);
+        cur.splice(to, 0, dragExe);
+        invoke('reorder_pinned_apps', { paths: cur });
+      }
+      dragExe = null;
+    });
+  }
+
+  b.addEventListener('mousedown', e => {
+    if (e.button === 0) { hidePreview(); invoke('focus_or_launch_app', { hwnd: app.hwnd, exe: app.exe }); }
+    else if (e.button === 1 && app.exe) { e.preventDefault(); invoke('launch_new_instance', { exe: app.exe }); }
+  });
+  b.oncontextmenu = e => openCtx(e, app);
+  return b;
+}
+
+async function refreshApps(force = false) {
+  try {
+    const data = await invoke('get_dock_apps');
+    dockData = data;
+    const sig = JSON.stringify({
+      p: (data.pinned || []).map(a => [a.exe, a.hwnd, a.active, a.running, (a.windows||[]).length]),
+      r: (data.running || []).map(a => [a.exe, a.hwnd, a.active, (a.windows||[]).length])
+    });
+    if (!force && sig === lastAppSig) return;
+    lastAppSig = sig;
+
+    const pill = document.getElementById('apps-pill');
+    pill.innerHTML = '';
+    (data.pinned || []).forEach(a => pill.appendChild(makeAppBtn(a)));
+    if ((data.pinned || []).length > 0 && (data.running || []).length > 0) {
+      const s = document.createElement('div'); s.className = 'sep'; pill.appendChild(s);
+    }
+    (data.running || []).forEach(a => pill.appendChild(makeAppBtn(a)));
+    if (pill.children.length === 0) {
+      pill.innerHTML = '<span style="font-size:12px;color:var(--muted);padding:0 8px">No running apps</span>';
+    }
+  } catch {}
+}
+
+function syncStyle() {
+  if (!cfg) return;
+  applyTheme(cfg, wp);
+  document.body.classList.remove('edge-top', 'edge-left', 'edge-right');
+  if (cfg.taskbarEdge === 'top') document.body.classList.add('edge-top');
+  else if (cfg.taskbarEdge === 'left') document.body.classList.add('edge-left');
+  else if (cfg.taskbarEdge === 'right') document.body.classList.add('edge-right');
+  document.getElementById('btn-emoji').style.display = cfg.taskbarShowEmoji ? 'inline-flex' : 'none';
+  document.getElementById('btn-tkb').style.display = cfg.taskbarShowTouchKb ? 'inline-flex' : 'none';
+  document.body.classList.remove('hov-magnify', 'hov-subtle', 'hov-off', 'style-islands', 'style-dock', 'style-full', 'style-minimal2', 'align-left');
+  document.body.classList.add('hov-' + (cfg.taskbarHoverEffect || 'magnify'));
+  const mappedStyle = cfg.taskbarStyle === 'minimal2' ? 'minimal2' : ((cfg.taskbarStyle === 'floating' || cfg.taskbarStyle === 'compact') ? 'dock' : (cfg.taskbarStyle === 'classic' ? 'full' : (cfg.taskbarStyle || 'dock')));
+  document.body.classList.add('style-' + mappedStyle);
+  if (cfg.taskbarAlignment === 'left') document.body.classList.add('align-left');
+  const szDelta = cfg.taskbarSizePreset === 'small' ? -6 : (cfg.taskbarSizePreset === 'large' ? 6 : 0);
+  const appCnt = (dockData.pinned?.length || 0) + (dockData.running?.length || 0);
+  const shrink = (cfg.taskbarSmallerIcons === 'always' || (cfg.taskbarSmallerIcons === 'when_full' && appCnt >= 10)) ? -6 : 0;
+  const effSz = Math.max(20, Math.min(54, (cfg.taskbarIconSize || 34) + szDelta + shrink));
+  document.documentElement.style.setProperty('--tb-icon', effSz + 'px');
+  document.documentElement.style.setProperty('--tb-rad', (cfg.taskbarCornerRadius ?? 16) + 'px');
+  document.getElementById('btn-desk').style.display = cfg.showDesktopCorner === false ? 'none' : 'inline-flex';
+  document.getElementById('btn-tv').style.display = cfg.taskbarShowTaskView === false ? 'none' : 'inline-flex';
+  document.getElementById('btn-wid').style.display = cfg.taskbarShowWidgets === false ? 'none' : 'inline-flex';
+  const sb = document.getElementById('btn-search');
+  const ss = cfg.taskbarSearchStyle || 'icon';
+  if (ss === 'hidden') sb.style.display = 'none';
+  else if (ss === 'box' || ss === 'label') {
+    sb.style.display = 'inline-flex'; sb.className = 'search-box-btn';
+    sb.innerHTML = `${icon('search', 14)}<span>${ss==='box'?'Search apps and files':'Search'}</span>`;
+  } else {
+    sb.style.display = 'inline-flex'; sb.className = 'icon-btn';
+    sb.innerHTML = icon('search', 16);
+  }
+  grid.style.opacity = String(Math.max(0.45, (cfg.taskbarOpacity || 88) / 100));
+  if (cfg.taskbarVisibility === 'always') grid.classList.remove('hidden-dock');
+}
+
+function updateClock() {
+  const now = new Date();
+  const is24 = cfg && cfg.timeFormat === '24h';
+  const opts = { hour: '2-digit', minute: '2-digit', hour12: !is24 };
+  if (cfg?.taskbarShowSeconds) opts.second = '2-digit';
+  document.getElementById('clk-t').textContent = now.toLocaleTimeString([], opts);
+  const cd = document.getElementById('clk-d');
+  cd.style.display = cfg?.taskbarShowDate === false ? 'none' : 'block';
+  cd.textContent = now.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+function updateTrayIcons(q) {
+  if (!q) return;
+  const showPriv = cfg?.taskbarShowPrivacy !== false;
+  document.getElementById('priv-mic').classList.toggle('show', showPriv && !!q.micActive);
+  document.getElementById('priv-cam').classList.toggle('show', showPriv && !!q.camActive);
+  const netEl = document.getElementById('net-ico');
+  netEl.innerHTML = icon(q.netType === 'ethernet' ? 'ethernet' : (q.netType === 'offline' ? 'wifiOff' : 'wifi'), 14);
+  netEl.style.color = q.netType === 'offline' ? 'var(--negative)' : '';
+  const volEl = document.getElementById('vol-ico');
+  volEl.innerHTML = icon(q.muted ? 'mute' : 'volume', 14);
+  volEl.style.color = q.muted ? 'var(--negative)' : '';
+}
+
+updateClock();
+async function init() {
+  cfg = await invoke('get_config');
+  wp = await invoke('get_wallpaper_info');
+  syncStyle();
+  updateClock();
+  refreshApps(true);
+
+  listen('config-changed', e => { cfg = e.payload; syncStyle(); refreshApps(true); });
+  listen('wallpaper-changed', e => { wp = e.payload; syncStyle(); });
+  listen('telemetry', e => {
+    tele = e.payload;
+    document.getElementById('bat-txt').textContent = `${tele.battery.percent}%`;
+    document.getElementById('bat-txt').style.color = tele.battery.percent <= 20 ? 'var(--negative)' : (tele.battery.charging ? 'var(--accent)' : 'var(--positive)');
+    const fmtSpd = kb => kb >= 1024 ? `${(kb/1024).toFixed(1)} MB/s` : `${kb} KB/s`;
+    const nUp = document.getElementById('net-up'), nDn = document.getElementById('net-dn');
+    if (nUp && nDn) { nUp.textContent = `↑ ${fmtSpd(tele.netUpKbps || 0)}`; nDn.textContent = `↓ ${fmtSpd(tele.netDownKbps || 0)}`; }
+    updateTrayIcons(tele.quick);
+    updateClock();
+    if (!cfg || cfg.taskbarVisibility === 'always' || openFlyout || pvWrap.classList.contains('open') || ctx.style.display === 'flex') {
+      grid.classList.remove('hidden-dock');
+      return;
+    }
+    const d = tele.desktop;
+    const isHidden = grid.classList.contains('hidden-dock');
+    const edgePx = isHidden ? 4 : 62;
+    const inHotZone = cfg.taskbarEdge === 'top' ? d.cursorY <= edgePx : cfg.taskbarEdge === 'left' ? d.cursorX <= edgePx : cfg.taskbarEdge === 'right' ? d.cursorX >= d.screenW - edgePx : d.cursorY >= d.screenH - edgePx;
+    const shouldHide = cfg.taskbarVisibility === 'autohide' || (cfg.taskbarVisibility === 'desktop' && !d.onDesktop) || (cfg.taskbarVisibility === 'smart' && d.fgMaximized);
+    const w = window.__TAURI__.window.getCurrentWindow();
+    if (pointerInside || inHotZone) {
+      lastLeave = Date.now();
+      grid.classList.remove('hidden-dock');
+      w.setIgnoreCursorEvents(false);
+    } else if (shouldHide && Date.now() - lastLeave > 1000) {
+      grid.classList.add('hidden-dock');
+      w.setIgnoreCursorEvents(true);
+    } else if (!shouldHide) {
+      grid.classList.remove('hidden-dock');
+      w.setIgnoreCursorEvents(false);
+    }
+  });
+
+  setInterval(() => refreshApps(false), 1400);
+}
+init();
+</script>
+</body>
+</html>

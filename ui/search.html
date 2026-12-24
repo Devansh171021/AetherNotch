@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="shared/theme.css" />
+<style>
+  html, body {
+    width: 100%; height: 100%; background: transparent !important; overflow: hidden;
+    display: flex; padding: 8px;
+  }
+  .modal {
+    width: 100%; height: 100%; background: var(--surface); border: 1px solid var(--border-hi);
+    backdrop-filter: blur(var(--blur)); border-radius: 16px; color: var(--text);
+    box-shadow: var(--shadow-panel), var(--glass-hi);
+    display: flex; flex-direction: column; overflow: hidden;
+    animation: popIn var(--t-med) var(--ease);
+  }
+  @keyframes popIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .top { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+  .inp-row { display: flex; align-items: center; gap: 12px; }
+  .inp-row input {
+    flex: 1; border: none; background: transparent; color: var(--text); font-size: 16px; font-weight: 400;
+    outline: none; user-select: text;
+  }
+  .inp-row input::placeholder { color: var(--muted); }
+  .clr-btn, .re-btn {
+    height: 28px; width: 28px; border: 1px solid var(--border); background: var(--card); color: var(--muted);
+    border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .clr-btn { display: none; }
+  .clr-btn.show { display: inline-flex; }
+  .clr-btn:hover, .re-btn:hover { background: var(--card-hi); color: var(--text); border-color: var(--border-hi); }
+
+  .pills-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pills { display: flex; gap: 4px; flex-wrap: wrap; }
+  .pill {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .pill:hover { color: var(--text); background: var(--card); }
+  .pill.active { background: var(--card-hi); color: var(--text); border-color: var(--border-hi); }
+  .idx-wrap { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+
+  .split { flex: 1; display: grid; grid-template-columns: 1.32fr 1fr; min-height: 0; }
+  .left { border-right: 1px solid var(--border); overflow-y: auto; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .left::-webkit-scrollbar { width: 6px; }
+  .left::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+
+  .grp-lbl { font-size: 12px; font-weight: 500; color: var(--muted); padding: 12px 8px 4px; }
+  .res-item {
+    border: 1px solid transparent; background: transparent; color: var(--text);
+    border-radius: 8px; padding: 8px 10px; cursor: pointer; text-align: left;
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .res-item:hover { background: var(--card); }
+  .res-item.sel { background: var(--card-hi); border-color: var(--accent); }
+  .r-ico {
+    width: 28px; height: 28px; border-radius: 6px; background: var(--card); border: 1px solid var(--border);
+    color: var(--text-2); display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500; flex-shrink: 0; overflow: hidden;
+  }
+  .r-ico img { width: 100%; height: 100%; object-fit: contain; }
+  .r-txt { min-width: 0; flex: 1; }
+  .r-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .right { padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  .insp-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .insp-ico {
+    width: 52px; height: 52px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+    color: var(--text-2); display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 13px; font-weight: 500; overflow: hidden;
+  }
+  .insp-ico img { width: 100%; height: 100%; object-fit: contain; }
+  .insp-name { font-size: 15px; font-weight: 500; word-break: break-word; }
+  .insp-kind { font-size: 12px; color: var(--muted); }
+  .insp-meta { display: flex; flex-direction: column; gap: 8px; font-size: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .m-row { display: flex; justify-content: space-between; gap: 12px; }
+  .m-k { color: var(--muted); flex-shrink: 0; }
+  .m-v { font-family: var(--font-mono); color: var(--text); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 196px; }
+
+  .act-list { display: flex; flex-direction: column; gap: 4px; }
+  .act-btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 500; cursor: pointer;
+    text-align: left; display: flex; align-items: center; justify-content: space-between;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .act-btn:hover { background: var(--card-hi); border-color: var(--border-hi); }
+  .act-btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .act-key { font-family: var(--font-mono); font-size: 12px; opacity: 0.78; }
+
+  .empty-guide {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; padding: 24px; text-align: center;
+  }
+  .empty-guide h2 { font-size: 16px; font-weight: 500; color: var(--text); }
+  .empty-guide p { font-size: 13px; color: var(--text-2); max-width: 320px; }
+  .tips { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); text-align: left; }
+  .tips code {
+    font-family: var(--font-mono); background: var(--card); border: 1px solid var(--border);
+    color: var(--text); padding: 2px 6px; border-radius: 4px; margin-right: 8px;
+  }
+
+  .foot {
+    border-top: 1px solid var(--border); padding: 8px 16px; background: var(--bg-deep);
+    display: flex; align-items: center; gap: 16px; font-size: 12px; color: var(--muted);
+  }
+  .foot b { font-family: var(--font-mono); color: var(--text); font-weight: 400; }
+</style>
+</head>
+<body>
+  <div class="modal">
+    <div class="top">
+      <div class="inp-row">
+        <span id="srch-ico" style="color:var(--accent);display:inline-flex"></span>
+        <input id="q" placeholder="Search" autofocus />
+        <button class="clr-btn" id="clr" title="Clear"></button>
+      </div>
+      <div class="pills-row">
+        <div class="pills" id="pills">
+          <button class="pill active" data-f="all">All</button>
+          <button class="pill" data-f="apps">Apps</button>
+          <button class="pill" data-f="files">Files</button>
+          <button class="pill" data-f="folders">Folders</button>
+          <button class="pill" data-f="settings">Settings</button>
+          <button class="pill" data-f="windows">Windows</button>
+        </div>
+        <div class="idx-wrap">
+          <span id="idx-stat">Indexing</span>
+          <button class="re-btn" id="btn-reidx" title="Re-scan drives and apps"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="left" id="left"></div>
+      <div class="right" id="right"></div>
+    </div>
+
+    <div class="foot">
+      <span><b>↑↓</b> choose</span>
+      <span><b>Enter</b> open</span>
+      <span><b>Ctrl+Enter</b> folder</span>
+      <span><b>Ctrl+Shift+Enter</b> admin</span>
+      <span><b>Tab</b> filter</span>
+      <span><b>Esc</b> close</span>
+    </div>
+  </div>
+
+<script type="module">
+import { invoke, listen, applyTheme, esc, safeImg, icon } from './shared/bridge.js';
+
+document.getElementById('srch-ico').innerHTML = icon('search', 18);
+document.getElementById('clr').innerHTML = icon('x', 14);
+document.getElementById('btn-reidx').innerHTML = icon('refresh', 14);
+
+const SETTINGS_LIST = [
+  { name: 'Display settings', path: 'ms-settings:display', sub: 'Brightness, resolution, scale, night light' },
+  { name: 'Sound and audio', path: 'ms-settings:sound', sub: 'Output devices, input, volume mixer' },
+  { name: 'Volume mixer', path: 'ms-settings:apps-volume', sub: 'App sound levels and devices' },
+  { name: 'Wi-Fi and wireless', path: 'ms-settings:network-wifi', sub: 'Networks, hotspot, proxy' },
+  { name: 'Bluetooth and devices', path: 'ms-settings:bluetooth', sub: 'Pair headphones, mice, keyboards' },
+  { name: 'Power and battery', path: 'ms-settings:powersleep', sub: 'Battery usage, sleep, power mode' },
+  { name: 'Storage cleanup', path: 'ms-settings:storagesense', sub: 'Free up space, storage sense' },
+  { name: 'Startup apps', path: 'ms-settings:startupapps', sub: 'Control apps launched at sign-in' },
+  { name: 'Installed apps', path: 'ms-settings:appsfeatures', sub: 'Manage, repair, and uninstall apps' },
+  { name: 'Default apps', path: 'ms-settings:defaultapps', sub: 'Default browser, PDF, and media apps' },
+  { name: 'Personalization', path: 'ms-settings:personalization', sub: 'Wallpaper, colors, themes, lock screen' },
+  { name: 'Taskbar settings', path: 'ms-settings:taskbar', sub: 'Windows taskbar behaviors' },
+  { name: 'Windows Update', path: 'ms-settings:windowsupdate', sub: 'Check for system and driver updates' },
+  { name: 'Windows Security', path: 'windowsdefender:', sub: 'Threat protection and firewall' },
+  { name: 'Privacy and security', path: 'ms-settings:privacy', sub: 'Camera, microphone, location' },
+  { name: 'Clipboard settings', path: 'ms-settings:clipboard', sub: 'Clipboard history and sync' },
+  { name: 'Time and language', path: 'ms-settings:dateandtime', sub: 'Clock, timezone, keyboard layout' },
+  { name: 'Mouse and touchpad', path: 'ms-settings:mousetouchpad', sub: 'Cursor speed and gestures' },
+  { name: 'Accounts and sign-in', path: 'ms-settings:yourinfo', sub: 'Profile, PIN, Windows Hello' },
+  { name: 'System specs', path: 'ms-settings:about', sub: 'CPU, RAM, Windows version' }
+];
+const FILTERS = ['all','apps','files','folders','settings','windows'];
+
+let cfg = null, wp = null;
+let dockApps = [];
+let activeFilter = 'all', results = [], selIdx = 0;
+let searchSeq = 0;
+
+const qEl = document.getElementById('q');
+const clrEl = document.getElementById('clr');
+const leftEl = document.getElementById('left');
+const rightEl = document.getElementById('right');
+
+function fmtSize(b) {
+  if (!b) return '—';
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  if (b < 1073741824) return (b / 1048576).toFixed(1) + ' MB';
+  return (b / 1073741824).toFixed(2) + ' GB';
+}
+function fmtAgo(secs) {
+  if (!secs) return '';
+  const diff = Math.max(0, Math.floor(Date.now() / 1000) - secs);
+  if (diff < 60) return 'now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  if (diff < 2592000) return Math.floor(diff / 86400) + 'd ago';
+  return new Date(secs * 1000).toLocaleDateString();
+}
+function badgeFor(name, kind) {
+  if (kind === 'app') return 'APP';
+  if (kind === 'folder') return 'DIR';
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  if (!ext || ext === name.toLowerCase()) return 'FILE';
+  return ext.toUpperCase().slice(0, 3);
+}
+
+function tryInstantUnitOrMath(raw) {
+  const pct = raw.match(/^([\d.]+)\s*%\s*of\s*([\d.]+)$/i);
+  if (pct) {
+    const v = ((+pct[1]) / 100) * (+pct[2]);
+    return { name: '= ' + Number(v.toFixed(4)), sub: raw, val: String(Number(v.toFixed(4))) };
+  }
+  const um = raw.match(/^(-?[\d.]+)\s*(km|mi|m|ft|cm|in|kg|lb|c|f|gb|mb|tb)\s+(?:to|in)\s+(km|mi|m|ft|cm|in|kg|lb|c|f|gb|mb|tb)$/i);
+  if (um) {
+    const x = +um[1], a = um[2].toLowerCase(), b = um[3].toLowerCase();
+    let res = null;
+    if (a==='km'&&b==='mi') res = x*0.621371; else if (a==='mi'&&b==='km') res = x*1.60934;
+    else if (a==='m'&&b==='ft') res = x*3.28084; else if (a==='ft'&&b==='m') res = x/3.28084;
+    else if (a==='cm'&&b==='in') res = x/2.54; else if (a==='in'&&b==='cm') res = x*2.54;
+    else if (a==='kg'&&b==='lb') res = x*2.20462; else if (a==='lb'&&b==='kg') res = x/2.20462;
+    else if (a==='c'&&b==='f') res = x*9/5+32; else if (a==='f'&&b==='c') res = (x-32)*5/9;
+    else if (a==='gb'&&b==='mb') res = x*1024; else if (a==='mb'&&b==='gb') res = x/1024;
+    else if (a==='tb'&&b==='gb') res = x*1024; else if (a==='gb'&&b==='tb') res = x/1024;
+    if (res !== null) {
+      const s = `${Number(res.toFixed(3))} ${b.toUpperCase()}`;
+      return { name: '= ' + s, sub: raw, val: s };
+    }
+  }
+  const mathExpr = raw.startsWith('=') ? raw.slice(1).trim() : raw;
+  if (/^[0-9+\-*/().\s%^]+$/.test(mathExpr) && /[+\-*/%^]/.test(mathExpr)) {
+    try {
+      const val = Function('"use strict";return (' + mathExpr.replace(/\^/g, '**') + ')')();
+      if (typeof val === 'number' && isFinite(val)) {
+        const s = String(Number(val.toFixed(6)));
+        return { name: '= ' + s, sub: mathExpr, val: s };
+      }
+    } catch {}
+  }
+  return null;
+}
+
+async function runSearch() {
+  const mySeq = ++searchSeq;
+  const raw = qEl.value.trim();
+  clrEl.classList.toggle('show', raw.length > 0);
+  const ql = raw.toLowerCase();
+
+  if (!raw) {
+    try {
+      const st = await invoke('search_everything', { query: '', filter: 'all', limit: 1 });
+      updateIdxLabel(st);
+    } catch {}
+    results = [];
+    renderEmpty();
+    return;
+  }
+
+  let resp = { totalIndexed: 0, isIndexing: false, hits: [] };
+  if (activeFilter !== 'settings' && activeFilter !== 'windows') {
+    try { resp = await invoke('search_everything', { query: raw, filter: activeFilter, limit: 45 }); } catch {}
+  }
+  if (mySeq !== searchSeq) return;
+  if (resp.totalIndexed) updateIdxLabel(resp);
+
+  const out = [];
+
+  if (raw.startsWith('>')) {
+    const cmd = raw.slice(1).trim();
+    out.push({ group: 'Command', kind: 'cmd', name: cmd || 'Command Prompt', sub: 'Run in Windows Command Prompt', path: cmd, badge: 'CMD' });
+  }
+
+  const calc = tryInstantUnitOrMath(raw);
+  if (calc) {
+    out.push({ group: 'Answer', kind: 'math', name: calc.name, sub: calc.sub, path: calc.val, badge: '=' });
+  }
+
+  const rustApps = resp.hits.filter(h => h.kind === 'app');
+  const rustFolders = resp.hits.filter(h => h.kind === 'folder');
+  const rustFiles = resp.hits.filter(h => h.kind === 'file');
+
+  if (activeFilter === 'all' || activeFilter === 'apps') {
+    const seen = new Set();
+    dockApps.filter(a => a.title.toLowerCase().includes(ql)).forEach(a => {
+      seen.add(a.title.toLowerCase());
+      out.push({ group: 'Applications', kind: 'app', name: a.title, sub: a.exe || 'Pinned app', path: a.exe, hwnd: a.hwnd, icon: a.icon });
+    });
+    rustApps.forEach(a => {
+      if (!seen.has(a.name.toLowerCase())) {
+        seen.add(a.name.toLowerCase());
+        out.push({ group: 'Applications', kind: 'app', name: a.name, sub: a.path, path: a.path, folder: a.folder, badge: 'APP' });
+      }
+    });
+  }
+
+  if (activeFilter === 'all' || activeFilter === 'windows') {
+    dockApps.filter(a => a.running && a.title.toLowerCase().includes(ql)).slice(0, 5).forEach(a => {
+      out.push({ group: 'Open windows', kind: 'window', name: a.title, sub: a.exe, path: a.exe, hwnd: a.hwnd, icon: a.icon });
+    });
+  }
+
+  if (activeFilter === 'all' || activeFilter === 'folders') {
+    rustFolders.slice(0, 10).forEach(f => {
+      out.push({ group: 'Folders', kind: 'folder', name: f.name, sub: f.path, path: f.path, folder: f.folder, modifiedSecs: f.modifiedSecs, badge: 'DIR' });
+    });
+  }
+
+  if (activeFilter === 'all' || activeFilter === 'files') {
+    rustFiles.slice(0, 22).forEach(f => {
+      out.push({ group: 'Files', kind: 'file', name: f.name, sub: f.path, path: f.path, folder: f.folder, size: f.size, modifiedSecs: f.modifiedSecs, badge: badgeFor(f.name, 'file') });
+    });
+  }
+
+  if (activeFilter === 'all' || activeFilter === 'settings') {
+    SETTINGS_LIST.filter(s => s.name.toLowerCase().includes(ql) || s.sub.toLowerCase().includes(ql)).slice(0, 5).forEach(s => {
+      out.push({ group: 'Settings', kind: 'setting', name: s.name, sub: s.sub, path: s.path, badge: 'SET' });
+    });
+  }
+
+  const webQ = raw.startsWith('?') ? raw.slice(1).trim() : raw;
+  if (webQ) {
+    out.push({ group: 'Web', kind: 'web', name: `Search web for "${webQ}"`, sub: 'Open in default browser', path: webQ, badge: 'WEB' });
+  }
+
+  results = out;
+  selIdx = Math.min(selIdx, Math.max(0, results.length - 1));
+  renderSplit();
+}
+
+function updateIdxLabel(st) {
+  const n = (st.totalIndexed || 0).toLocaleString();
+  document.getElementById('idx-stat').textContent = st.isIndexing ? `${n} indexing` : `${n} indexed`;
+}
+
+function renderEmpty() {
+  leftEl.innerHTML = `<div class="empty-guide">
+    <h2>Search apps, files, and commands</h2>
+    <p>Installed apps, open windows, settings, and indexed files</p>
+    <div class="tips">
+      <div><code>report pdf</code> Multi-word file search</div>
+      <div><code>C:\\Users\\</code> Browse a path</div>
+      <div><code>15% of 2400</code> Math and unit conversion</div>
+      <div><code>&gt; ping 1.1.1.1</code> Run a shell command</div>
+      <div><code>? topic</code> Search the web</div>
+    </div>
+  </div>`;
+  rightEl.innerHTML = `<div class="empty-guide" style="color:var(--muted)">
+    ${icon('search', 24)}
+    <p>Type to filter results</p>
+  </div>`;
+}
+
+function renderSplit() {
+  let html = '';
+  let lastG = '';
+  results.forEach((r, i) => {
+    if (r.group !== lastG) {
+      lastG = r.group;
+      html += `<div class="grp-lbl">${esc(r.group)}</div>`;
+    }
+    const icoUrl = safeImg(r.icon);
+    const ico = icoUrl ? `<img src="${icoUrl}"/>` : esc(r.badge || '•');
+    html += `<button class="res-item ${i===selIdx?'sel':''}" data-ri="${i}">
+      <div class="r-ico">${ico}</div>
+      <div class="r-txt"><div class="r-name">${esc(r.name)}</div><div class="r-sub">${esc(r.sub)}</div></div>
+    </button>`;
+  });
+  leftEl.innerHTML = html;
+  leftEl.querySelectorAll('[data-ri]').forEach(b => {
+    b.onclick = () => { selIdx = +b.dataset.ri; executePrimary(results[selIdx]); };
+    b.onmouseenter = () => { selIdx = +b.dataset.ri; updateSelectionHighlight(); renderInspector(); };
+  });
+  renderInspector();
+}
+
+function updateSelectionHighlight() {
+  leftEl.querySelectorAll('[data-ri]').forEach(b => b.classList.toggle('sel', +b.dataset.ri === selIdx));
+}
+
+function renderInspector() {
+  const r = results[selIdx];
+  if (!r) { rightEl.innerHTML = ''; return; }
+  const kindLbl = { app:'Application', window:'Open window', file:'File', folder:'Folder', setting:'Windows settings', web:'Web search', math:'Answer', cmd:'Command' }[r.kind] || 'Item';
+  const icoUrl = safeImg(r.icon);
+  const ico = icoUrl ? `<img src="${icoUrl}"/>` : esc(r.badge || '•');
+  let acts = `<button class="act-btn pri" id="a-open"><span>Open</span><span class="act-key">Enter</span></button>`;
+  if (r.kind === 'math') acts = `<button class="act-btn pri" id="a-open"><span>Copy answer</span><span class="act-key">Enter</span></button>`;
+  if (r.kind === 'web') acts = `<button class="act-btn pri" id="a-open"><span>Open in browser</span><span class="act-key">Enter</span></button>`;
+  if ((r.kind === 'app' || r.kind === 'window') && r.path && !r.path.startsWith('shell:')) {
+    acts += `<button class="act-btn" id="a-adm"><span>Run as administrator</span><span class="act-key">Ctrl+Shift+Enter</span></button>`;
+    acts += `<button class="act-btn" id="a-pin"><span>Pin or unpin</span><span class="act-key">Dock</span></button>`;
+  }
+  if ((r.kind === 'file' || r.kind === 'folder' || r.kind === 'app') && r.path && !r.path.startsWith('shell:')) {
+    acts += `<button class="act-btn" id="a-loc"><span>Open location</span><span class="act-key">Ctrl+Enter</span></button>`;
+    acts += `<button class="act-btn" id="a-cpy"><span>Copy path</span><span class="act-key">Copy</span></button>`;
+  }
+
+  rightEl.innerHTML = `
+    <div class="insp-hero">
+      <div class="insp-ico">${ico}</div>
+      <div class="insp-name">${esc(r.name)}</div>
+      <div class="insp-kind">${kindLbl}</div>
+    </div>
+    <div class="insp-meta">
+      ${r.size ? `<div class="m-row"><span class="m-k">Size</span><span class="m-v">${fmtSize(r.size)}</span></div>` : ''}
+      ${r.modifiedSecs ? `<div class="m-row"><span class="m-k">Modified</span><span class="m-v">${fmtAgo(r.modifiedSecs)}</span></div>` : ''}
+      ${r.folder ? `<div class="m-row"><span class="m-k">Folder</span><span class="m-v" title="${esc(r.folder)}">${esc(r.folder)}</span></div>` : ''}
+      ${r.path ? `<div class="m-row"><span class="m-k">Path</span><span class="m-v" title="${esc(r.path)}">${esc(r.path)}</span></div>` : ''}
+    </div>
+    <div class="act-list">${acts}</div>`;
+
+  document.getElementById('a-open').onclick = () => executePrimary(r);
+  const adm = document.getElementById('a-adm');
+  if (adm) adm.onclick = () => { invoke('hide_floating_panels'); invoke('run_as_admin', { exe: r.path }); };
+  const pin = document.getElementById('a-pin');
+  if (pin) pin.onclick = () => { invoke('toggle_pin_app', { exe: r.path }); };
+  const loc = document.getElementById('a-loc');
+  if (loc) loc.onclick = () => { invoke('hide_floating_panels'); invoke('open_file_location', { path: r.path }); };
+  const cpy = document.getElementById('a-cpy');
+  if (cpy) cpy.onclick = () => { invoke('copy_to_clipboard', { text: r.path }); invoke('hide_floating_panels'); };
+}
+
+function executePrimary(r) {
+  if (!r) return;
+  invoke('hide_floating_panels');
+  if (r.kind === 'math') invoke('copy_to_clipboard', { text: r.path });
+  else if (r.kind === 'cmd') invoke('run_shell_command', { cmd: r.path });
+  else if (r.kind === 'web') invoke('search_web', { query: r.path });
+  else if (r.kind === 'setting') invoke('open_ms_settings', { uri: r.path });
+  else if (r.hwnd) invoke('focus_or_launch_app', { hwnd: r.hwnd, exe: r.path });
+  else invoke('open_path', { path: r.path });
+}
+
+document.querySelectorAll('.pill').forEach(p => p.onclick = () => {
+  activeFilter = p.dataset.f;
+  document.querySelectorAll('.pill').forEach(x => x.classList.toggle('active', x === p));
+  selIdx = 0;
+  runSearch();
+});
+
+qEl.oninput = () => { selIdx = 0; runSearch(); };
+clrEl.onclick = () => { qEl.value = ''; selIdx = 0; runSearch(); qEl.focus(); };
+document.getElementById('btn-reidx').onclick = async () => {
+  await invoke('trigger_reindex');
+  document.getElementById('idx-stat').textContent = 'Indexing';
+  setTimeout(runSearch, 1200);
+};
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { invoke('hide_floating_panels'); return; }
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const idx = (FILTERS.indexOf(activeFilter) + 1) % FILTERS.length;
+    activeFilter = FILTERS[idx];
+    document.querySelectorAll('.pill').forEach(x => x.classList.toggle('active', x.dataset.f === activeFilter));
+    selIdx = 0; runSearch(); return;
+  }
+  if (e.key === 'ArrowDown') { e.preventDefault(); selIdx = Math.min(results.length - 1, selIdx + 1); updateSelectionHighlight(); renderInspector(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); selIdx = Math.max(0, selIdx - 1); updateSelectionHighlight(); renderInspector(); }
+  else if (e.key === 'Enter' && results[selIdx]) {
+    const r = results[selIdx];
+    if (e.ctrlKey && e.shiftKey && r.path && !r.path.startsWith('shell:')) { invoke('hide_floating_panels'); invoke('run_as_admin', { exe: r.path }); }
+    else if (e.ctrlKey && r.path && !r.path.startsWith('shell:')) { invoke('hide_floating_panels'); invoke('open_file_location', { path: r.path }); }
+    else executePrimary(r);
+  }
+});
+
+async function refreshContext() {
+  try {
+    const d = await invoke('get_dock_apps');
+    dockApps = [...(d.pinned || []), ...(d.running || [])];
+  } catch {}
+  runSearch();
+}
+
+async function init() {
+  cfg = await invoke('get_config');
+  wp = await invoke('get_wallpaper_info');
+  applyTheme(cfg, wp);
+  refreshContext();
+  listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); });
+  listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); });
+  listen('panel-opened', e => {
+    if (e.payload === 'search') {
+      qEl.value = ''; selIdx = 0;
+      refreshContext();
+      setTimeout(() => qEl.focus(), 30);
+    }
+  });
+}
+init();
+</script>
+</body>
+</html>

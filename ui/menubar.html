@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="shared/theme.css" />
+<style>
+  html, body {
+    width: 100%; height: 100%; background: transparent !important; overflow: hidden;
+    color: var(--text); font-size: 12px;
+  }
+
+  .bar {
+    height: 34px; width: 100%; padding: 0 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(var(--blur));
+    box-shadow: var(--glass-hi);
+  }
+
+  .left, .right { display: flex; align-items: center; gap: 4px; height: 100%; }
+
+  .brand-pill {
+    display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0 8px;
+    border-radius: 6px; border: 1px solid var(--border); background: var(--card);
+    color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer; margin-right: 4px;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .brand-pill:hover { background: var(--card-hi); border-color: var(--border-hi); }
+  .brand-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+  .m-btn {
+    border: none; background: transparent; color: var(--text-2);
+    font-size: 12px; font-weight: 400; height: 24px; padding: 0 8px; border-radius: 6px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  .m-btn:hover, .m-btn.active { background: var(--card-hi); color: var(--text); }
+  .m-btn.app-name {
+    font-weight: 500; color: var(--text); max-width: 160px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  .modes-pill {
+    display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px;
+    border-radius: 6px; border: 1px solid var(--border); background: var(--card);
+    color: var(--text-2); font-size: 12px; font-weight: 500; cursor: pointer; margin-right: 4px;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  .modes-pill:hover, .modes-pill.active {
+    background: var(--card-hi); border-color: var(--border-hi); color: var(--text);
+  }
+  .modes-pill.active svg { stroke: var(--accent); }
+
+  .tray-ico {
+    width: 26px; height: 24px; border: none; background: transparent; color: var(--text-2);
+    border-radius: 6px; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  .tray-ico:hover, .tray-ico.active { background: var(--card-hi); color: var(--text); }
+
+  .bat-mini {
+    position: relative; width: 20px; height: 10px; border: 1px solid var(--text-2);
+    border-radius: 3px; padding: 1px; display: inline-flex; align-items: center;
+  }
+  .bat-mini::after {
+    content: ""; position: absolute; right: -3px; width: 2px; height: 4px;
+    border-radius: 0 1px 1px 0; background: var(--text-2);
+  }
+  .bat-mini > i { display: block; height: 100%; border-radius: 1.5px; background: var(--positive); width: 80%; }
+
+  .clk-pill {
+    height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid transparent;
+    background: transparent; color: var(--text); font-family: var(--font-mono);
+    font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums;
+    cursor: pointer; margin-left: 4px; display: inline-flex; align-items: center; white-space: nowrap;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .clk-pill:hover { background: var(--card-hi); border-color: var(--border); }
+
+  .backdrop { position: fixed; inset: 34px 0 0 0; display: none; z-index: 40; }
+  .backdrop.open { display: block; }
+
+  .dd {
+    position: fixed; top: 40px; z-index: 60; display: none; flex-direction: column;
+    background: var(--surface); border: 1px solid var(--border-hi);
+    backdrop-filter: blur(var(--blur)); border-radius: 12px;
+    box-shadow: var(--shadow-panel), var(--glass-hi);
+    color: var(--text); padding: 8px;
+    animation: dropIn var(--t-med) var(--ease);
+  }
+  .dd.open { display: flex; }
+  @keyframes dropIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+  #dd-modes { right: 196px; width: 256px; gap: 4px; }
+  .mode-row {
+    border: 1px solid transparent; background: transparent; color: var(--text-2);
+    border-radius: 8px; padding: 8px 10px; cursor: pointer; display: flex; align-items: center;
+    gap: 10px; font-size: 13px; font-weight: 400; text-align: left;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .mode-row:hover { background: var(--card); color: var(--text); }
+  .mode-row.active {
+    background: var(--card-hi); border-color: var(--border-hi); color: var(--text); font-weight: 500;
+  }
+  .mode-ico { width: 16px; height: 16px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--muted); }
+  .mode-row.active .mode-ico { color: var(--accent); }
+  .mode-chk { margin-left: auto; color: var(--accent); display: inline-flex; }
+
+  #dd-sound { right: 112px; width: 296px; padding: 12px; gap: 8px; }
+  .snd-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .snd-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 500; }
+  .snd-hdr span:last-child { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sl-row { display: flex; align-items: center; gap: 8px; }
+  .sl-track {
+    position: relative; flex: 1; height: 4px; border-radius: 2px;
+    background: var(--border-hi);
+  }
+  .sl-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px;
+    background: var(--accent);
+  }
+  .sl-thumb {
+    position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--text); transform: translate(-50%, -50%);
+    pointer-events: none; border: 1px solid var(--bg);
+  }
+  .sl-inp { position: absolute; inset: -10px 0; width: 100%; height: 24px; opacity: 0; cursor: pointer; margin: 0; }
+  .mute-mini {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  .mute-mini:hover { background: var(--card-hi); color: var(--text); }
+  .dev-lbl { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .dev-row {
+    border: 1px solid transparent; background: transparent; color: var(--text);
+    border-radius: 6px; padding: 8px; cursor: pointer; display: flex; align-items: center;
+    gap: 10px; text-align: left;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .dev-row:hover { background: var(--card-hi); }
+  .dev-row.active { background: var(--card-hi); border-color: var(--border-hi); }
+  .dev-ico {
+    width: 24px; height: 24px; border-radius: 6px; background: var(--bg-deep); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--muted);
+  }
+  .dev-row.active .dev-ico { color: var(--accent); border-color: var(--accent-soft); }
+  .dev-meta { flex: 1; min-width: 0; }
+  .dev-name { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev-sub { font-size: 12px; color: var(--muted); }
+  .dev-badge { font-family: var(--font-mono); font-size: 12px; color: var(--positive); }
+  .dd-foot {
+    border: 1px solid var(--border); background: var(--card);
+    color: var(--text); border-radius: 8px; height: 32px; font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .dd-foot:hover { background: var(--card-hi); border-color: var(--border-hi); }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div class="left">
+      <button class="brand-pill" id="btn-brand" title="Open launchpad">
+        <span class="brand-dot"></span><span>Aether</span>
+      </button>
+      <button class="m-btn app-name" id="lbl-app">Desktop</button>
+      <button class="m-btn" id="m-file" title="File Explorer">Files</button>
+      <button class="m-btn" id="m-edit" title="Search">Search</button>
+      <button class="m-btn" id="m-view" title="Task View">Views</button>
+      <button class="m-btn" id="m-win" title="Show Desktop">Desktop</button>
+      <button class="m-btn" id="m-help" title="Settings">Settings</button>
+    </div>
+
+    <div class="right">
+      <button class="modes-pill" id="btn-modes" title="Desktop modes"><span id="modes-ico" style="display:inline-flex"></span><span>Modes</span></button>
+      <button class="tray-ico" id="btn-tray" title="Hidden tray icons">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+      </button>
+      <button class="tray-ico" id="btn-vol" title="Sound and output devices"></button>
+      <button class="tray-ico" id="btn-bat" title="Power and battery">
+        <span class="bat-mini"><i id="bat-fill"></i></span>
+      </button>
+      <button class="tray-ico" id="btn-wifi" title="Network"></button>
+      <button class="tray-ico" id="btn-cc" title="Control center"></button>
+      <button class="clk-pill" id="btn-clk" title="Notifications and calendar">--:--</button>
+    </div>
+  </div>
+
+  <div class="backdrop" id="backdrop"></div>
+
+  <!-- Modes dropdown -->
+  <div class="dd" id="dd-modes">
+    <button class="mode-row" data-mode="creator"><span class="mode-ico" data-mico="video"></span><span>Creator mode</span><span class="mode-chk"></span></button>
+    <button class="mode-row" data-mode="gaming"><span class="mode-ico" data-mico="gamepad"></span><span>Gaming mode</span><span class="mode-chk"></span></button>
+    <button class="mode-row" data-mode="focus"><span class="mode-ico" data-mico="code"></span><span>Dev and focus</span><span class="mode-chk"></span></button>
+    <button class="mode-row" data-mode="zen"><span class="mode-ico" data-mico="moon"></span><span>Zen minimal</span><span class="mode-chk"></span></button>
+    <button class="mode-row" data-mode="standard"><span class="mode-ico" data-mico="refresh"></span><span>Standard layout</span><span class="mode-chk"></span></button>
+  </div>
+
+  <!-- Master sound dropdown -->
+  <div class="dd" id="dd-sound">
+    <div class="snd-card">
+      <div class="snd-hdr"><span>Master sound</span><span id="snd-val">65%</span></div>
+      <div class="sl-row">
+        <span id="snd-lead" style="display:inline-flex;color:var(--muted)"></span>
+        <div class="sl-track">
+          <div class="sl-fill" id="snd-fill" style="width:65%"></div>
+          <div class="sl-thumb" id="snd-thumb" style="left:65%"></div>
+          <input class="sl-inp" id="snd-r" type="range" min="0" max="100" value="65" />
+        </div>
+        <button class="mute-mini" id="snd-mute" title="Mute or unmute"></button>
+      </div>
+    </div>
+    <div class="snd-card">
+      <div class="dev-lbl">Output devices</div>
+      <div id="dev-list" style="display:flex;flex-direction:column;gap:4px">
+        <div style="font-size:12px;color:var(--muted);padding:4px 0">Scanning devices</div>
+      </div>
+    </div>
+    <button class="dd-foot" id="btn-snd-set">Sound and mixer settings</button>
+  </div>
+
+<script type="module">
+import { invoke, listen, applyTheme, esc, icon } from './shared/bridge.js';
+
+document.getElementById('modes-ico').innerHTML = icon('sliders', 14);
+document.getElementById('btn-vol').innerHTML = icon('volume', 14);
+document.getElementById('btn-wifi').innerHTML = icon('wifi', 14);
+document.getElementById('btn-cc').innerHTML = icon('sliders', 14);
+document.getElementById('snd-lead').innerHTML = icon('volume', 14);
+document.getElementById('snd-mute').innerHTML = icon('volume', 14);
+document.querySelectorAll('[data-mico]').forEach(el => { el.innerHTML = icon(el.dataset.mico, 14); });
+
+let cfg = null, wp = null, openMenu = null;
+let qs = { masterVolume: 65, muted: false };
+
+const backdrop = document.getElementById('backdrop');
+const ddModes = document.getElementById('dd-modes');
+const ddSound = document.getElementById('dd-sound');
+
+function closeAll() {
+  openMenu = null;
+  backdrop.classList.remove('open');
+  ddModes.classList.remove('open');
+  ddSound.classList.remove('open');
+  document.getElementById('btn-modes').classList.remove('active');
+  document.getElementById('btn-vol').classList.remove('active');
+  invoke('set_menubar_height', { height: 34 });
+}
+
+function toggleMenu(name) {
+  if (openMenu === name) { closeAll(); return; }
+  closeAll();
+  invoke('hide_floating_panels');
+  openMenu = name;
+  backdrop.classList.add('open');
+  if (name === 'modes') {
+    syncActiveMode();
+    ddModes.classList.add('open');
+    document.getElementById('btn-modes').classList.add('active');
+    invoke('set_menubar_height', { height: 280 });
+  } else if (name === 'sound') {
+    ddSound.classList.add('open');
+    document.getElementById('btn-vol').classList.add('active');
+    invoke('set_menubar_height', { height: 360 });
+    renderSoundUi();
+    loadAudioDevices();
+  }
+}
+
+function syncActiveMode() {
+  const cur = cfg?.activeMode || 'standard';
+  ddModes.querySelectorAll('.mode-row').forEach(row => {
+    const on = row.dataset.mode === cur;
+    row.classList.toggle('active', on);
+    row.querySelector('.mode-chk').innerHTML = on ? icon('check', 14) : '';
+  });
+}
+
+function renderSoundUi() {
+  const vol = qs.masterVolume ?? 65;
+  const muted = !!qs.muted;
+  const shown = muted ? 0 : vol;
+  document.getElementById('snd-r').value = vol;
+  document.getElementById('snd-fill').style.width = shown + '%';
+  document.getElementById('snd-thumb').style.left = shown + '%';
+  document.getElementById('snd-val').textContent = muted ? 'Muted' : `${vol}%`;
+  document.getElementById('snd-mute').innerHTML = icon(muted ? 'mute' : 'volume', 14);
+  document.getElementById('btn-vol').innerHTML = icon(muted ? 'mute' : 'volume', 14);
+}
+
+async function loadAudioDevices() {
+  const list = document.getElementById('dev-list');
+  try {
+    const devs = await invoke('get_audio_output_devices');
+    if (!devs || !devs.length) {
+      list.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:4px 0">Default speakers active</div>`;
+      return;
+    }
+    list.innerHTML = devs.map(d => `
+      <button class="dev-row ${d.active?'active':''}" data-devid="${esc(d.id)}">
+        <div class="dev-ico">${icon('headphones', 14)}</div>
+        <div class="dev-meta">
+          <div class="dev-name">${esc(d.name)}</div>
+          <div class="dev-sub">${esc(d.status)}</div>
+        </div>
+        ${d.active ? '<span class="dev-badge">Active</span>' : ''}
+      </button>`).join('');
+    list.querySelectorAll('[data-devid]').forEach(btn => {
+      btn.onclick = async () => {
+        const ok = await invoke('set_audio_output_device', { id: btn.dataset.devid });
+        if (ok) setTimeout(loadAudioDevices, 250);
+        else { closeAll(); invoke('run_system_tool', { tool: 'sound' }); }
+      };
+    });
+  } catch {
+    list.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:4px 0">Could not query audio devices</div>`;
+  }
+}
+
+function updateClock() {
+  const now = new Date();
+  const is24 = cfg?.timeFormat === '24h';
+  const day = now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
+  const tm = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: !is24 });
+  document.getElementById('btn-clk').textContent = `${day} · ${tm}`;
+}
+
+backdrop.onclick = closeAll;
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
+
+document.getElementById('btn-brand').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'start', anchor: 'top' }); };
+document.getElementById('lbl-app').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'start', anchor: 'top' }); };
+document.getElementById('m-file').onclick = () => { closeAll(); invoke('run_system_tool', { tool: 'explorer' }); };
+document.getElementById('m-edit').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'search', anchor: 'top' }); };
+document.getElementById('m-view').onclick = () => { closeAll(); invoke('trigger_win_task_view'); };
+document.getElementById('m-win').onclick = () => { closeAll(); invoke('trigger_show_desktop'); };
+document.getElementById('m-help').onclick = () => { closeAll(); invoke('open_settings'); };
+
+document.getElementById('btn-modes').onclick = () => toggleMenu('modes');
+document.getElementById('btn-vol').onclick = () => toggleMenu('sound');
+document.getElementById('btn-tray').onclick = () => { closeAll(); invoke('trigger_win_tray_overflow'); };
+document.getElementById('btn-bat').onclick = () => { closeAll(); invoke('open_ms_settings', { uri: 'ms-settings:powersleep' }); };
+document.getElementById('btn-wifi').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'quicksettings', anchor: 'top' }); };
+document.getElementById('btn-cc').onclick = () => { closeAll(); invoke('toggle_floating_panel', { kind: 'quicksettings', anchor: 'top' }); };
+document.getElementById('btn-clk').onclick = () => { closeAll(); invoke('trigger_win_notifications'); };
+
+document.getElementById('btn-vol').addEventListener('wheel', e => {
+  e.preventDefault();
+  invoke('media_action', { action: e.deltaY < 0 ? 'volup' : 'voldown' });
+}, { passive: false });
+
+ddModes.querySelectorAll('.mode-row').forEach(btn => {
+  btn.onclick = async () => {
+    const mode = btn.dataset.mode;
+    closeAll();
+    await invoke('apply_mode_preset', { mode });
+  };
+});
+
+const sndR = document.getElementById('snd-r');
+sndR.oninput = () => { qs.masterVolume = +sndR.value; qs.muted = false; renderSoundUi(); };
+sndR.onchange = () => invoke('set_master_volume', { volume: +sndR.value, mute: null });
+document.getElementById('snd-mute').onclick = () => {
+  qs.muted = !qs.muted;
+  renderSoundUi();
+  invoke('set_master_volume', { volume: qs.masterVolume ?? 65, mute: qs.muted });
+};
+document.getElementById('btn-snd-set').onclick = () => { closeAll(); invoke('run_system_tool', { tool: 'mixer' }); };
+
+updateClock();
+async function init() {
+  cfg = await invoke('get_config');
+  wp = await invoke('get_wallpaper_info');
+  applyTheme(cfg, wp);
+  updateClock();
+  renderSoundUi();
+  syncActiveMode();
+  setInterval(updateClock, 5000);
+
+  listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); syncActiveMode(); updateClock(); });
+  listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); });
+  listen('telemetry', e => {
+    const t = e.payload;
+    if (t.activeAppName) document.getElementById('lbl-app').textContent = t.activeAppName;
+    if (t.battery) {
+      const bf = document.getElementById('bat-fill');
+      bf.style.width = `${Math.max(8, t.battery.percent)}%`;
+      bf.style.background = t.battery.percent <= 20 ? 'var(--negative)' : (t.battery.charging ? 'var(--positive)' : 'var(--text)');
+    }
+    if (t.quick && openMenu !== 'sound') {
+      qs = t.quick;
+      renderSoundUi();
+    }
+  });
+}
+init();
+</script>
+</body>
+</html>

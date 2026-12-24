@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="shared/theme.css" />
+<style>
+  html, body { width: 100%; height: 100%; background: transparent !important; overflow: hidden; cursor: crosshair; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  .toolbar {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 4px; padding: 6px 8px;
+    background: var(--surface); border: 1px solid var(--border-hi);
+    border-radius: 10px; box-shadow: var(--shadow-panel), var(--glass-hi); cursor: default;
+  }
+  .tbtn {
+    border: 1px solid transparent; background: transparent; color: var(--text-2);
+    height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  .tbtn:hover { background: var(--card-hi); color: var(--text); }
+  .tbtn.active { background: var(--text); color: var(--bg); }
+  .tbtn.done { background: var(--accent); color: var(--accent-ink); }
+  .sw {
+    width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border-hi); cursor: pointer;
+    transition: border-color var(--t-fast) var(--ease);
+  }
+  .sw.active { border: 2px solid var(--text); }
+  .sep { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
+</style>
+</head>
+<body>
+  <canvas id="cv"></canvas>
+  <div class="toolbar">
+    <button class="tbtn active" id="m-pen">Pen</button>
+    <button class="tbtn" id="m-hi">Highlighter</button>
+    <button class="tbtn" id="m-era">Eraser</button>
+    <div class="sep"></div>
+    <span class="sw active" data-c="#e87a35" style="background:#e87a35"></span>
+    <span class="sw" data-c="#3b82f6" style="background:#3b82f6"></span>
+    <span class="sw" data-c="#4cc38a" style="background:#4cc38a"></span>
+    <span class="sw" data-c="#e5484d" style="background:#e5484d"></span>
+    <span class="sw" data-c="#d9a036" style="background:#d9a036"></span>
+    <span class="sw" data-c="#eeebe5" style="background:#eeebe5"></span>
+    <div class="sep"></div>
+    <button class="tbtn" id="b-undo">Undo</button>
+    <button class="tbtn" id="b-clr">Clear</button>
+    <button class="tbtn done" id="b-done">Done</button>
+  </div>
+
+<script type="module">
+import { getWin } from './shared/bridge.js';
+const win = getWin();
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let strokes = [], cur = null, mode = 'pen', color = '#e87a35';
+
+function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; redraw(); }
+window.addEventListener('resize', resize);
+resize();
+
+function redraw() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  for (const s of strokes) {
+    if (s.pts.length < 2) continue;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalCompositeOperation = s.mode === 'eraser' ? 'destination-out' : 'source-over';
+    ctx.globalAlpha = s.mode === 'hi' ? 0.34 : 1.0;
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = s.mode === 'hi' ? 18 : (s.mode === 'eraser' ? 24 : 3);
+    ctx.beginPath();
+    ctx.moveTo(s.pts[0][0], s.pts[0][1]);
+    for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i][0], s.pts[i][1]);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+cv.addEventListener('pointerdown', e => {
+  cur = { mode, color, pts: [[e.clientX, e.clientY]] };
+  strokes.push(cur);
+});
+cv.addEventListener('pointermove', e => {
+  if (!cur) return;
+  cur.pts.push([e.clientX, e.clientY]);
+  redraw();
+});
+window.addEventListener('pointerup', () => { cur = null; });
+
+function setMode(m, id) {
+  mode = m;
+  ['m-pen','m-hi','m-era'].forEach(x => document.getElementById(x).classList.toggle('active', x === id));
+}
+document.getElementById('m-pen').onclick = () => setMode('pen', 'm-pen');
+document.getElementById('m-hi').onclick = () => setMode('hi', 'm-hi');
+document.getElementById('m-era').onclick = () => setMode('eraser', 'm-era');
+document.querySelectorAll('.sw').forEach(s => s.onclick = () => {
+  color = s.dataset.c;
+  document.querySelectorAll('.sw').forEach(x => x.classList.toggle('active', x === s));
+});
+document.getElementById('b-undo').onclick = () => { strokes.pop(); redraw(); };
+document.getElementById('b-clr').onclick = () => { strokes = []; redraw(); };
+function closeDraw() { strokes = []; redraw(); win.hide(); }
+document.getElementById('b-done').onclick = closeDraw;
+window.addEventListener('keydown', e => { if (e.key === 'Escape') closeDraw(); });
+</script>
+</body>
+</html>

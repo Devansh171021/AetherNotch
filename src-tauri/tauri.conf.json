@@ -1,0 +1,161 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "AetherNotch",
+  "version": "6.3.0",
+  "identifier": "com.devansh.aethernotch",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "settings",
+        "title": "AetherNotch",
+        "url": "settings.html",
+        "width": 1020,
+        "height": 680,
+        "minWidth": 820,
+        "minHeight": 540,
+        "center": true,
+        "decorations": false,
+        "transparent": false,
+        "visible": true
+      },
+      {
+        "label": "notch",
+        "title": "",
+        "url": "notch.html",
+        "width": 340,
+        "height": 64,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": true
+      },
+      {
+        "label": "taskbar",
+        "title": "",
+        "url": "taskbar.html",
+        "width": 1200,
+        "height": 84,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false
+      },
+      {
+        "label": "menubar",
+        "title": "",
+        "url": "menubar.html",
+        "width": 1920,
+        "height": 34,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": true
+      },
+      {
+        "label": "start",
+        "title": "",
+        "url": "start.html",
+        "width": 1280,
+        "height": 760,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false
+      },
+      {
+        "label": "search",
+        "title": "",
+        "url": "search.html",
+        "width": 760,
+        "height": 500,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false
+      },
+      {
+        "label": "quicksettings",
+        "title": "",
+        "url": "quicksettings.html",
+        "width": 368,
+        "height": 592,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false
+      },
+      {
+        "label": "draw",
+        "title": "",
+        "url": "draw.html",
+        "width": 1920,
+        "height": 1080,
+        "fullscreen": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false
+      },
+      {
+        "label": "ocr",
+        "title": "",
+        "url": "ocr.html",
+        "width": 1920,
+        "height": 1080,
+        "fullscreen": true,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src https://api.open-meteo.com https://geocoding-api.open-meteo.com https://nominatim.openstreetmap.org https://ipwho.is https://lrclib.net https://api.coingecko.com; object-src 'none'; base-uri 'none';"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  }
+}

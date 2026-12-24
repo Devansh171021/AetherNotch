@@ -1,0 +1,11 @@
+id = "hello-system"
+name = "Hello System"
+version = "1.0.0"
+author = "Devansh"
+description = "Sample AetherNotch plugin demonstrating declarative JSON tiles"
+icon = "cpu"
+size = "wide"
+mode = "live"
+run = ["python", "main.py"]
+placements = ["notch"]
+permissions = ["system"]
