@@ -606,7 +606,11 @@ document.querySelectorAll('.nbtn').forEach(b => b.onclick = () => {
   document.getElementById('p-' + b.dataset.p).classList.add('active');
 });
 
-function save() { invoke('save_config', { cfg }); }
+let saveTimer = null;
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => invoke('save_config', { cfg }), 60);
+}
 
 function hydrate() {
   if (!cfg) return;

@@ -850,7 +850,10 @@ function syncStyle() {
     sb.innerHTML = icon('search', 16);
   }
   grid.style.opacity = String(Math.max(0.45, (cfg.taskbarOpacity || 88) / 100));
-  if (cfg.taskbarVisibility === 'always') grid.classList.remove('hidden-dock');
+  if (cfg.taskbarVisibility === 'always') {
+    grid.classList.remove('hidden-dock');
+    try { window.__TAURI__.window.getCurrentWindow().setIgnoreCursorEvents(false); } catch {}
+  }
 }
 
 function updateClock() {
@@ -885,7 +888,7 @@ async function init() {
   updateClock();
   refreshApps(true);
 
-  listen('config-changed', e => { cfg = e.payload; syncStyle(); refreshApps(true); });
+  listen('config-changed', e => { cfg = e.payload; syncStyle(); updateClock(); refreshApps(true); });
   listen('wallpaper-changed', e => { wp = e.payload; syncStyle(); });
   listen('telemetry', e => {
     tele = e.payload;
