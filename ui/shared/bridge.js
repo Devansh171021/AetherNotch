@@ -134,9 +134,9 @@ export function applyTheme(cfg, wp) {
   const baseOp = mat === 'solid'
     ? 0.99
     : mat === 'liquid'
-      ? Math.max(0.42, Math.min(0.82, ((cfg.glassOpacity || 78) - 10) / 100))
-      : Math.max(0.48, (cfg.glassOpacity || 86) / 100);
-  let surfRgb = isLight ? [246, 243, 238] : (isMidnight ? [11, 13, 20] : (isObsidian ? [12, 12, 12] : [20, 19, 18]));
+      ? Math.max(0.84, Math.min(0.95, ((cfg.glassOpacity || 88) + 4) / 100))
+      : Math.max(0.86, Math.min(0.96, ((cfg.glassOpacity || 90) + 2) / 100));
+  let surfRgb = isLight ? [246, 243, 238] : (isMidnight ? [11, 13, 20] : (isObsidian ? [14, 14, 15] : [18, 17, 16]));
   if (cfg.tintHex) surfRgb = hexToRgb(cfg.tintHex);
   const surfVal = `rgba(${surfRgb[0]},${surfRgb[1]},${surfRgb[2]},${baseOp.toFixed(2)})`;
   document.documentElement.style.setProperty('--surface', surfVal);

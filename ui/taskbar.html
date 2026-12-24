@@ -183,10 +183,16 @@
   .app-btn:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
   body.edge-top .app-btn::after { bottom: auto; top: calc(100% + 8px); }
 
+  .ico-fb {
+    width: var(--tb-icon, 34px); height: var(--tb-icon, 34px); border-radius: 8px;
+    background: var(--card-hi); border: 1px solid var(--border-hi); color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-weight: 500; font-size: 12px;
+  }
   .net-spd {
-    display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2;
-    font-family: var(--font-mono); font-size: 11px; font-weight: 400; color: var(--muted);
-    font-variant-numeric: tabular-nums; padding: 0 4px;
+    display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.25;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 400; color: var(--text-2);
+    font-variant-numeric: tabular-nums; padding: 0 8px; white-space: nowrap; min-width: 72px;
   }
   .clk-badge {
     display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2;
@@ -745,7 +751,7 @@ function makeAppBtn(app) {
   const ico = safeImg(app.icon);
   const icoHtml = ico
     ? `<img src="${ico}" />`
-    : `<span style="width:var(--tb-icon,34px);height:var(--tb-icon,34px);border-radius:8px;background:var(--card-hi);border:1px solid var(--border);color:var(--text-2);display:flex;align-items:center;justify-content:center;font-weight:500;font-size:12px">${esc((app.title||'A').slice(0,2).toUpperCase())}</span>`;
+    : `<span class="ico-fb">${esc((app.title||'A').slice(0,2).toUpperCase())}</span>`;
   const dots = winCount > 1 ? '<span class="ind"></span><span class="ind"></span>' : '<span class="ind"></span>';
   const bdg = (cfg?.taskbarShowBadges !== false && winCount > 1) ? `<span class="app-bdg">${winCount}</span>` : '';
   b.innerHTML = `${icoHtml}${bdg}<span class="ind-row">${dots}</span>`;

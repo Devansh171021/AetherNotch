@@ -43,17 +43,27 @@
 
   .shell::after {
     content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-    opacity: calc(var(--grain-op, 0) * 0.28);
+    opacity: calc(var(--grain-op, 0) * 0.06);
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   .shell {
-    position: relative; background: var(--glass-bg); border: var(--outline-w) solid var(--glass-rim);
+    position: relative;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 32%), var(--glass-bg);
+    border: var(--outline-w) solid var(--glass-rim);
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
     box-shadow: var(--shadow-panel), var(--glass-specular);
     overflow: hidden;
     will-change: transform, opacity;
     transition: width var(--t-med) var(--ease), height var(--t-med) var(--ease), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
+  body.is-light .shell {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 36%), var(--glass-bg);
+  }
+  #closed { width: 100%; height: 100%; display: flex; align-items: center; justify-content: space-between; }
+  #expanded { display: none; width: 100%; height: 100%; flex-direction: column; }
+  #expanded.open { display: flex; }
+  .vitals-row { display: flex; justify-content: space-around; align-items: center; width: 100%; }
+  .vital-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 
   .st-arrow { width: 76px; height: 16px; border-top: none !important; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .st-compact { width: 188px; height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 12px; font-weight: 500; cursor: pointer; }
@@ -185,9 +195,9 @@
 <body>
   <div id="wrap" class="wrap">
     <div id="shell" class="shell st-resting">
-      <div id="closed" style="width:100%;height:100%;display:flex;align-items:center;justify-content:space-between;"></div>
+      <div id="closed"></div>
 
-      <div id="expanded" style="display:none;width:100%;height:100%;flex-direction:column;">
+      <div id="expanded">
         <div class="head">
           <div class="h-title">
             <span class="dot" style="background:var(--accent)"></span>
@@ -208,10 +218,10 @@
             <div id="ov-grid" class="bento-2x3" style="overflow-y:auto">
               <div class="card" data-ov="vitals">
                 <div class="clbl"><span>Vitals</span><span class="mono">Live</span></div>
-                <div style="display:flex;justify-content:space-around;align-items:center">
-                  <div style="text-align:center"><svg width="48" height="48" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="var(--border-hi)" stroke-width="3.5"/><circle id="ring-cpu" cx="25" cy="25" r="20" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="100" transform="rotate(-90 25 25)"/><text id="h-cpu" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">--</text></svg><div class="sub" style="font-size:12px">CPU</div></div>
-                  <div style="text-align:center"><svg width="48" height="48" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="var(--border-hi)" stroke-width="3.5"/><circle id="ring-ram" cx="25" cy="25" r="20" fill="none" stroke="var(--text-2)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="64" transform="rotate(-90 25 25)"/><text id="h-ram" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">--</text></svg><div class="sub" style="font-size:12px">RAM</div></div>
-                  <div style="text-align:center"><svg width="48" height="48" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="var(--border-hi)" stroke-width="3.5"/><circle id="ring-bat" cx="25" cy="25" r="20" fill="none" stroke="var(--positive)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="0" transform="rotate(-90 25 25)"/><text id="h-bat" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">--</text></svg><div class="sub" style="font-size:12px">Bat</div></div>
+                <div class="vitals-row">
+                  <div class="vital-cell"><svg width="46" height="46" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="var(--border-hi)" stroke-width="3.5"/><circle id="ring-cpu" cx="25" cy="25" r="20" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="100" transform="rotate(-90 25 25)"/><text id="h-cpu" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">--</text></svg><div class="sub" style="font-size:11px">CPU</div></div>
+                  <div class="vital-cell"><svg width="46" height="46" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="var(--border-hi)" stroke-width="3.5"/><circle id="ring-ram" cx="25" cy="25" r="20" fill="none" stroke="var(--text-2)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="64" transform="rotate(-90 25 25)"/><text id="h-ram" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">--</text></svg><div class="sub" style="font-size:11px">RAM</div></div>
+                  <div class="vital-cell"><svg width="46" height="46" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="var(--border-hi)" stroke-width="3.5"/><circle id="ring-bat" cx="25" cy="25" r="20" fill="none" stroke="var(--positive)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="0" transform="rotate(-90 25 25)"/><text id="h-bat" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">--</text></svg><div class="sub" style="font-size:11px">Bat</div></div>
                 </div>
               </div>
               <div class="card" data-ov="weather">
@@ -512,10 +522,12 @@ function renderState(forceBounds = false) {
     shell.className = 'shell st-expanded';
     shell.style.width = ''; shell.style.height = ''; shell.style.padding = ''; shell.style.background = '';
     closedEl.style.display = 'none';
-    expEl.style.display = 'flex';
+    expEl.classList.add('open');
+    expEl.style.display = '';
   } else {
     closedEl.style.display = 'flex';
-    expEl.style.display = 'none';
+    expEl.classList.remove('open');
+    expEl.style.display = '';
     if (mode === 'arrow') {
       shell.className = 'shell st-arrow';
       const ms = cfg.minimizedStyle || 'handle';
