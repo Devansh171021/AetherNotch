@@ -1,24 +1,36 @@
 :root {
-  --bg: #0c1020;
-  --sidebar: #10152a;
-  --surface: rgba(13, 18, 38, 0.72);
-  --card: rgba(20, 27, 54, 0.62);
-  --card-hi: rgba(30, 39, 74, 0.78);
-  --border: rgba(148, 163, 210, 0.16);
-  --border-hi: rgba(203, 213, 255, 0.28);
-  --text: #f3f6ff;
-  --muted: #93a1c2;
-  --accent: #38bdf8;
-  --accent-2: #8b5cf6;
-  --accent-soft: rgba(56, 189, 248, 0.16);
-  --grad-accent: linear-gradient(90deg, #06b6d4 0%, #6366f1 55%, #a855f7 100%);
-  --edge: #38bdf8;
-  --edge-op: 0.8;
-  --edge-dur: 3.3s;
+  /* Warm graphite ramp anchored to AetherNotch brand (charcoal, cream ink, ember) */
+  --bg-deep: #0f0f0e;
+  --bg: #141312;
+  --sidebar: #0f0f0e;
+  --surface: rgba(20, 19, 18, 0.92);
+  --card: #1a1918;
+  --card-hi: #242220;
+  --border: rgba(238, 235, 229, 0.08);
+  --border-hi: rgba(238, 235, 229, 0.14);
+  --text: #eeebe5;
+  --text-2: #a8a299;
+  --muted: #8a847b;
+  --accent: #e87a35;
+  --accent-ink: #141312;
+  --accent-soft: rgba(232, 122, 53, 0.14);
+  --positive: #4cc38a;
+  --negative: #e5484d;
+  --warning: #d9a036;
+  --edge: #e87a35;
+  --edge-op: 0.72;
+  --edge-dur: 4.5s;
   --outline-w: 1px;
-  --blur: 28px;
-  --grain-op: 0.18;
-  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --blur: 20px;
+  --grain-op: 0;
+  --glass-hi: inset 0 1px 0 rgba(238, 235, 229, 0.08);
+  --shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.56);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms;
+  --t-med: 180ms;
+  --t-slow: 280ms;
+  --font-ui: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Inter', 'Geist', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
 }
 
 * {
@@ -26,43 +38,78 @@
   margin: 0;
   padding: 0;
   user-select: none;
-  font-family: 'Segoe UI Variable', 'SF Pro Display', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-ui);
 }
 
-body.is-midnight {
-  --bg: #0b1020;
-  --sidebar: #0e1428;
-  --surface: rgba(12, 17, 38, 0.72);
-  --card: rgba(22, 30, 62, 0.58);
-  --card-hi: rgba(32, 43, 84, 0.78);
-  --border: rgba(148, 163, 224, 0.18);
-  --border-hi: rgba(203, 213, 255, 0.30);
-  --text: #f4f7ff;
-  --muted: #93a1c6;
-  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+button, input, textarea, select {
+  font-family: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 body.is-obsidian {
-  --bg: #111113;
-  --sidebar: #141417;
-  --surface: rgba(18, 18, 22, 0.82);
-  --card: #19191d;
-  --card-hi: #202026;
-  --border: rgba(255, 255, 255, 0.065);
-  --border-hi: rgba(255, 255, 255, 0.2);
-  --text: #f4f4f6;
-  --muted: #8a8d98;
+  --bg-deep: #0f0f0e;
+  --bg: #141312;
+  --sidebar: #0f0f0e;
+  --surface: rgba(20, 19, 18, 0.92);
+  --card: #1a1918;
+  --card-hi: #242220;
+  --border: rgba(238, 235, 229, 0.08);
+  --border-hi: rgba(238, 235, 229, 0.14);
+  --text: #eeebe5;
+  --text-2: #a8a299;
+  --muted: #8a847b;
+  --positive: #4cc38a;
+  --negative: #e5484d;
+  --glass-hi: inset 0 1px 0 rgba(238, 235, 229, 0.08);
+}
+
+body.is-midnight {
+  --bg-deep: #07080d;
+  --bg: #0b0d14;
+  --sidebar: #07080d;
+  --surface: rgba(11, 13, 20, 0.92);
+  --card: #11141c;
+  --card-hi: #1a1e28;
+  --border: rgba(238, 240, 245, 0.08);
+  --border-hi: rgba(238, 240, 245, 0.14);
+  --text: #eef0f5;
+  --text-2: #a3a9b8;
+  --muted: #7a8296;
+  --positive: #4cc38a;
+  --negative: #e5484d;
+  --glass-hi: inset 0 1px 0 rgba(238, 240, 245, 0.08);
 }
 
 body.is-light {
-  --bg: #f3f4f7;
-  --sidebar: #ebedf2;
-  --surface: rgba(246, 247, 250, 0.88);
-  --card: #ffffff;
-  --card-hi: #f7f8fa;
-  --border: rgba(15, 23, 42, 0.09);
-  --border-hi: rgba(15, 23, 42, 0.22);
-  --text: #0f172a;
-  --muted: #64748b;
-  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --bg-deep: #efebe4;
+  --bg: #f6f3ee;
+  --sidebar: #efebe4;
+  --surface: rgba(246, 243, 238, 0.94);
+  --card: #fdfbf8;
+  --card-hi: #efe9df;
+  --border: rgba(28, 25, 22, 0.09);
+  --border-hi: rgba(28, 25, 22, 0.16);
+  --text: #1c1916;
+  --text-2: #5a5248;
+  --muted: #70675c;
+  --positive: #16a34a;
+  --negative: #dc2626;
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.08);
 }

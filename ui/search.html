@@ -6,109 +6,120 @@
 <style>
   html, body {
     width: 100%; height: 100%; background: transparent !important; overflow: hidden;
-    display: flex; padding: 6px;
+    display: flex; padding: 8px;
   }
   .modal {
     width: 100%; height: 100%; background: var(--surface); border: 1px solid var(--border-hi);
-    backdrop-filter: blur(34px); border-radius: 20px; color: var(--text);
-    box-shadow: 0 28px 74px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.09);
+    backdrop-filter: blur(var(--blur)); border-radius: 16px; color: var(--text);
+    box-shadow: var(--shadow-panel), var(--glass-hi);
     display: flex; flex-direction: column; overflow: hidden;
-    animation: popIn 0.14s cubic-bezier(0.22, 1.15, 0.36, 1);
+    animation: popIn var(--t-med) var(--ease);
   }
-  @keyframes popIn { from { opacity: 0; transform: scale(0.975); } to { opacity: 1; transform: scale(1); } }
+  @keyframes popIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  .top { padding: 14px 16px 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
-  .inp-row { display: flex; align-items: center; gap: 10px; }
+  .top { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
+  .inp-row { display: flex; align-items: center; gap: 12px; }
   .inp-row input {
-    flex: 1; border: none; background: transparent; color: var(--text); font-size: 15.5px; font-weight: 500;
+    flex: 1; border: none; background: transparent; color: var(--text); font-size: 16px; font-weight: 400;
     outline: none; user-select: text;
   }
+  .inp-row input::placeholder { color: var(--muted); }
   .clr-btn, .re-btn {
-    height: 24px; border: none; background: rgba(255,255,255,0.08); color: var(--muted);
-    border-radius: 99px; cursor: pointer; font-size: 11px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
+    height: 28px; width: 28px; border: 1px solid var(--border); background: var(--card); color: var(--muted);
+    border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
-  .clr-btn { width: 24px; padding: 0; display: none; }
+  .clr-btn { display: none; }
   .clr-btn.show { display: inline-flex; }
-  .clr-btn:hover, .re-btn:hover { background: rgba(255,255,255,0.16); color: var(--text); }
+  .clr-btn:hover, .re-btn:hover { background: var(--card-hi); color: var(--text); border-color: var(--border-hi); }
 
   .pills-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pills { display: flex; gap: 4px; flex-wrap: wrap; }
   .pill {
-    border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--muted);
-    border-radius: 99px; padding: 4px 12px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.12s;
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
-  .pill:hover { color: var(--text); background: rgba(255,255,255,0.09); }
-  .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .idx-wrap { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: var(--muted); }
+  .pill:hover { color: var(--text); background: var(--card); }
+  .pill.active { background: var(--card-hi); color: var(--text); border-color: var(--border-hi); }
+  .idx-wrap { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
 
   .split { flex: 1; display: grid; grid-template-columns: 1.32fr 1fr; min-height: 0; }
   .left { border-right: 1px solid var(--border); overflow-y: auto; padding: 8px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
-  .left::-webkit-scrollbar { width: 5px; }
-  .left::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+  .left::-webkit-scrollbar { width: 6px; }
+  .left::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
 
-  .grp-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 8px 8px 3px; }
+  .grp-lbl { font-size: 12px; font-weight: 500; color: var(--muted); padding: 12px 8px 4px; }
   .res-item {
     border: 1px solid transparent; background: transparent; color: var(--text);
-    border-radius: 10px; padding: 7px 10px; cursor: pointer; text-align: left;
+    border-radius: 8px; padding: 8px 10px; cursor: pointer; text-align: left;
     display: flex; align-items: center; gap: 10px; width: 100%;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
-  .res-item:hover { background: rgba(255,255,255,0.06); }
-  .res-item.sel { background: rgba(255,255,255,0.11); border-color: var(--accent); }
+  .res-item:hover { background: var(--card); }
+  .res-item.sel { background: var(--card-hi); border-color: var(--accent); }
   .r-ico {
-    width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); color: var(--accent);
-    display: flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 800; flex-shrink: 0; overflow: hidden;
+    width: 28px; height: 28px; border-radius: 6px; background: var(--card); border: 1px solid var(--border);
+    color: var(--text-2); display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 11px; font-weight: 500; flex-shrink: 0; overflow: hidden;
   }
   .r-ico img { width: 100%; height: 100%; object-fit: contain; }
   .r-txt { min-width: 0; flex: 1; }
-  .r-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .r-sub { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .right { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+  .right { padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
   .insp-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
   .insp-ico {
-    width: 56px; height: 56px; border-radius: 15px; background: var(--accent-soft); color: var(--accent);
-    display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; overflow: hidden;
+    width: 52px; height: 52px; border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+    color: var(--text-2); display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-size: 13px; font-weight: 500; overflow: hidden;
   }
   .insp-ico img { width: 100%; height: 100%; object-fit: contain; }
-  .insp-name { font-size: 14px; font-weight: 700; word-break: break-word; }
-  .insp-kind { font-size: 11px; color: var(--muted); }
-  .insp-meta { display: flex; flex-direction: column; gap: 6px; font-size: 11px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-  .m-row { display: flex; justify-content: space-between; gap: 10px; }
+  .insp-name { font-size: 15px; font-weight: 500; word-break: break-word; }
+  .insp-kind { font-size: 12px; color: var(--muted); }
+  .insp-meta { display: flex; flex-direction: column; gap: 8px; font-size: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .m-row { display: flex; justify-content: space-between; gap: 12px; }
   .m-k { color: var(--muted); flex-shrink: 0; }
-  .m-v { color: var(--text); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 195px; }
+  .m-v { font-family: var(--font-mono); color: var(--text); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 196px; }
 
-  .act-list { display: flex; flex-direction: column; gap: 5px; }
+  .act-list { display: flex; flex-direction: column; gap: 4px; }
   .act-btn {
-    border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: var(--text);
-    border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
-    text-align: left; display: flex; align-items: center; justify-content: space-between; transition: all 0.12s;
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 500; cursor: pointer;
+    text-align: left; display: flex; align-items: center; justify-content: space-between;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
-  .act-btn:hover { background: rgba(255,255,255,0.12); border-color: var(--accent); }
-  .act-btn.pri { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .act-btn:hover { background: var(--card-hi); border-color: var(--border-hi); }
+  .act-btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .act-key { font-family: var(--font-mono); font-size: 12px; opacity: 0.78; }
 
   .empty-guide {
     flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 10px; padding: 24px; text-align: center;
+    gap: 8px; padding: 24px; text-align: center;
   }
-  .empty-guide h2 { font-size: 15px; font-weight: 700; }
-  .empty-guide p { font-size: 11.5px; color: var(--muted); }
-  .tips { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--muted); text-align: left; }
-  .tips code { background: rgba(255,255,255,0.08); color: var(--text); padding: 2px 7px; border-radius: 6px; margin-right: 6px; }
+  .empty-guide h2 { font-size: 16px; font-weight: 500; color: var(--text); }
+  .empty-guide p { font-size: 13px; color: var(--text-2); max-width: 320px; }
+  .tips { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); text-align: left; }
+  .tips code {
+    font-family: var(--font-mono); background: var(--card); border: 1px solid var(--border);
+    color: var(--text); padding: 2px 6px; border-radius: 4px; margin-right: 8px;
+  }
 
   .foot {
-    border-top: 1px solid var(--border); padding: 7px 16px; background: rgba(0,0,0,0.22);
-    display: flex; align-items: center; gap: 14px; font-size: 10.5px; color: var(--muted);
+    border-top: 1px solid var(--border); padding: 8px 16px; background: var(--bg-deep);
+    display: flex; align-items: center; gap: 16px; font-size: 12px; color: var(--muted);
   }
-  .foot b { color: var(--text); font-weight: 600; }
+  .foot b { font-family: var(--font-mono); color: var(--text); font-weight: 400; }
 </style>
 </head>
 <body>
   <div class="modal">
     <div class="top">
       <div class="inp-row">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="q" placeholder="Search every app, file, folder, C:\ path, math, unit, > command, ? web..." autofocus />
-        <button class="clr-btn" id="clr" title="Clear">✕</button>
+        <span id="srch-ico" style="color:var(--accent);display:inline-flex"></span>
+        <input id="q" placeholder="Search" autofocus />
+        <button class="clr-btn" id="clr" title="Clear"></button>
       </div>
       <div class="pills-row">
         <div class="pills" id="pills">
@@ -120,8 +131,8 @@
           <button class="pill" data-f="windows">Windows</button>
         </div>
         <div class="idx-wrap">
-          <span id="idx-stat">Indexing...</span>
-          <button class="re-btn" id="btn-reidx" title="Re-scan all drives & apps">↻</button>
+          <span id="idx-stat">Indexing</span>
+          <button class="re-btn" id="btn-reidx" title="Re-scan drives and apps"></button>
         </div>
       </div>
     </div>
@@ -142,29 +153,33 @@
   </div>
 
 <script type="module">
-import { invoke, listen, applyTheme } from './shared/bridge.js';
+import { invoke, listen, applyTheme, esc, safeImg, icon } from './shared/bridge.js';
+
+document.getElementById('srch-ico').innerHTML = icon('search', 18);
+document.getElementById('clr').innerHTML = icon('x', 14);
+document.getElementById('btn-reidx').innerHTML = icon('refresh', 14);
 
 const SETTINGS_LIST = [
-  { name: 'Display Settings', path: 'ms-settings:display', sub: 'Brightness, resolution, scale, night light' },
-  { name: 'Sound & Audio', path: 'ms-settings:sound', sub: 'Output devices, input, volume mixer' },
-  { name: 'Volume Mixer (Per-App)', path: 'ms-settings:apps-volume', sub: 'App sound levels & devices' },
-  { name: 'Wi-Fi & Wireless', path: 'ms-settings:network-wifi', sub: 'Networks, hotspot, proxy' },
-  { name: 'Bluetooth & Devices', path: 'ms-settings:bluetooth', sub: 'Pair headphones, mice, keyboards' },
-  { name: 'Power & Battery', path: 'ms-settings:powersleep', sub: 'Battery usage, sleep, power mode' },
-  { name: 'Storage & Disk Cleanup', path: 'ms-settings:storagesense', sub: 'Free up space, storage sense' },
-  { name: 'Startup Apps', path: 'ms-settings:startupapps', sub: 'Control apps launched at sign-in' },
-  { name: 'Installed Apps', path: 'ms-settings:appsfeatures', sub: 'Manage, repair & uninstall apps' },
-  { name: 'Default Apps', path: 'ms-settings:defaultapps', sub: 'Default browser, PDF & media apps' },
+  { name: 'Display settings', path: 'ms-settings:display', sub: 'Brightness, resolution, scale, night light' },
+  { name: 'Sound and audio', path: 'ms-settings:sound', sub: 'Output devices, input, volume mixer' },
+  { name: 'Volume mixer', path: 'ms-settings:apps-volume', sub: 'App sound levels and devices' },
+  { name: 'Wi-Fi and wireless', path: 'ms-settings:network-wifi', sub: 'Networks, hotspot, proxy' },
+  { name: 'Bluetooth and devices', path: 'ms-settings:bluetooth', sub: 'Pair headphones, mice, keyboards' },
+  { name: 'Power and battery', path: 'ms-settings:powersleep', sub: 'Battery usage, sleep, power mode' },
+  { name: 'Storage cleanup', path: 'ms-settings:storagesense', sub: 'Free up space, storage sense' },
+  { name: 'Startup apps', path: 'ms-settings:startupapps', sub: 'Control apps launched at sign-in' },
+  { name: 'Installed apps', path: 'ms-settings:appsfeatures', sub: 'Manage, repair, and uninstall apps' },
+  { name: 'Default apps', path: 'ms-settings:defaultapps', sub: 'Default browser, PDF, and media apps' },
   { name: 'Personalization', path: 'ms-settings:personalization', sub: 'Wallpaper, colors, themes, lock screen' },
-  { name: 'Taskbar Settings', path: 'ms-settings:taskbar', sub: 'Windows taskbar behaviors' },
-  { name: 'Windows Update', path: 'ms-settings:windowsupdate', sub: 'Check for system & driver updates' },
-  { name: 'Windows Security', path: 'windowsdefender:', sub: 'Virus & threat protection, firewall' },
-  { name: 'Privacy & Security', path: 'ms-settings:privacy', sub: 'Camera, microphone, location' },
-  { name: 'Clipboard Settings', path: 'ms-settings:clipboard', sub: 'Clipboard history & sync' },
-  { name: 'Time & Language', path: 'ms-settings:dateandtime', sub: 'Clock, timezone, keyboard layout' },
-  { name: 'Mouse & Touchpad', path: 'ms-settings:mousetouchpad', sub: 'Cursor speed & gestures' },
-  { name: 'Accounts & Sign-in', path: 'ms-settings:yourinfo', sub: 'Profile, PIN, Windows Hello' },
-  { name: 'System About & Specs', path: 'ms-settings:about', sub: 'CPU, RAM, Windows version' }
+  { name: 'Taskbar settings', path: 'ms-settings:taskbar', sub: 'Windows taskbar behaviors' },
+  { name: 'Windows Update', path: 'ms-settings:windowsupdate', sub: 'Check for system and driver updates' },
+  { name: 'Windows Security', path: 'windowsdefender:', sub: 'Threat protection and firewall' },
+  { name: 'Privacy and security', path: 'ms-settings:privacy', sub: 'Camera, microphone, location' },
+  { name: 'Clipboard settings', path: 'ms-settings:clipboard', sub: 'Clipboard history and sync' },
+  { name: 'Time and language', path: 'ms-settings:dateandtime', sub: 'Clock, timezone, keyboard layout' },
+  { name: 'Mouse and touchpad', path: 'ms-settings:mousetouchpad', sub: 'Cursor speed and gestures' },
+  { name: 'Accounts and sign-in', path: 'ms-settings:yourinfo', sub: 'Profile, PIN, Windows Hello' },
+  { name: 'System specs', path: 'ms-settings:about', sub: 'CPU, RAM, Windows version' }
 ];
 const FILTERS = ['all','apps','files','folders','settings','windows'];
 
@@ -178,7 +193,6 @@ const clrEl = document.getElementById('clr');
 const leftEl = document.getElementById('left');
 const rightEl = document.getElementById('right');
 
-function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function fmtSize(b) {
   if (!b) return '—';
   if (b < 1024) return b + ' B';
@@ -189,26 +203,18 @@ function fmtSize(b) {
 function fmtAgo(secs) {
   if (!secs) return '';
   const diff = Math.max(0, Math.floor(Date.now() / 1000) - secs);
-  if (diff < 60) return 'just now';
+  if (diff < 60) return 'now';
   if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
   if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
   if (diff < 2592000) return Math.floor(diff / 86400) + 'd ago';
   return new Date(secs * 1000).toLocaleDateString();
 }
 function badgeFor(name, kind) {
-  if (kind === 'app') return { txt: 'APP', bg: 'rgba(139,92,246,0.22)', fg: '#c4b5fd' };
-  if (kind === 'folder') return { txt: 'DIR', bg: 'rgba(245,158,11,0.2)', fg: '#fbbf24' };
+  if (kind === 'app') return 'APP';
+  if (kind === 'folder') return 'DIR';
   const ext = (name.split('.').pop() || '').toLowerCase();
-  if (ext === 'pdf') return { txt: 'PDF', bg: 'rgba(239,68,68,0.22)', fg: '#fca5a5' };
-  if (['doc','docx','txt','md','rtf'].includes(ext)) return { txt: ext.toUpperCase().slice(0,3), bg: 'rgba(59,130,246,0.22)', fg: '#93c5fd' };
-  if (['xls','xlsx','csv'].includes(ext)) return { txt: 'XLS', bg: 'rgba(34,197,94,0.22)', fg: '#86efac' };
-  if (['png','jpg','jpeg','webp','gif','svg','bmp'].includes(ext)) return { txt: 'IMG', bg: 'rgba(236,72,153,0.22)', fg: '#f9a8d4' };
-  if (['mp4','mkv','mov','avi','webm'].includes(ext)) return { txt: 'VID', bg: 'rgba(168,85,247,0.22)', fg: '#d8b4fe' };
-  if (['mp3','wav','flac','m4a'].includes(ext)) return { txt: 'MP3', bg: 'rgba(20,184,166,0.22)', fg: '#5eead4' };
-  if (['zip','rar','7z','tar','gz'].includes(ext)) return { txt: 'ZIP', bg: 'rgba(234,179,8,0.22)', fg: '#fde047' };
-  if (['exe','msi','bat','ps1'].includes(ext)) return { txt: 'EXE', bg: 'rgba(249,115,22,0.22)', fg: '#fdba74' };
-  if (['py','js','ts','rs','c','cpp','cs','html','css','json'].includes(ext)) return { txt: ext.toUpperCase().slice(0,4), bg: 'rgba(56,189,248,0.22)', fg: '#7dd3fc' };
-  return { txt: (ext || 'FILE').toUpperCase().slice(0,4), bg: 'rgba(255,255,255,0.1)', fg: '#e4e4e7' };
+  if (!ext || ext === name.toLowerCase()) return 'FILE';
+  return ext.toUpperCase().slice(0, 3);
 }
 
 function tryInstantUnitOrMath(raw) {
@@ -264,9 +270,7 @@ async function runSearch() {
 
   let resp = { totalIndexed: 0, isIndexing: false, hits: [] };
   if (activeFilter !== 'settings' && activeFilter !== 'windows') {
-    try {
-      resp = await invoke('search_everything', { query: raw, filter: activeFilter, limit: 45 });
-    } catch {}
+    try { resp = await invoke('search_everything', { query: raw, filter: activeFilter, limit: 45 }); } catch {}
   }
   if (mySeq !== searchSeq) return;
   if (resp.totalIndexed) updateIdxLabel(resp);
@@ -275,15 +279,14 @@ async function runSearch() {
 
   if (raw.startsWith('>')) {
     const cmd = raw.slice(1).trim();
-    out.push({ group: 'Command', kind: 'cmd', name: cmd || 'Command Prompt', sub: 'Run in Windows Command Prompt', path: cmd, badge: { txt: 'CMD', bg: 'rgba(34,197,94,0.2)', fg: '#4ade80' } });
+    out.push({ group: 'Command', kind: 'cmd', name: cmd || 'Command Prompt', sub: 'Run in Windows Command Prompt', path: cmd, badge: 'CMD' });
   }
 
   const calc = tryInstantUnitOrMath(raw);
   if (calc) {
-    out.push({ group: 'Instant Answer', kind: 'math', name: calc.name, sub: calc.sub, path: calc.val, badge: { txt: '=', bg: 'var(--accent)', fg: '#fff' } });
+    out.push({ group: 'Answer', kind: 'math', name: calc.name, sub: calc.sub, path: calc.val, badge: '=' });
   }
 
-  // Group Rust indexed hits cleanly: Apps FIRST, then Open windows, Folders, Files, Settings, Web!
   const rustApps = resp.hits.filter(h => h.kind === 'app');
   const rustFolders = resp.hits.filter(h => h.kind === 'folder');
   const rustFiles = resp.hits.filter(h => h.kind === 'file');
@@ -297,7 +300,7 @@ async function runSearch() {
     rustApps.forEach(a => {
       if (!seen.has(a.name.toLowerCase())) {
         seen.add(a.name.toLowerCase());
-        out.push({ group: 'Applications', kind: 'app', name: a.name, sub: a.path, path: a.path, folder: a.folder, badge: badgeFor(a.name, 'app') });
+        out.push({ group: 'Applications', kind: 'app', name: a.name, sub: a.path, path: a.path, folder: a.folder, badge: 'APP' });
       }
     });
   }
@@ -310,25 +313,25 @@ async function runSearch() {
 
   if (activeFilter === 'all' || activeFilter === 'folders') {
     rustFolders.slice(0, 10).forEach(f => {
-      out.push({ group: 'Folders', kind: 'folder', name: f.name, sub: f.path, path: f.path, folder: f.folder, modifiedSecs: f.modifiedSecs, badge: badgeFor(f.name, 'folder') });
+      out.push({ group: 'Folders', kind: 'folder', name: f.name, sub: f.path, path: f.path, folder: f.folder, modifiedSecs: f.modifiedSecs, badge: 'DIR' });
     });
   }
 
   if (activeFilter === 'all' || activeFilter === 'files') {
     rustFiles.slice(0, 22).forEach(f => {
-      out.push({ group: 'Documents & files', kind: 'file', name: f.name, sub: f.path, path: f.path, folder: f.folder, size: f.size, modifiedSecs: f.modifiedSecs, badge: badgeFor(f.name, 'file') });
+      out.push({ group: 'Files', kind: 'file', name: f.name, sub: f.path, path: f.path, folder: f.folder, size: f.size, modifiedSecs: f.modifiedSecs, badge: badgeFor(f.name, 'file') });
     });
   }
 
   if (activeFilter === 'all' || activeFilter === 'settings') {
     SETTINGS_LIST.filter(s => s.name.toLowerCase().includes(ql) || s.sub.toLowerCase().includes(ql)).slice(0, 5).forEach(s => {
-      out.push({ group: 'Windows Settings', kind: 'setting', name: s.name, sub: s.sub, path: s.path, badge: { txt: 'SET', bg: 'rgba(148,163,184,0.2)', fg: '#cbd5e1' } });
+      out.push({ group: 'Settings', kind: 'setting', name: s.name, sub: s.sub, path: s.path, badge: 'SET' });
     });
   }
 
   const webQ = raw.startsWith('?') ? raw.slice(1).trim() : raw;
   if (webQ) {
-    out.push({ group: 'Web', kind: 'web', name: `Search the web for "${webQ}"`, sub: 'Open in your default browser', path: webQ, badge: { txt: 'WEB', bg: 'rgba(59,130,246,0.22)', fg: '#93c5fd' } });
+    out.push({ group: 'Web', kind: 'web', name: `Search web for "${webQ}"`, sub: 'Open in default browser', path: webQ, badge: 'WEB' });
   }
 
   results = out;
@@ -338,24 +341,24 @@ async function runSearch() {
 
 function updateIdxLabel(st) {
   const n = (st.totalIndexed || 0).toLocaleString();
-  document.getElementById('idx-stat').textContent = st.isIndexing ? `${n} items • indexing...` : `${n} items indexed`;
+  document.getElementById('idx-stat').textContent = st.isIndexing ? `${n} indexing` : `${n} indexed`;
 }
 
 function renderEmpty() {
   leftEl.innerHTML = `<div class="empty-guide">
-    <h2>Search everything on your PC</h2>
-    <p>Every installed Win32 &amp; Store app, open window, setting, and file across all drives</p>
+    <h2>Search apps, files, and commands</h2>
+    <p>Installed apps, open windows, settings, and indexed files</p>
     <div class="tips">
-      <div><code>fluid pdf</code> Multi-word instant file search across all drives</div>
-      <div><code>C:\\Users\\</code> Browse any folder live by path</div>
-      <div><code>15% of 2400</code> or <code>100 km to mi</code> Math &amp; unit converter</div>
-      <div><code>&gt; ping 1.1.1.1</code> Run a command in terminal</div>
-      <div><code>? topic</code> Search directly on the web</div>
+      <div><code>report pdf</code> Multi-word file search</div>
+      <div><code>C:\\Users\\</code> Browse a path</div>
+      <div><code>15% of 2400</code> Math and unit conversion</div>
+      <div><code>&gt; ping 1.1.1.1</code> Run a shell command</div>
+      <div><code>? topic</code> Search the web</div>
     </div>
   </div>`;
-  rightEl.innerHTML = `<div class="empty-guide" style="opacity:0.65">
-    <div style="font-size:28px">⚡</div>
-    <p>Type anything to search across your entire system in milliseconds</p>
+  rightEl.innerHTML = `<div class="empty-guide" style="color:var(--muted)">
+    ${icon('search', 24)}
+    <p>Type to filter results</p>
   </div>`;
 }
 
@@ -367,9 +370,8 @@ function renderSplit() {
       lastG = r.group;
       html += `<div class="grp-lbl">${esc(r.group)}</div>`;
     }
-    const ico = r.icon
-      ? `<img src="${r.icon}"/>`
-      : `<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${r.badge?.bg||'var(--accent-soft)'};color:${r.badge?.fg||'var(--accent)'}">${esc(r.badge?.txt||'•')}</span>`;
+    const icoUrl = safeImg(r.icon);
+    const ico = icoUrl ? `<img src="${icoUrl}"/>` : esc(r.badge || '•');
     html += `<button class="res-item ${i===selIdx?'sel':''}" data-ri="${i}">
       <div class="r-ico">${ico}</div>
       <div class="r-txt"><div class="r-name">${esc(r.name)}</div><div class="r-sub">${esc(r.sub)}</div></div>
@@ -390,20 +392,19 @@ function updateSelectionHighlight() {
 function renderInspector() {
   const r = results[selIdx];
   if (!r) { rightEl.innerHTML = ''; return; }
-  const kindLbl = { app:'Application', window:'Open Window', file:'File', folder:'Folder', setting:'Windows Settings', web:'Web Search', math:'Instant Answer', cmd:'Shell Command' }[r.kind] || 'Item';
-  const ico = r.icon
-    ? `<img src="${r.icon}"/>`
-    : `<span style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:${r.badge?.bg||'var(--accent-soft)'};color:${r.badge?.fg||'var(--accent)'}">${esc(r.badge?.txt||'•')}</span>`;
-  let acts = `<button class="act-btn pri" id="a-open"><span>Open</span><span>↵</span></button>`;
-  if (r.kind === 'math') acts = `<button class="act-btn pri" id="a-open"><span>Copy Answer</span><span>↵</span></button>`;
-  if (r.kind === 'web') acts = `<button class="act-btn pri" id="a-open"><span>Open in Browser</span><span>↵</span></button>`;
+  const kindLbl = { app:'Application', window:'Open window', file:'File', folder:'Folder', setting:'Windows settings', web:'Web search', math:'Answer', cmd:'Command' }[r.kind] || 'Item';
+  const icoUrl = safeImg(r.icon);
+  const ico = icoUrl ? `<img src="${icoUrl}"/>` : esc(r.badge || '•');
+  let acts = `<button class="act-btn pri" id="a-open"><span>Open</span><span class="act-key">Enter</span></button>`;
+  if (r.kind === 'math') acts = `<button class="act-btn pri" id="a-open"><span>Copy answer</span><span class="act-key">Enter</span></button>`;
+  if (r.kind === 'web') acts = `<button class="act-btn pri" id="a-open"><span>Open in browser</span><span class="act-key">Enter</span></button>`;
   if ((r.kind === 'app' || r.kind === 'window') && r.path && !r.path.startsWith('shell:')) {
-    acts += `<button class="act-btn" id="a-adm"><span>Run as administrator</span><span>⌃⇧↵</span></button>`;
-    acts += `<button class="act-btn" id="a-pin"><span>Pin / Unpin Taskbar</span><span>📌</span></button>`;
+    acts += `<button class="act-btn" id="a-adm"><span>Run as administrator</span><span class="act-key">Ctrl+Shift+Enter</span></button>`;
+    acts += `<button class="act-btn" id="a-pin"><span>Pin or unpin</span><span class="act-key">Dock</span></button>`;
   }
   if ((r.kind === 'file' || r.kind === 'folder' || r.kind === 'app') && r.path && !r.path.startsWith('shell:')) {
-    acts += `<button class="act-btn" id="a-loc"><span>Open file location</span><span>⌃↵</span></button>`;
-    acts += `<button class="act-btn" id="a-cpy"><span>Copy path</span><span>📋</span></button>`;
+    acts += `<button class="act-btn" id="a-loc"><span>Open location</span><span class="act-key">Ctrl+Enter</span></button>`;
+    acts += `<button class="act-btn" id="a-cpy"><span>Copy path</span><span class="act-key">Copy</span></button>`;
   }
 
   rightEl.innerHTML = `
@@ -453,7 +454,7 @@ qEl.oninput = () => { selIdx = 0; runSearch(); };
 clrEl.onclick = () => { qEl.value = ''; selIdx = 0; runSearch(); qEl.focus(); };
 document.getElementById('btn-reidx').onclick = async () => {
   await invoke('trigger_reindex');
-  document.getElementById('idx-stat').textContent = 'Re-indexing all drives...';
+  document.getElementById('idx-stat').textContent = 'Indexing';
   setTimeout(runSearch, 1200);
 };
 

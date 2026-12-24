@@ -1,5 +1,5 @@
 PackageIdentifier: Devansh.AetherNotch
-PackageVersion: 6.2.0
+PackageVersion: 6.3.0
 PackageName: AetherNotch
 Publisher: Devansh
 License: MIT
@@ -8,6 +8,6 @@ PackageUrl: https://github.com/Devansh171021/AetherNotch
 Installers:
   - Architecture: x64
     InstallerType: nullsoft
-    InstallerUrl: https://github.com/Devansh171021/AetherNotch/releases/download/v6.2.0/AetherNotch_6.2.0_x64-setup.exe
+    InstallerUrl: https://github.com/Devansh171021/AetherNotch/releases/download/v6.3.0/AetherNotch_6.3.0_x64-setup.exe
 ManifestType: singleton
 ManifestVersion: 1.6.0

@@ -182,7 +182,7 @@ fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
     }
     if let Some(mb) = app.get_webview_window("menubar") {
         if cfg.enable_menubar {
-            position_menubar(&mb, 38.0);
+            position_menubar(&mb, 34.0);
             let _ = mb.show();
         } else {
             let _ = mb.hide();
@@ -636,7 +636,7 @@ fn open_calculator() {
 #[tauri::command]
 fn set_menubar_height(app: AppHandle, height: f64) {
     if let Some(mb) = app.get_webview_window("menubar") {
-        position_menubar(&mb, height.clamp(36.0, 560.0));
+        position_menubar(&mb, height.clamp(34.0, 560.0));
     }
 }
 
@@ -1388,6 +1388,29 @@ struct UpdateInfo {
     release_notes: String,
 }
 
+fn is_newer_version(latest: &str, current: &str) -> bool {
+    let parse = |s: &str| -> Vec<u64> {
+        s.trim_start_matches('v')
+            .split(['-', '+'])
+            .next()
+            .unwrap_or("")
+            .split('.')
+            .map(|p| p.parse::<u64>().unwrap_or(0))
+            .collect()
+    };
+    let a = parse(latest);
+    let b = parse(current);
+    let len = a.len().max(b.len());
+    for i in 0..len {
+        let av = *a.get(i).unwrap_or(&0);
+        let bv = *b.get(i).unwrap_or(&0);
+        if av != bv {
+            return av > bv;
+        }
+    }
+    false
+}
+
 #[tauri::command]
 async fn check_for_update() -> UpdateInfo {
     let cur = env!("CARGO_PKG_VERSION").to_string();
@@ -1415,7 +1438,7 @@ try {
                 let p: Vec<&str> = rest.splitn(3, '|').collect();
                 if p.len() == 3 && !p[0].is_empty() {
                     let latest = p[0].trim().to_string();
-                    let has_update = latest != cur;
+                    let has_update = is_newer_version(&latest, &cur);
                     return UpdateInfo {
                         has_update,
                         current_version: cur,
@@ -1438,28 +1461,38 @@ try {
 
 #[tauri::command]
 async fn download_and_install_update(app: AppHandle, url: String) -> Result<String, String> {
-    if url.is_empty() {
+    let trimmed = url.trim();
+    if trimmed.is_empty() {
         return Err("No installer URL".into());
+    }
+    let allowed = trimmed.starts_with("https://github.com/Devansh171021/AetherNotch/releases/download/")
+        || trimmed.starts_with("https://objects.githubusercontent.com/");
+    if !allowed || !trimmed.to_ascii_lowercase().ends_with("-setup.exe") {
+        return Err("Blocked untrusted update URL".into());
     }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        let esc_url = url.replace("'", "''");
+        let esc_url = trimmed.replace('\'', "''");
         let ps = format!(
-            "$dst = Join-Path $env:TEMP 'AetherNotch-update-setup.exe'; Invoke-WebRequest -Uri '{}' -OutFile $dst -UseBasicParsing; Start-Process $dst",
+            "$ErrorActionPreference = 'Stop'; $dst = Join-Path $env:TEMP 'AetherNotch-update-setup.exe'; Invoke-WebRequest -Uri '{}' -OutFile $dst -UseBasicParsing; if (-not (Test-Path $dst) -or (Get-Item $dst).Length -lt 100000) {{ throw 'Downloaded installer invalid' }}; Start-Process -FilePath $dst",
             esc_url
         );
         let status = Command::new("powershell")
             .args(["-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", &ps])
             .creation_flags(0x08000000)
             .status();
-        if status.is_ok() {
-            win32::set_native_taskbar_visible(true);
-            win32::set_coffee_mode(false);
-            app.exit(0);
-            return Ok("Launching installer...".into());
+        match status {
+            Ok(s) if s.success() => {
+                win32::set_native_taskbar_visible(true);
+                win32::set_coffee_mode(false);
+                app.exit(0);
+                return Ok("Launching installer".into());
+            }
+            _ => return Err("Update download failed".into()),
         }
     }
+    #[allow(unreachable_code)]
     Err("Update download failed".into())
 }
 
@@ -1902,7 +1935,7 @@ fn hide_floating_panels(app: AppHandle) {
         }
     }
     if let Some(mb) = app.get_webview_window("menubar") {
-        position_menubar(&mb, 38.0);
+        position_menubar(&mb, 34.0);
     }
 }
 
@@ -1919,7 +1952,7 @@ fn toggle_floating_panel(app: AppHandle, kind: String, anchor: Option<String>) {
         }
     }
     if let Some(mb) = app.get_webview_window("menubar") {
-        position_menubar(&mb, 38.0);
+        position_menubar(&mb, 34.0);
     }
     if was_visible {
         return;
@@ -2393,7 +2426,7 @@ pub fn run() {
             }
             win32::set_native_taskbar_visible(!(cfg.enable_taskbar && cfg.hide_native_taskbar));
             if let Some(mb) = app.get_webview_window("menubar") {
-                position_menubar(&mb, 38.0);
+                position_menubar(&mb, 34.0);
                 if cfg.enable_menubar {
                     let _ = mb.show();
                 } else {
@@ -2455,11 +2488,12 @@ pub fn run() {
                 let mut net_down_kbps: u32 = 0;
                 let mut prev_rx: u64 = 0;
                 let mut prev_tx: u64 = 0;
+                let mut last_net_sample = std::time::Instant::now();
 
                 loop {
                     std::thread::sleep(Duration::from_millis(320));
                     tick += 1;
-                    {
+                    if tick % 5 == 0 {
                         let st = handle.state::<AppState>();
                         let c = st.config.lock().unwrap();
                         if c.enable_taskbar && c.hide_native_taskbar {
@@ -2473,9 +2507,12 @@ pub fn run() {
                     let total_mem = sys.total_memory().max(1);
                     let ram = ((sys.used_memory() as f64 / total_mem as f64) * 100.0).round() as u32;
 
-                    // Network throughput (every ~1s)
+                    // Network throughput (actual elapsed time)
                     if tick % 3 == 0 {
                         networks.refresh(false);
+                        let now_inst = std::time::Instant::now();
+                        let elapsed = now_inst.duration_since(last_net_sample).as_secs_f64().max(0.2);
+                        last_net_sample = now_inst;
                         let mut rx: u64 = 0;
                         let mut tx: u64 = 0;
                         for (_name, data) in &networks {
@@ -2483,10 +2520,10 @@ pub fn run() {
                             tx = tx.saturating_add(data.total_transmitted());
                         }
                         if prev_rx > 0 && rx >= prev_rx {
-                            net_down_kbps = ((rx - prev_rx) / 1024) as u32;
+                            net_down_kbps = (((rx - prev_rx) as f64 / elapsed) / 1024.0).round() as u32;
                         }
                         if prev_tx > 0 && tx >= prev_tx {
-                            net_up_kbps = ((tx - prev_tx) / 1024) as u32;
+                            net_up_kbps = (((tx - prev_tx) as f64 / elapsed) / 1024.0).round() as u32;
                         }
                         prev_rx = rx;
                         prev_tx = tx;
@@ -2507,22 +2544,24 @@ pub fn run() {
                         }
                     }
 
-                    // Clipboard poll
-                    if let Ok(mut cb) = arboard::Clipboard::new() {
-                        if let Ok(txt) = cb.get_text() {
-                            let trimmed = txt.trim().to_string();
-                            if !trimmed.is_empty() && trimmed != last_clip {
-                                last_clip = trimmed.clone();
-                                let st = handle.state::<AppState>();
-                                let mut hist = st.clipboard.lock().unwrap();
-                                hist.retain(|x| x != &trimmed);
-                                hist.insert(0, trimmed.clone());
-                                hist.truncate(20);
-                                let _ = handle.emit("hud-event", serde_json::json!({
-                                    "title": "Copied to Clipboard",
-                                    "sub": trimmed.chars().take(46).collect::<String>(),
-                                    "color": "#f27a2e"
-                                }));
+                    // Clipboard poll (every ~1s to avoid lock contention with other apps)
+                    if tick % 3 == 0 {
+                        if let Ok(mut cb) = arboard::Clipboard::new() {
+                            if let Ok(txt) = cb.get_text() {
+                                let trimmed = txt.trim().to_string();
+                                if !trimmed.is_empty() && trimmed != last_clip {
+                                    last_clip = trimmed.clone();
+                                    let st = handle.state::<AppState>();
+                                    let mut hist = st.clipboard.lock().unwrap();
+                                    hist.retain(|x| x != &trimmed);
+                                    hist.insert(0, trimmed.clone());
+                                    hist.truncate(20);
+                                    let _ = handle.emit("hud-event", serde_json::json!({
+                                        "title": "Copied to clipboard",
+                                        "sub": trimmed.chars().take(46).collect::<String>(),
+                                        "color": "#e87a35"
+                                    }));
+                                }
                             }
                         }
                     }

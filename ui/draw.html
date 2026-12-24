@@ -7,20 +7,25 @@
   html, body { width: 100%; height: 100%; background: transparent !important; overflow: hidden; cursor: crosshair; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
   .toolbar {
-    position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 10;
-    display: flex; align-items: center; gap: 6px; padding: 7px 12px;
-    background: rgba(9, 9, 11, 0.92); border: 1px solid rgba(255,255,255,0.14);
-    border-radius: 99px; box-shadow: 0 14px 36px rgba(0,0,0,0.6); cursor: default;
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 4px; padding: 6px 8px;
+    background: var(--surface); border: 1px solid var(--border-hi);
+    border-radius: 10px; box-shadow: var(--shadow-panel), var(--glass-hi); cursor: default;
   }
   .tbtn {
-    border: 1px solid transparent; background: transparent; color: #e4e4e7;
-    padding: 5px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    border: 1px solid transparent; background: transparent; color: var(--text-2);
+    height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
   }
-  .tbtn:hover { background: rgba(255,255,255,0.1); }
-  .tbtn.active { background: #fff; color: #09090b; }
-  .sw { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
-  .sw.active { border-color: #fff; transform: scale(1.12); }
-  .sep { width: 1px; height: 18px; background: rgba(255,255,255,0.14); margin: 0 3px; }
+  .tbtn:hover { background: var(--card-hi); color: var(--text); }
+  .tbtn.active { background: var(--text); color: var(--bg); }
+  .tbtn.done { background: var(--accent); color: var(--accent-ink); }
+  .sw {
+    width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border-hi); cursor: pointer;
+    transition: border-color var(--t-fast) var(--ease);
+  }
+  .sw.active { border: 2px solid var(--text); }
+  .sep { width: 1px; height: 16px; background: var(--border); margin: 0 4px; }
 </style>
 </head>
 <body>
@@ -30,16 +35,16 @@
     <button class="tbtn" id="m-hi">Highlighter</button>
     <button class="tbtn" id="m-era">Eraser</button>
     <div class="sep"></div>
-    <span class="sw active" data-c="#f27a2e" style="background:#f27a2e"></span>
-    <span class="sw" data-c="#38bdf8" style="background:#38bdf8"></span>
-    <span class="sw" data-c="#4ade80" style="background:#4ade80"></span>
-    <span class="sw" data-c="#f43f5e" style="background:#f43f5e"></span>
-    <span class="sw" data-c="#fbbf24" style="background:#fbbf24"></span>
-    <span class="sw" data-c="#ffffff" style="background:#ffffff"></span>
+    <span class="sw active" data-c="#e87a35" style="background:#e87a35"></span>
+    <span class="sw" data-c="#3b82f6" style="background:#3b82f6"></span>
+    <span class="sw" data-c="#4cc38a" style="background:#4cc38a"></span>
+    <span class="sw" data-c="#e5484d" style="background:#e5484d"></span>
+    <span class="sw" data-c="#d9a036" style="background:#d9a036"></span>
+    <span class="sw" data-c="#eeebe5" style="background:#eeebe5"></span>
     <div class="sep"></div>
     <button class="tbtn" id="b-undo">Undo</button>
     <button class="tbtn" id="b-clr">Clear</button>
-    <button class="tbtn" id="b-done" style="background:#f27a2e;color:#09090b">Done (Esc)</button>
+    <button class="tbtn done" id="b-done">Done</button>
   </div>
 
 <script type="module">
@@ -47,7 +52,7 @@ import { getWin } from './shared/bridge.js';
 const win = getWin();
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
-let strokes = [], cur = null, mode = 'pen', color = '#f27a2e';
+let strokes = [], cur = null, mode = 'pen', color = '#e87a35';
 
 function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; redraw(); }
 window.addEventListener('resize', resize);
@@ -62,7 +67,7 @@ function redraw() {
     ctx.globalCompositeOperation = s.mode === 'eraser' ? 'destination-out' : 'source-over';
     ctx.globalAlpha = s.mode === 'hi' ? 0.34 : 1.0;
     ctx.strokeStyle = s.color;
-    ctx.lineWidth = s.mode === 'hi' ? 18 : (s.mode === 'eraser' ? 24 : 3.5);
+    ctx.lineWidth = s.mode === 'hi' ? 18 : (s.mode === 'eraser' ? 24 : 3);
     ctx.beginPath();
     ctx.moveTo(s.pts[0][0], s.pts[0][1]);
     for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i][0], s.pts[i][1]);

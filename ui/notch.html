@@ -9,29 +9,32 @@
     display: flex; justify-content: center; align-items: flex-start; color: var(--text);
   }
 
-  .wrap { position: relative; border-radius: 0 0 17px 17px; transition: all 0.24s cubic-bezier(0.22, 1.12, 0.36, 1); }
-  .wrap.r-arrow { border-radius: 0 0 11px 11px; }
-  .wrap.r-compact { border-radius: 0 0 14px 14px; }
-  .wrap.r-resting { border-radius: 0 0 17px 17px; }
-  .wrap.r-banner { border-radius: 0 0 18px 18px; }
-  .wrap.r-expanded { border-radius: 0 0 24px 24px; }
-  .wrap.island.r-resting { border-radius: 18px; }
-  .wrap.island.r-compact { border-radius: 14px; }
-  .wrap.island.r-banner { border-radius: 22px; }
-  .wrap.island.r-expanded { border-radius: 24px; }
+  .wrap {
+    position: relative; border-radius: 0 0 12px 12px;
+    transition: opacity var(--t-med) var(--ease), transform var(--t-med) var(--ease);
+  }
+  .wrap.r-arrow { border-radius: 0 0 8px 8px; }
+  .wrap.r-compact { border-radius: 0 0 12px 12px; }
+  .wrap.r-resting { border-radius: 0 0 12px 12px; }
+  .wrap.r-banner { border-radius: 0 0 12px 12px; }
+  .wrap.r-expanded { border-radius: 0 0 16px 16px; }
   .wrap.island { margin-top: 8px; }
+  .wrap.island.r-resting { border-radius: 12px; }
+  .wrap.island.r-compact { border-radius: 10px; }
+  .wrap.island.r-banner { border-radius: 12px; }
+  .wrap.island.r-expanded { border-radius: 16px; }
 
-  /* Animated Edge Light */
+  /* Subtle rim highlight when enabled */
   @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
   .wrap.edge-on::before {
-    content: ""; position: absolute; inset: -1.5px; border-radius: inherit; padding: 1.5px;
-    background: conic-gradient(from var(--ang, 0deg), transparent 0deg, var(--edge) 45deg, transparent 105deg);
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px;
+    background: conic-gradient(from var(--ang, 0deg), transparent 0deg, var(--edge) 38deg, transparent 92deg);
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor; mask-composite: exclude;
     opacity: var(--edge-op); animation: spinEdge var(--edge-dur) linear infinite; pointer-events: none;
   }
   .wrap.edge-twin::before {
-    background: conic-gradient(from var(--ang, 0deg), transparent 0deg, var(--edge) 35deg, transparent 90deg, transparent 180deg, var(--edge) 215deg, transparent 270deg);
+    background: conic-gradient(from var(--ang, 0deg), transparent 0deg, var(--edge) 30deg, transparent 84deg, transparent 180deg, var(--edge) 210deg, transparent 264deg);
   }
   .wrap.edge-breathe::before { background: var(--edge); animation: breatheEdge var(--edge-dur) ease-in-out infinite; }
   @keyframes spinEdge { to { --ang: 360deg; } }
@@ -39,101 +42,141 @@
 
   .shell::after {
     content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-    opacity: calc(var(--grain-op, 0.25) * 0.14);
+    opacity: calc(var(--grain-op, 0) * 0.12);
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   .shell {
     position: relative; background: var(--surface); border: var(--outline-w) solid var(--border);
     backdrop-filter: blur(var(--blur));
-    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.62);
-    overflow: hidden; transition: all 0.22s cubic-bezier(0.22, 1.12, 0.36, 1);
+    box-shadow: var(--shadow-panel), var(--glass-hi);
+    overflow: hidden;
+    transition: width var(--t-med) var(--ease), height var(--t-med) var(--ease), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
 
-  .wrap.r-arrow { border-radius: 0 0 7px 7px; }
-  .wrap.r-arrow.edge-on::before { inset: -0.75px; padding: 0.75px; }
-  .st-arrow { width: 68px; height: 14px; border-radius: 0 0 9px 9px; border-width: 1px !important; border-top: none !important; box-shadow: 0 4px 14px rgba(0,0,0,0.45) !important; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-  .st-compact { width: 186px; height: 28px; border-radius: 0 0 14px 14px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 11px; font-weight: 600; cursor: pointer; }
-  .st-resting { width: 300px; height: 36px; border-radius: 0 0 17px 17px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
-  .st-banner { width: 350px; height: 52px; border-radius: 0 0 18px 18px; display: flex; align-items: center; gap: 11px; padding: 0 16px; }
-  .st-expanded { width: 676px; height: 364px; border-radius: 0 0 24px 24px; display: flex; flex-direction: column; padding: 12px 16px 10px; }
-  .wrap.island .st-resting { border-radius: 18px; }
-  .wrap.island .st-compact { border-radius: 14px; }
-  .wrap.island .st-banner { border-radius: 22px; }
-  .wrap.island .st-expanded { border-radius: 24px; }
+  .st-arrow { width: 76px; height: 16px; border-top: none !important; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .st-compact { width: 188px; height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; font-size: 12px; font-weight: 500; cursor: pointer; }
+  .st-resting { width: 300px; height: 36px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 12px; font-weight: 500; cursor: pointer; }
+  .st-banner { width: 348px; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+  .st-expanded { width: 676px; height: 364px; display: flex; flex-direction: column; padding: 12px 16px; }
 
-  /* Cat Eyes */
-  .eyes { display: inline-flex; align-items: center; gap: 10px; }
-  .eye { width: 15px; height: 15px; border-radius: 50%; background: #fff; position: relative; overflow: hidden; }
-  .eye.amber { background: #f59e0b; border-radius: 55% 45% 55% 45%; }
-  .eye.jade { background: #34d399; border-radius: 55% 45% 55% 45%; }
-  .eye.bubble { width: 17px; height: 17px; }
-  .pupil { width: 7px; height: 7px; border-radius: 50%; background: #09090b; position: absolute; left: 4px; top: 4px; transition: transform 0.08s linear; }
-  .eye.amber .pupil, .eye.jade .pupil { width: 4px; height: 11px; border-radius: 99px; left: 5.5px; top: 2px; }
-  .eyes.mini { gap: 7px; }
-  .eyes.mini .eye { width: 11px; height: 11px; }
+  /* Companion Eyes */
+  .eyes { display: inline-flex; align-items: center; gap: 8px; }
+  .eye { width: 14px; height: 14px; border-radius: 50%; background: #eeebe5; position: relative; overflow: hidden; }
+  .eye.amber { background: #e87a35; border-radius: 55% 45% 55% 45%; }
+  .eye.jade { background: #4cc38a; border-radius: 55% 45% 55% 45%; }
+  .eye.bubble { width: 16px; height: 16px; }
+  .pupil { width: 6px; height: 6px; border-radius: 50%; background: #141312; position: absolute; left: 4px; top: 4px; transition: transform 80ms linear; }
+  .eye.amber .pupil, .eye.jade .pupil { width: 4px; height: 10px; border-radius: 2px; left: 5px; top: 2px; }
+  .eyes.mini { gap: 6px; }
+  .eyes.mini .eye { width: 10px; height: 10px; }
   .eyes.mini .eye.bubble { width: 12px; height: 12px; }
-  .eyes.mini .pupil { width: 5px; height: 5px; left: 3px; top: 3px; }
-  .eyes.mini .eye.amber .pupil, .eyes.mini .eye.jade .pupil { width: 3px; height: 8px; left: 4px; top: 1.5px; }
+  .eyes.mini .pupil { width: 4px; height: 4px; left: 3px; top: 3px; }
+  .eyes.mini .eye.amber .pupil, .eyes.mini .eye.jade .pupil { width: 2px; height: 6px; left: 4px; top: 2px; }
 
-  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
-  .bat { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; }
-  .bat-box { width: 22px; height: 11px; border: 1.5px solid var(--muted); border-radius: 3px; padding: 1.5px; }
-  .bat-fill { height: 100%; border-radius: 1.5px; background: #22c55e; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .bat { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--text-2); }
+  .bat-box { width: 20px; height: 10px; border: 1px solid var(--muted); border-radius: 3px; padding: 1px; }
+  .bat-fill { height: 100%; border-radius: 1.5px; background: var(--positive); }
 
   /* Expanded Header */
-  .head { display: flex; align-items: center; justify-content: space-between; height: 26px; margin-bottom: 8px; flex-shrink: 0; }
-  .h-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
-  .h-sub { font-size: 11.5px; font-weight: 500; color: var(--muted); }
-  .h-acts { display: flex; align-items: center; gap: 5px; }
-  .ibtn { width: 24px; height: 24px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-  .ibtn:hover, .ibtn.active { background: rgba(255,255,255,0.1); color: var(--text); border-color: var(--border); }
-  .ibtn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .head { display: flex; align-items: center; justify-content: space-between; height: 28px; margin-bottom: 12px; flex-shrink: 0; }
+  .h-title { font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .h-sub { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .h-acts { display: flex; align-items: center; gap: 4px; }
+  .ibtn {
+    width: 28px; height: 28px; border-radius: 6px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .ibtn:hover, .ibtn.active { background: var(--card-hi); color: var(--text); border-color: var(--border); }
 
   /* Body & Modules */
   .body { flex: 1; min-height: 0; overflow: hidden; }
-  .pane { display: none; width: 100%; height: 100%; animation: fadeIn 0.16s ease; }
+  .pane { display: none; width: 100%; height: 100%; animation: fadeIn var(--t-med) var(--ease); }
   .pane.active { display: flex; flex-direction: column; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  .bento-2x3 { display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 9px; height: 100%; }
-  .bento-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; height: 100%; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 11px 13px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; min-height: 0; }
-  .clbl { font-size: 9.5px; font-weight: 700; letter-spacing: 0.7px; color: var(--muted); text-transform: uppercase; display: flex; justify-content: space-between; }
-  .big { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
-  .sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bento-2x3 { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 8px; height: 100%; }
+  .bento-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 100%; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); box-shadow: var(--glass-hi);
+    border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column;
+    justify-content: space-between; overflow: hidden; min-height: 0; gap: 8px;
+  }
+  .clbl { font-size: 12px; font-weight: 500; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .big { font-size: 28px; font-weight: 500; font-family: var(--font-mono); font-variant-numeric: tabular-nums; line-height: 1.05; color: var(--text); }
+  .sub { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .pbtn { border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text); padding: 5px 11px; border-radius: 99px; font-size: 11px; font-weight: 600; cursor: pointer; }
-  .pbtn:hover { background: rgba(255,255,255,0.14); }
-  .pbtn.pri { background: #fff; color: #09090b; border-color: #fff; }
-  body.is-light .pbtn.pri { background: #0f172a; color: #fff; border-color: #0f172a; }
-  .pbtn.acc { background: var(--accent); color: #09090b; border-color: var(--accent); }
+  .pbtn {
+    border: 1px solid var(--border); background: var(--card-hi); color: var(--text);
+    height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12px; font-weight: 500;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .pbtn:hover { background: var(--border-hi); border-color: var(--border-hi); }
+  .pbtn.pri { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .pbtn.pri:hover { opacity: 0.9; }
+  .pbtn.acc { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .pbtn.sm { height: 24px; padding: 0 8px; font-size: 12px; }
 
-  input, textarea, select { background: rgba(255,255,255,0.05); border: 1px solid var(--border); border-radius: 9px; color: var(--text); padding: 6px 9px; font-size: 11.5px; outline: none; user-select: text; }
-  textarea { resize: none; width: 100%; height: 100%; line-height: 1.45; }
-  .slist { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 5px; }
-  .slist::-webkit-scrollbar { width: 4px; }
-  .slist::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 99px; }
-  .litem { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-radius: 9px; background: rgba(255,255,255,0.04); font-size: 11.5px; cursor: pointer; }
-  .litem:hover { background: rgba(255,255,255,0.1); }
+  input, textarea, select {
+    background: var(--bg-deep); border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); padding: 6px 10px; font-size: 13px; outline: none; user-select: text;
+    transition: border-color var(--t-fast) var(--ease);
+  }
+  input:hover, textarea:hover, select:hover { border-color: var(--border-hi); }
+  textarea { resize: none; width: 100%; height: 100%; line-height: 1.5; }
+  .slist { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .slist::-webkit-scrollbar { width: 6px; }
+  .slist::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+  .litem {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 8px; background: var(--bg-deep); border: 1px solid var(--border);
+    font-size: 12px; cursor: pointer;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .litem:hover { background: var(--card-hi); border-color: var(--border-hi); }
 
-  /* Vayr Bottom Icon Dock */
-  .dock { margin-top: 9px; height: 36px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 6px; border-top: 1px solid var(--border); }
-  .ditem { width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s; }
-  .ditem { position: relative; transition: transform 0.16s cubic-bezier(0.22,1.3,0.36,1), background 0.14s, color 0.14s; }
-  .ditem:hover { color: var(--text); background: rgba(255,255,255,0.12); transform: translateY(-2px) scale(1.12); }
+  /* Bottom Icon Dock */
+  .dock {
+    margin-top: 8px; height: 40px; flex-shrink: 0; display: flex; align-items: center;
+    justify-content: center; gap: 4px; border-top: 1px solid var(--border); padding-top: 4px;
+  }
+  .ditem {
+    position: relative; width: 32px; height: 32px; border-radius: 8px;
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .ditem:hover { color: var(--text); background: var(--card); }
+  .ditem.active { background: var(--card-hi); color: var(--accent); border-color: var(--border-hi); box-shadow: var(--glass-hi); }
   .ditem::after {
-    content: attr(title); position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%) translateY(4px);
-    background: #141419; color: #f4f4f6; border: 1px solid rgba(255,255,255,0.14);
-    padding: 3px 8px; border-radius: 7px; font-size: 10px; font-weight: 600; white-space: nowrap;
-    opacity: 0; pointer-events: none; transition: all 0.14s;
+    content: attr(data-title); position: absolute; bottom: calc(100% + 6px); left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    background: var(--card-hi); color: var(--text); border: 1px solid var(--border-hi);
+    padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 400; white-space: nowrap;
+    opacity: 0; pointer-events: none;
+    transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
   }
   .ditem:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
-  .eq { display: flex; align-items: flex-end; gap: 3px; height: 28px; margin: 4px 0; }
-  .eq span { flex: 1; border-radius: 3px; background: var(--accent); opacity: 0.85; animation: eqPulse 0.9s infinite ease-in-out alternate; }
-  @keyframes eqPulse { from { height: 4px; opacity: 0.45; } to { height: 26px; opacity: 1; } }
-  .ditem.active { background: #fff; color: #09090b; box-shadow: 0 4px 12px rgba(255,255,255,0.22); }
-  body.is-light .ditem.active { background: #0f172a; color: #fff; }
-  .ditem svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  .eq { display: flex; align-items: flex-end; gap: 4px; height: 24px; margin: 4px 0; }
+  .eq span { flex: 1; border-radius: 2px; background: var(--border-hi); height: 6px; }
+  .eq.playing span { background: var(--accent); animation: eqBar 900ms var(--ease) infinite alternate; }
+  @keyframes eqBar { from { height: 4px; opacity: 0.45; } to { height: 22px; opacity: 1; } }
+
+  .art-sq {
+    width: 36px; height: 36px; border-radius: 8px; background: var(--bg-deep);
+    border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    overflow: hidden; flex-shrink: 0; color: var(--muted);
+  }
+  .art-lg {
+    width: 112px; height: 112px; border-radius: 12px; background: var(--bg-deep);
+    border: 1px solid var(--border); overflow: hidden; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; color: var(--muted);
+  }
+  .art-sq img, .art-lg img { width: 100%; height: 100%; object-fit: cover; }
 </style>
 </head>
 <body>
@@ -143,74 +186,78 @@
 
       <div id="expanded" style="display:none;width:100%;height:100%;flex-direction:column;">
         <div class="head">
-          <div class="h-title"><span id="m-t">Home</span><span class="h-sub" id="m-s">Overview</span></div>
+          <div class="h-title">
+            <span class="dot" style="background:var(--accent)"></span>
+            <span id="m-t">Home</span>
+            <span class="h-sub" id="m-s">Overview</span>
+          </div>
           <div class="h-acts">
             <div class="bat" id="e-bat"></div>
-            <button class="ibtn" id="btn-pin" title="Pin Island"><svg viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
-            <button class="ibtn" id="btn-set" title="Open Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-            <button class="ibtn" id="btn-cls" title="Collapse"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+            <button class="ibtn" id="btn-pin" title="Pin island"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
+            <button class="ibtn" id="btn-set" title="Settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+            <button class="ibtn" id="btn-cls" title="Collapse"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
           </div>
         </div>
 
         <div class="body">
-          <!-- HOME (User-Customizable Overview Bento) -->
+          <!-- HOME -->
           <div id="p-home" class="pane active">
             <div id="ov-grid" class="bento-2x3" style="overflow-y:auto">
               <div class="card" data-ov="vitals">
-                <div class="clbl"><span>Vitals</span><span>Live</span></div>
+                <div class="clbl"><span>Vitals</span><span class="mono">Live</span></div>
                 <div style="display:flex;justify-content:space-around;align-items:center">
-                  <div style="text-align:center"><svg width="46" height="46" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/><circle id="ring-cpu" cx="25" cy="25" r="20" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="100" transform="rotate(-90 25 25)"/><text id="h-cpu" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="700">12%</text></svg><div class="sub" style="font-size:9.5px">CPU</div></div>
-                  <div style="text-align:center"><svg width="46" height="46" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/><circle id="ring-ram" cx="25" cy="25" r="20" fill="none" stroke="#a78bfa" stroke-width="4" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="64" transform="rotate(-90 25 25)"/><text id="h-ram" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="700">48%</text></svg><div class="sub" style="font-size:9.5px">RAM</div></div>
-                  <div style="text-align:center"><svg width="46" height="46" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4"/><circle id="ring-bat" cx="25" cy="25" r="20" fill="none" stroke="#4ade80" stroke-width="4" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="0" transform="rotate(-90 25 25)"/><text id="h-bat" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="10.5" font-weight="700">100%</text></svg><div class="sub" style="font-size:9.5px">BAT</div></div>
+                  <div style="text-align:center"><svg width="48" height="48" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="var(--border-hi)" stroke-width="3.5"/><circle id="ring-cpu" cx="25" cy="25" r="20" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="100" transform="rotate(-90 25 25)"/><text id="h-cpu" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">--</text></svg><div class="sub" style="font-size:12px">CPU</div></div>
+                  <div style="text-align:center"><svg width="48" height="48" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="var(--border-hi)" stroke-width="3.5"/><circle id="ring-ram" cx="25" cy="25" r="20" fill="none" stroke="var(--text-2)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="64" transform="rotate(-90 25 25)"/><text id="h-ram" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">--</text></svg><div class="sub" style="font-size:12px">RAM</div></div>
+                  <div style="text-align:center"><svg width="48" height="48" viewBox="0 0 50 50"><circle cx="25" cy="25" r="20" fill="none" stroke="var(--border-hi)" stroke-width="3.5"/><circle id="ring-bat" cx="25" cy="25" r="20" fill="none" stroke="var(--positive)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="0" transform="rotate(-90 25 25)"/><text id="h-bat" x="25" y="29" text-anchor="middle" fill="currentColor" font-size="11" font-weight="500">--</text></svg><div class="sub" style="font-size:12px">Bat</div></div>
                 </div>
               </div>
               <div class="card" data-ov="weather">
                 <div class="clbl"><span>Weather</span><span id="h-wc">Local</span></div>
-                <div style="display:flex;align-items:baseline;gap:8px"><span id="h-wt" class="big">28°</span><span id="h-wd" class="sub">Clear</span></div>
-                <div id="h-whl" class="sub">H 31° • L 23°</div>
+                <div style="display:flex;align-items:baseline;gap:8px"><span id="h-wt" class="big">--°</span><span id="h-wd" class="sub">Loading</span></div>
+                <div id="h-whl" class="sub mono">H --° · L --°</div>
               </div>
               <div class="card" data-ov="timer">
-                <div class="clbl"><span>Focus Timer</span><span id="h-ts">Ready</span></div>
+                <div class="clbl"><span>Focus timer</span><span id="h-ts">Ready</span></div>
                 <div id="h-tm" class="big">25:00</div>
-                <div style="display:flex;gap:6px"><button class="pbtn pri" id="h-tb">Start</button><button class="pbtn" id="h-tr">Reset</button></div>
+                <div style="display:flex;gap:8px"><button class="pbtn pri" id="h-tb">Start</button><button class="pbtn" id="h-tr">Reset</button></div>
               </div>
               <div class="card" data-ov="clipboard">
-                <div class="clbl"><span>Clipboard</span><span id="h-cc">0 items</span></div>
-                <div id="h-cl" class="sub" style="color:var(--text)">Copy text anywhere to save here</div>
-                <button class="pbtn" style="align-self:flex-start" id="h-oc">History</button>
+                <div class="clbl"><span>Clipboard</span><span id="h-cc" class="mono">0</span></div>
+                <div id="h-cl" class="sub" style="color:var(--text)">Copy text anywhere to store it</div>
+                <button class="pbtn sm" style="align-self:flex-start" id="h-oc">History</button>
               </div>
               <div class="card" data-ov="wallpaper">
-                <div class="clbl"><span>Wallpaper Accent</span><span>Adaptive</span></div>
-                <div style="display:flex;align-items:center;gap:8px"><span id="h-wdot" class="dot" style="width:16px;height:16px;background:var(--accent)"></span><span id="h-whex" style="font-size:13px;font-weight:700">#F27A2E</span></div>
-                <button class="pbtn" style="align-self:flex-start" id="h-wref">Sample Now</button>
+                <div class="clbl"><span>Wallpaper</span><span>Accent</span></div>
+                <div style="display:flex;align-items:center;gap:8px"><span id="h-wdot" class="dot" style="width:16px;height:16px;border-radius:4px;background:var(--accent)"></span><span id="h-whex" class="mono" style="font-size:14px;font-weight:500">#E87A35</span></div>
+                <button class="pbtn sm" style="align-self:flex-start" id="h-wref">Sample</button>
               </div>
               <div class="card" data-ov="actions">
-                <div class="clbl"><span>Quick Actions</span><button class="pbtn" id="h-cust" style="padding:1px 7px;font-size:9.5px">Customize</button></div>
-                <div style="display:flex;flex-wrap:wrap;gap:5px">
-                  <button class="pbtn" id="h-ocr">OCR</button>
-                  <button class="pbtn" id="h-draw">Draw</button>
-                  <button class="pbtn" id="h-pick">Color</button>
-                  <button class="pbtn" id="h-memo">Memo</button>
-                  <button class="pbtn" id="h-cof">Coffee</button>
+                <div class="clbl"><span>Quick actions</span><button class="pbtn sm" id="h-cust">Edit</button></div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px">
+                  <button class="pbtn sm" id="h-ocr">OCR</button>
+                  <button class="pbtn sm" id="h-draw">Draw</button>
+                  <button class="pbtn sm" id="h-pick">Color</button>
+                  <button class="pbtn sm" id="h-memo">Memo</button>
+                  <button class="pbtn sm" id="h-cof">Coffee</button>
                 </div>
               </div>
               <div class="card" data-ov="media">
-                <div class="clbl"><span>Now Playing</span><span id="h-mst">Idle</span></div>
+                <div class="clbl"><span>Now playing</span><span id="h-mst">Idle</span></div>
                 <div style="display:flex;align-items:center;gap:8px;min-width:0">
-                  <div id="h-mart" style="width:34px;height:34px;border-radius:8px;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0">♪</div>
-                  <div style="min-width:0;flex:1"><div id="h-mt" style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nothing Playing</div><div id="h-ma" class="sub" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Media</div></div>
+                  <div id="h-mart" class="art-sq"></div>
+                  <div style="min-width:0;flex:1"><div id="h-mt" style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nothing playing</div><div id="h-ma" class="sub">Media</div></div>
                 </div>
-                <div style="display:flex;gap:5px"><button class="pbtn" id="h-mp">⏮</button><button class="pbtn pri" id="h-mpp">▶</button><button class="pbtn" id="h-mn">⏭</button></div>
+                <div style="display:flex;gap:4px"><button class="pbtn sm" id="h-mp" title="Previous"></button><button class="pbtn sm pri" id="h-mpp" title="Play or pause"></button><button class="pbtn sm" id="h-mn" title="Next"></button></div>
               </div>
               <div class="card" data-ov="notes">
-                <div class="clbl"><span>Quick Note</span><span>Scratchpad</span></div>
-                <div id="h-nt" class="sub" style="color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">Open Notes to jot down ideas</div>
-                <button class="pbtn" style="align-self:flex-start" id="h-on">Edit Note</button>
+                <div class="clbl"><span>Quick note</span><span>Saved</span></div>
+                <div id="h-nt" class="sub" style="color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal">Open Notes to jot down ideas</div>
+                <button class="pbtn sm" style="align-self:flex-start" id="h-on">Edit note</button>
               </div>
               <div class="card" data-ov="files">
-                <div class="clbl"><span>File Shelf</span><span id="h-fc">0 files</span></div>
-                <div class="sub">Park &amp; copy files across apps</div>
-                <div style="display:flex;gap:5px"><button class="pbtn" id="h-of">Open Shelf</button><button class="pbtn pri" id="h-fb">Browse</button></div>
+                <div class="clbl"><span>File shelf</span><span id="h-fc" class="mono">0</span></div>
+                <div class="sub">Park and copy files across apps</div>
+                <div style="display:flex;gap:4px"><button class="pbtn sm" id="h-of">Open</button><button class="pbtn sm pri" id="h-fb">Browse</button></div>
               </div>
             </div>
           </div>
@@ -219,54 +266,56 @@
           <div id="p-system" class="pane">
             <div class="bento-2">
               <div class="card">
-                <div class="clbl"><span>System Telemetry</span><span>Real-Time</span></div>
-                <div style="display:flex;justify-content:space-around;margin:10px 0">
-                  <div style="text-align:center"><div id="s-cpu" class="big">12%</div><div class="sub">CPU Load</div></div>
-                  <div style="text-align:center"><div id="s-ram" class="big">48%</div><div class="sub">Memory</div></div>
-                  <div style="text-align:center"><div id="s-bat" class="big" style="color:#4ade80">100%</div><div class="sub">Battery</div></div>
+                <div class="clbl"><span>Telemetry</span><span class="mono">Live</span></div>
+                <div style="display:flex;justify-content:space-around;margin:8px 0">
+                  <div style="text-align:center"><div id="s-cpu" class="big">--%</div><div class="sub">CPU</div></div>
+                  <div style="text-align:center"><div id="s-ram" class="big">--%</div><div class="sub">Memory</div></div>
+                  <div style="text-align:center"><div id="s-bat" class="big" style="color:var(--positive)">--%</div><div class="sub">Battery</div></div>
                 </div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
                   <button class="pbtn" id="s-vd">Vol −</button>
                   <button class="pbtn" id="s-vm">Mute</button>
                   <button class="pbtn" id="s-vu">Vol +</button>
                   <button class="pbtn" id="s-snd">Mixer</button>
                 </div>
               </div>
-              <div class="card" style="gap:6px">
-                <div class="clbl"><span>Per-App Audio Mixer</span><button class="pbtn" id="s-mix-ref" style="padding:2px 8px;font-size:10px">Refresh</button></div>
+              <div class="card">
+                <div class="clbl"><span>Audio mixer</span><button class="pbtn sm" id="s-mix-ref">Refresh</button></div>
                 <div id="s-mixer" class="slist"><div class="sub" style="padding:8px">Click Refresh to load active audio apps</div></div>
               </div>
             </div>
           </div>
 
-
           <!-- MEDIA -->
           <div id="p-media" class="pane">
             <div class="card" style="height:100%;flex-direction:row;align-items:center;gap:16px">
-              <div id="md-art" style="width:118px;height:118px;border-radius:14px;background:#1a1a22;border:1px solid var(--border);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--muted)">♪</div>
-              <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:6px">
-              <div class="clbl"><span>Now Playing (SMTC)</span><span id="md-st">Idle</span></div>
-              <div id="md-t" style="font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nothing Playing</div>
-              <div id="md-a" class="sub" style="font-size:12.5px">Play Spotify, YouTube, or any media app</div>
-              <div id="md-l" style="font-size:11.5px;color:var(--accent);font-style:italic;min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
-              <div class="eq" id="md-eq"><span style="animation-delay:0.00s"></span><span style="animation-delay:0.07s"></span><span style="animation-delay:0.14s"></span><span style="animation-delay:0.21s"></span><span style="animation-delay:0.28s"></span><span style="animation-delay:0.35s"></span><span style="animation-delay:0.42s"></span><span style="animation-delay:0.49s"></span><span style="animation-delay:0.56s"></span><span style="animation-delay:0.63s"></span><span style="animation-delay:0.70s"></span><span style="animation-delay:0.77s"></span><span style="animation-delay:0.84s"></span><span style="animation-delay:0.91s"></span><span style="animation-delay:0.98s"></span><span style="animation-delay:1.05s"></span></div>
-              <div style="display:flex;gap:8px;margin-top:4px">
-                <button class="pbtn" id="md-prev">⏮ Prev</button>
-                <button class="pbtn pri" id="md-play">▶ Play / Pause</button>
-                <button class="pbtn" id="md-next">Next ⏭</button>
-              </div>
+              <div id="md-art" class="art-lg"></div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px">
+                <div class="clbl"><span>Now playing</span><span id="md-st">Idle</span></div>
+                <div id="md-t" style="font-size:20px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Nothing playing</div>
+                <div id="md-a" class="sub" style="font-size:13px">Play Spotify, YouTube, or any media app</div>
+                <div id="md-l" style="font-size:12px;color:var(--accent);min-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+                <div class="eq" id="md-eq"><span style="animation-delay:0ms"></span><span style="animation-delay:70ms"></span><span style="animation-delay:140ms"></span><span style="animation-delay:210ms"></span><span style="animation-delay:280ms"></span><span style="animation-delay:350ms"></span><span style="animation-delay:420ms"></span><span style="animation-delay:490ms"></span><span style="animation-delay:560ms"></span><span style="animation-delay:630ms"></span><span style="animation-delay:700ms"></span><span style="animation-delay:770ms"></span></div>
+                <div style="display:flex;gap:8px;margin-top:4px">
+                  <button class="pbtn" id="md-prev">Prev</button>
+                  <button class="pbtn pri" id="md-play">Play</button>
+                  <button class="pbtn" id="md-next">Next</button>
+                </div>
               </div>
             </div>
           </div>
 
           <!-- TIMERS -->
           <div id="p-timers" class="pane">
-            <div style="display:grid;grid-template-columns:1fr 175px;gap:10px;height:100%">
+            <div style="display:grid;grid-template-columns:1fr 176px;gap:8px;height:100%">
               <div class="card" style="align-items:center;justify-content:center;gap:12px">
-                <div style="position:relative;width:136px;height:136px;display:flex;align-items:center;justify-content:center"><svg width="136" height="136" viewBox="0 0 136 136" style="position:absolute;inset:0"><circle cx="68" cy="68" r="58" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="6"/><circle id="t-ring" cx="68" cy="68" r="58" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="364" stroke-dashoffset="0" transform="rotate(-90 68 68)"/></svg><div id="t-big" style="font-size:32px;font-weight:700;font-variant-numeric:tabular-nums">25:00</div></div>
+                <div style="position:relative;width:136px;height:136px;display:flex;align-items:center;justify-content:center">
+                  <svg width="136" height="136" viewBox="0 0 136 136" style="position:absolute;inset:0"><circle cx="68" cy="68" r="58" fill="none" stroke="var(--border-hi)" stroke-width="5"/><circle id="t-ring" cx="68" cy="68" r="58" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-dasharray="364" stroke-dashoffset="0" transform="rotate(-90 68 68)"/></svg>
+                  <div id="t-big" class="big" style="font-size:32px">25:00</div>
+                </div>
                 <div style="display:flex;gap:8px"><button class="pbtn pri" id="t-go">Start</button><button class="pbtn" id="t-rst">Reset</button></div>
               </div>
-              <div class="card" style="justify-content:flex-start;gap:6px">
+              <div class="card" style="justify-content:flex-start;gap:8px">
                 <div class="clbl"><span>Presets</span></div>
                 <button class="pbtn" data-min="25">Focus 25 min</button>
                 <button class="pbtn" data-min="5">Short 5 min</button>
@@ -279,7 +328,7 @@
           <!-- CLIPBOARD -->
           <div id="p-clipboard" class="pane">
             <div class="card" style="height:100%;gap:8px">
-              <input id="c-q" type="text" placeholder="Search clipboard history..." />
+              <input id="c-q" type="text" placeholder="Search" />
               <div id="c-list" class="slist"></div>
             </div>
           </div>
@@ -287,7 +336,7 @@
           <!-- FILE SHELF -->
           <div id="p-files" class="pane">
             <div class="card" style="height:100%;gap:8px">
-              <div class="clbl"><span>File Shelf — Drag &amp; drop files here</span><div style="display:flex;gap:5px"><button class="pbtn" id="f-brw">Browse</button><button class="pbtn pri" id="f-cpy">Copy Files</button><button class="pbtn" id="f-clr">Clear</button></div></div>
+              <div class="clbl"><span>File shelf</span><div style="display:flex;gap:4px"><button class="pbtn sm" id="f-brw">Browse</button><button class="pbtn sm pri" id="f-cpy">Copy files</button><button class="pbtn sm" id="f-clr">Clear</button></div></div>
               <div id="f-list" class="slist"></div>
             </div>
           </div>
@@ -295,26 +344,26 @@
           <!-- WEATHER -->
           <div id="p-weather" class="pane">
             <div class="bento-2">
-              <div class="card" style="justify-content:center;gap:6px">
-                <div id="w-c" class="clbl">Local Weather</div>
-                <div id="w-t" style="font-size:46px;font-weight:700">28°C</div>
-                <div id="w-d" style="font-size:13px">Clear</div>
-                <div id="w-hl" class="sub">High 31° • Low 23°</div>
+              <div class="card" style="justify-content:center;gap:8px">
+                <div id="w-c" class="clbl">Local weather</div>
+                <div id="w-t" class="big" style="font-size:44px">--°C</div>
+                <div id="w-d" style="font-size:14px;color:var(--text-2)">Loading</div>
+                <div id="w-hl" class="sub mono">H --° · L --°</div>
               </div>
               <div class="card" style="justify-content:space-around">
-                <div class="clbl"><span>Conditions</span><span>Live</span></div>
-                <div style="display:flex;justify-content:space-between"><span class="sub">Humidity</span><strong id="w-h">62%</strong></div>
-                <div style="display:flex;justify-content:space-between"><span class="sub">Wind</span><strong id="w-w">11 km/h</strong></div>
+                <div class="clbl"><span>Conditions</span><span class="mono">Live</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">Humidity</span><span id="w-h" class="mono" style="font-weight:500">--%</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:center"><span class="sub">Wind</span><span id="w-w" class="mono" style="font-weight:500">-- km/h</span></div>
               </div>
             </div>
           </div>
 
           <!-- UNITS -->
           <div id="p-units" class="pane">
-            <div style="display:grid;grid-template-columns:115px 1fr;gap:10px;height:100%">
+            <div style="display:grid;grid-template-columns:120px 1fr;gap:8px;height:100%">
               <div class="card" style="justify-content:flex-start;gap:4px" id="u-cats"></div>
               <div class="card" style="gap:8px">
-                <div style="display:flex;gap:8px"><input id="u-v" type="number" value="1" style="width:105px" /><select id="u-f" style="flex:1"></select></div>
+                <div style="display:flex;gap:8px"><input id="u-v" class="mono" type="number" value="1" style="width:108px" /><select id="u-f" style="flex:1"></select></div>
                 <div id="u-o" class="slist"></div>
               </div>
             </div>
@@ -322,13 +371,13 @@
 
           <!-- NOTES -->
           <div id="p-notes" class="pane">
-            <div class="card" style="height:100%;gap:6px">
-              <div class="clbl"><span>Scratchpad Notes</span><span>Auto-saved</span></div>
-              <textarea id="n-box" placeholder="Type quick notes here..."></textarea>
+            <div class="card" style="height:100%;gap:8px">
+              <div class="clbl"><span>Notes</span><span>Auto-saved</span></div>
+              <textarea id="n-box" placeholder="Write a note"></textarea>
             </div>
           </div>
 
-          <!-- PLUGINS RUNTIME -->
+          <!-- PLUGINS -->
           <div id="p-plugins" class="pane">
             <div id="pl-runtime" class="bento-2" style="overflow-y:auto"></div>
           </div>
@@ -340,27 +389,33 @@
   </div>
 
 <script type="module">
-import { invoke, listen, applyTheme } from './shared/bridge.js';
+import { invoke, listen, applyTheme, esc, safeImg, icon } from './shared/bridge.js';
 
 const MODS = [
-  { id:'home', t:'Home', s:'Overview', svg:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
-  { id:'system', t:'System', s:'Telemetry & Audio', svg:'<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/>' },
-  { id:'media', t:'Media', s:'Now Playing & Lyrics', svg:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' },
-  { id:'timers', t:'Timers', s:'Pomodoro & Focus', svg:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/>' },
-  { id:'clipboard', t:'Clipboard', s:'History', svg:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>' },
-  { id:'files', t:'File Shelf', s:'Parked Files', svg:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>' },
-  { id:'weather', t:'Weather', s:'Local Forecast', svg:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>' },
-  { id:'units', t:'Units', s:'Converter', svg:'<path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5"/>' },
-  { id:'notes', t:'Notes', s:'Scratchpad', svg:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>' },
-  { id:'plugins', t:'Plugins', s:'Installed Extensions', svg:'<path d="M12 2v6M12 16v6M4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M2 12h6M16 12h6"/>' }
+  { id:'home', t:'Home', s:'Overview', ico:'home' },
+  { id:'system', t:'System', s:'Telemetry and audio', ico:'cpu' },
+  { id:'media', t:'Media', s:'Now playing', ico:'music' },
+  { id:'timers', t:'Timers', s:'Focus countdown', ico:'timer' },
+  { id:'clipboard', t:'Clipboard', s:'History', ico:'clipboard' },
+  { id:'files', t:'Files', s:'Parked shelf', ico:'folder' },
+  { id:'weather', t:'Weather', s:'Local forecast', ico:'cloud' },
+  { id:'units', t:'Units', s:'Converter', ico:'swap' },
+  { id:'notes', t:'Notes', s:'Scratchpad', ico:'edit' },
+  { id:'plugins', t:'Plugins', s:'Extensions', ico:'plug' }
 ];
+
+document.getElementById('h-mart').innerHTML = icon('music', 16);
+document.getElementById('md-art').innerHTML = icon('music', 32);
+document.getElementById('h-mp').innerHTML = icon('prev', 12);
+document.getElementById('h-mpp').innerHTML = icon('play', 12);
+document.getElementById('h-mn').innerHTML = icon('next', 12);
 
 let cfg = null, wp = null, tele = null;
 let expanded = false, pinned = false, mode = 'resting', activeMod = 'home';
 let openTimer = null, closeTimer = null, banner = null, bannerTimer = null;
 let timerSec = 1500, timerTot = 1500, timerRun = false;
 let clipHist = [], shelf = [];
-let weather = { city: 'Local', tempC: 28, hiC: 31, loC: 23, desc: 'Clear', hum: 62, wind: 11 };
+let weather = { city: 'Local', tempC: 0, hiC: 0, loC: 0, desc: 'Loading', hum: 0, wind: 0, loaded: false };
 
 const wrap = document.getElementById('wrap');
 const shell = document.getElementById('shell');
@@ -368,17 +423,33 @@ const closedEl = document.getElementById('closed');
 const expEl = document.getElementById('expanded');
 
 let tucked = false;
+
+function effectiveModules() {
+  const base = (cfg && cfg.enabledModules && cfg.enabledModules.length)
+    ? [...cfg.enabledModules]
+    : MODS.filter(m => m.id !== 'plugins').map(m => m.id);
+  if (cfg && cfg.installedPlugins && cfg.installedPlugins.length > 0 && !base.includes('plugins')) {
+    base.push('plugins');
+  }
+  return base;
+}
+
 function setBounds(m) {
   const sc = Math.max(0.75, Math.min(1.3, (cfg?.notchSizePercent || 100) / 100));
   if (m === 'expanded') invoke('set_notch_bounds', { width: 700, height: 392, topOffset: 0 });
-  else if (m === 'banner') invoke('set_notch_bounds', { width: 380, height: 74, topOffset: 0 });
+  else if (m === 'banner') invoke('set_notch_bounds', { width: 376, height: 72, topOffset: 0 });
   else if (m === 'arrow') {
-    const mw = cfg?.minimizedStyle === 'pill' ? Math.max(140, cfg?.minimizedWidth || 168) : (cfg?.minimizedStyle === 'dot' ? 46 : Math.max(52, cfg?.minimizedWidth || 76));
+    const mw = cfg?.minimizedStyle === 'pill' ? Math.max(140, cfg?.minimizedWidth || 168) : (cfg?.minimizedStyle === 'dot' ? 44 : Math.max(52, cfg?.minimizedWidth || 76));
     const mh = (cfg?.minimizedStyle === 'eyes' || cfg?.minimizedShowEyes) ? Math.max(18, cfg?.minimizedHeight || 18) : (cfg?.minimizedStyle === 'pill' ? Math.max(20, cfg?.minimizedHeight || 22) : Math.max(10, cfg?.minimizedHeight || 16));
-    invoke('set_notch_bounds', { width: mw + 14, height: mh + 6, topOffset: 0 });
+    invoke('set_notch_bounds', { width: mw + 16, height: mh + 8, topOffset: 0 });
   }
-  else if (m === 'compact') invoke('set_notch_bounds', { width: Math.round(215 * sc), height: 42, topOffset: 0 });
-  else invoke('set_notch_bounds', { width: Math.round(330 * sc), height: Math.round(60 * sc), topOffset: 0 });
+  else if (m === 'compact') invoke('set_notch_bounds', { width: Math.round(216 * sc), height: 40, topOffset: 0 });
+  else invoke('set_notch_bounds', { width: Math.round(332 * sc), height: Math.round(56 * sc), topOffset: 0 });
+}
+
+function renderEyesHtml(mini = false) {
+  const cls = ['amber', 'classic', 'bubble', 'jade'].includes(cfg?.eyesStyle) ? cfg.eyesStyle : 'amber';
+  return `<div style="width:100%;display:flex;justify-content:center;align-items:center"><div id="eyes" class="eyes ${mini ? 'mini' : ''}"><div class="eye ${cls}"><div class="pupil"></div></div><div class="eye ${cls}"><div class="pupil"></div></div></div></div>`;
 }
 
 function renderState(forceBounds = false) {
@@ -399,13 +470,17 @@ function renderState(forceBounds = false) {
 
   if (next !== mode || forceBounds) { mode = next; setBounds(mode); }
 
-  const shadows = { none: 'none', subtle: '0 8px 20px rgba(0,0,0,0.35)', medium: '0 18px 46px rgba(0,0,0,0.62)', deep: '0 26px 68px rgba(0,0,0,0.85)' };
-  shell.style.boxShadow = shadows[cfg.shadowDepth || 'medium'] || shadows.medium;
+  const shadows = {
+    none: 'none',
+    subtle: '0 6px 16px rgba(0,0,0,0.3)',
+    medium: '0 16px 40px rgba(0,0,0,0.56)',
+    deep: '0 24px 60px rgba(0,0,0,0.78)'
+  };
+  shell.style.boxShadow = (shadows[cfg.shadowDepth || 'medium'] || shadows.medium) + ', var(--glass-hi)';
 
   const isPill = cfg.notchStyle === 'island';
   wrap.className = 'wrap r-' + mode + (isPill ? ' island' : '');
   const showEdge = cfg.glowEnabled && (cfg.edgeLightWhen === 'always' || mode === 'expanded' || mode === 'banner');
-
   if (showEdge) {
     wrap.classList.add('edge-on');
     if (cfg.edgeLightStyle === 'twin') wrap.classList.add('edge-twin');
@@ -419,7 +494,7 @@ function renderState(forceBounds = false) {
 
   if (mode === 'expanded') {
     shell.className = 'shell st-expanded';
-    shell.style.width = ''; shell.style.height = ''; shell.style.background = '';
+    shell.style.width = ''; shell.style.height = ''; shell.style.padding = ''; shell.style.background = '';
     closedEl.style.display = 'none';
     expEl.style.display = 'flex';
   } else {
@@ -434,45 +509,51 @@ function renderState(forceBounds = false) {
       shell.style.width = mw + 'px';
       shell.style.height = mh + 'px';
       shell.style.padding = ms === 'pill' ? '0 10px' : '0 6px';
-      shell.style.background = cfg.blackNotch ? '#000000' : '';
+      shell.style.background = cfg.blackNotch ? '#0b0a0a' : '';
       if (useEyes) {
-        const cls = cfg.eyesStyle || 'amber';
-        closedEl.innerHTML = `<div style="width:100%;display:flex;justify-content:center;align-items:center"><div id="eyes" class="eyes mini"><div class="eye ${cls}"><div class="pupil"></div></div><div class="eye ${cls}"><div class="pupil"></div></div></div></div>`;
+        closedEl.innerHTML = renderEyesHtml(true);
       } else if (ms === 'pill') {
-        closedEl.innerHTML = `<span style="font-size:10px;font-weight:700">${tStr}</span><span style="font-size:10px;font-weight:700;color:#4ade80">${bat}%</span>`;
+        closedEl.innerHTML = `<span class="mono" style="font-size:12px">${esc(tStr)}</span><span class="mono" style="font-size:12px;color:var(--positive)">${bat}%</span>`;
       } else if (ms === 'dot') {
-        closedEl.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);display:block;margin:0 auto"></span>`;
+        closedEl.innerHTML = `<span class="dot" style="background:var(--accent);margin:0 auto"></span>`;
       } else {
-        closedEl.innerHTML = `<span style="width:26px;height:2.5px;border-radius:99px;background:rgba(255,255,255,0.48);display:block;margin:0 auto"></span>`;
+        closedEl.innerHTML = `<span style="width:24px;height:2px;border-radius:1px;background:var(--muted);display:block;margin:0 auto"></span>`;
       }
     } else if (mode === 'banner') {
       shell.className = 'shell st-banner';
-      closedEl.innerHTML = `<span class="dot" style="background:${banner.color};width:9px;height:9px;flex-shrink:0"></span><div style="min-width:0"><div style="font-size:12px;font-weight:700">${banner.title}</div><div class="sub">${banner.sub}</div></div>`;
+      shell.style.width = ''; shell.style.height = ''; shell.style.padding = ''; shell.style.background = '';
+      const bCol = /^#[0-9a-fA-F]{3,6}$/.test(banner.color || '') ? banner.color : 'var(--accent)';
+      closedEl.innerHTML = `<span class="dot" style="background:${bCol};width:8px;height:8px"></span><div style="min-width:0;flex:1"><div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(banner.title)}</div><div class="sub">${esc(banner.sub)}</div></div>`;
     } else if (mode === 'compact') {
       shell.className = 'shell st-compact';
-      closedEl.innerHTML = `<span>${cfg.showClosedTime ? tStr : 'Aether'}</span><span style="color:#4ade80">${cfg.showClosedBattery ? bat + '%' : ''}</span>`;
+      shell.style.width = ''; shell.style.height = ''; shell.style.padding = ''; shell.style.background = '';
+      closedEl.innerHTML = `<span class="mono">${cfg.showClosedTime ? esc(tStr) : 'AetherNotch'}</span><span class="mono" style="color:var(--positive)">${cfg.showClosedBattery ? bat + '%' : ''}</span>`;
     } else {
       shell.className = 'shell st-resting';
-    shell.style.background = cfg.blackNotch ? '#000000' : '';
-      if (false) {
+      shell.style.padding = '';
+      shell.style.background = cfg.blackNotch ? '#0b0a0a' : '';
+      const sc = Math.max(0.75, Math.min(1.3, (cfg.notchSizePercent || 100) / 100));
+      shell.style.width = Math.round(300 * sc) + 'px';
+      shell.style.height = cfg.notchStyle === 'line' ? '12px' : Math.round(36 * sc) + 'px';
+      if (cfg.notchStyle === 'line') {
+        closedEl.innerHTML = `<span style="width:100%;height:2px;border-radius:1px;background:var(--accent);opacity:0.75"></span>`;
+      } else if (cfg.enableEyes) {
+        closedEl.innerHTML = renderEyesHtml(false);
       } else {
-        const sc = Math.max(0.75, Math.min(1.3, (cfg.notchSizePercent || 100) / 100));
-        shell.style.width = Math.round(300 * sc) + 'px';
-        shell.style.height = cfg.notchStyle === 'line' ? '12px' : Math.round(36 * sc) + 'px';
-        if (cfg.notchStyle === 'line') {
-          closedEl.innerHTML = `<span style="width:100%;height:3px;border-radius:99px;background:var(--accent);opacity:0.7"></span>`;
-        } else {
-          const playingTitle = (cfg.musicInClosedNotch && tele?.media?.hasSession && tele?.media?.title) ? ((tele.media.albumArt ? `<img src="${tele.media.albumArt}" style="width:16px;height:16px;border-radius:4px;vertical-align:middle;margin-right:6px"/>` : '♪ ') + tele.media.title) : '';
-          const clockPart = (cfg.showClosedTime !== false ? tStr : '') + (cfg.showClosedDate ? ' • ' + dStr : '');
-          const left = `<span style="max-width:175px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${playingTitle || ((cfg.enableCatPet ? '🐱 ' : '') + (clockPart || 'AetherNotch'))}</span>`;
-          const right = cfg.showClosedBattery !== false ? `<span class="bat"><span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${bat}%"></span></span></span>` : '';
-          closedEl.innerHTML = left + right;
-        }
+        const hasMusic = cfg.musicInClosedNotch && tele?.media?.hasSession && tele?.media?.title;
+        const art = hasMusic ? safeImg(tele.media.albumArt) : '';
+        const left = hasMusic
+          ? `<span style="display:inline-flex;align-items:center;gap:8px;max-width:184px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${art ? `<img src="${art}" style="width:16px;height:16px;border-radius:4px;flex-shrink:0"/>` : `<span style="color:var(--accent);display:inline-flex">${icon('music', 13)}</span>`}<span>${esc(tele.media.title)}</span></span>`
+          : `<span style="display:inline-flex;align-items:center;gap:8px;max-width:184px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cfg.enableCatPet ? `<span class="dot" style="background:var(--accent)"></span>` : ''}<span class="mono">${esc((cfg.showClosedTime !== false ? tStr : '') + (cfg.showClosedDate ? (cfg.showClosedTime !== false ? ' · ' : '') + dStr : '') || 'AetherNotch')}</span></span>`;
+        const right = cfg.showClosedBattery !== false
+          ? `<span class="bat"><span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${Math.max(0, Math.min(100, bat))}%"></span></span></span>`
+          : '';
+        closedEl.innerHTML = left + right;
       }
     }
   }
 
-  document.getElementById('e-bat').innerHTML = `<span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${bat}%"></span></span>`;
+  document.getElementById('e-bat').innerHTML = `<span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${Math.max(0, Math.min(100, bat))}%"></span></span>`;
   document.getElementById('btn-pin').classList.toggle('active', pinned);
   syncOverviewCards();
   buildDock();
@@ -495,92 +576,104 @@ function syncOverviewCards() {
   const nb = document.getElementById('n-box');
   if (ntEl && nb && nb.value.trim()) ntEl.textContent = nb.value.trim().slice(0, 90);
   const fcEl = document.getElementById('h-fc');
-  if (fcEl) fcEl.textContent = `${shelf.length} file${shelf.length===1?'':'s'}`;
+  if (fcEl) fcEl.textContent = String(shelf.length);
   if (tele && tele.media) {
     const m = tele.media;
     const hmt = document.getElementById('h-mt');
     if (hmt) {
-      hmt.textContent = m.hasSession && m.title ? m.title : 'Nothing Playing';
+      hmt.textContent = m.hasSession && m.title ? m.title : 'Nothing playing';
       document.getElementById('h-ma').textContent = m.artist || 'Media';
       document.getElementById('h-mst').textContent = m.isPlaying ? 'Playing' : 'Idle';
-      document.getElementById('h-mart').innerHTML = m.albumArt ? `<img src="${m.albumArt}" style="width:100%;height:100%;object-fit:cover"/>` : '♪';
+      const art = safeImg(m.albumArt);
+      document.getElementById('h-mart').innerHTML = art ? `<img src="${art}" />` : icon('music', 16);
+      document.getElementById('h-mpp').innerHTML = icon(m.isPlaying ? 'pause' : 'play', 12);
     }
   }
 }
 
 function buildDock() {
-  const base = (cfg && cfg.enabledModules && cfg.enabledModules.length) ? [...cfg.enabledModules] : MODS.filter(m=>m.id!=='plugins').map(m => m.id);
-  const en = (cfg && cfg.installedPlugins && cfg.installedPlugins.length > 0 && !base.includes('plugins')) ? [...base, 'plugins'] : base;
+  const en = effectiveModules();
   if (!en.includes(activeMod)) activeMod = en[0];
   renderPluginRuntime();
   document.getElementById('dock').innerHTML = MODS.filter(m => en.includes(m.id)).map(m =>
-    `<button class="ditem ${m.id === activeMod ? 'active' : ''}" data-m="${m.id}" title="${m.t}"><svg viewBox="0 0 24 24">${m.svg}</svg></button>`
+    `<button class="ditem ${m.id === activeMod ? 'active' : ''}" data-m="${m.id}" data-title="${esc(m.t)}" aria-label="${esc(m.t)}">${icon(m.ico, 16)}</button>`
   ).join('');
   document.querySelectorAll('.ditem').forEach(b => b.onclick = () => switchMod(b.dataset.m));
 }
 
+function loadSnippets() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('an_snippets') || '["Thanks","Best regards"]');
+    return Array.isArray(parsed) ? parsed.map(String) : ['Thanks', 'Best regards'];
+  } catch {
+    return ['Thanks', 'Best regards'];
+  }
+}
 
 function renderPluginRuntime() {
   const box = document.getElementById('pl-runtime');
   if (!box || !cfg) return;
   const pls = cfg.installedPlugins || [];
   if (!pls.length) {
-    box.innerHTML = '<div class="card"><div class="clbl"><span>Plugins</span></div><div class="sub">Install plugins from Settings → Plugins</div></div>';
+    box.innerHTML = '<div class="card"><div class="clbl"><span>Plugins</span></div><div class="sub">Install plugins from Settings</div></div>';
     return;
   }
   let html = '';
   if (pls.includes('quick-snippets')) {
-    const snips = JSON.parse(localStorage.getItem('an_snippets') || '["Thanks, Devansh","Best regards,\nDevansh"]');
-    html += `<div class="card" style="gap:6px"><div class="clbl"><span>Quick Snippets</span><button class="pbtn" id="pl-add-sn" style="padding:1px 7px;font-size:9.5px">+ Add</button></div>
-      <div class="slist">${snips.map((s,i)=>`<div class="litem" data-sn="${i}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s}</span><span style="font-size:9.5px;color:var(--accent)">Paste</span></div>`).join('')}</div></div>`;
+    const snips = loadSnippets();
+    html += `<div class="card"><div class="clbl"><span>Quick snippets</span><button class="pbtn sm" id="pl-add-sn">Add</button></div>
+      <div class="slist">${snips.map((s,i)=>`<div class="litem" data-sn="${i}"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s)}</span><span style="font-size:12px;color:var(--accent)">Paste</span></div>`).join('')}</div></div>`;
   }
   if (pls.includes('habit-streak')) {
     const today = new Date().toISOString().slice(0,10);
-    const st = JSON.parse(localStorage.getItem('an_habit') || '{"count":0,"last":""}');
+    let st = { count: 0, last: '' };
+    try { st = JSON.parse(localStorage.getItem('an_habit') || '{"count":0,"last":""}'); } catch {}
     const done = st.last === today;
-    html += `<div class="card" style="justify-content:space-between"><div class="clbl"><span>Habit Streak</span><span>Daily Focus</span></div>
-      <div class="big">${st.count} 🔥</div>
-      <button class="pbtn ${done?'':'pri'}" id="pl-hab-go">${done?'Checked in today ✓':'Check in today'}</button></div>`;
+    html += `<div class="card"><div class="clbl"><span>Habit streak</span><span>Daily</span></div>
+      <div class="big">${Number(st.count) || 0} days</div>
+      <button class="pbtn ${done?'':'pri'}" id="pl-hab-go">${done?'Checked in':'Check in'}</button></div>`;
   }
   if (pls.includes('network-pulse')) {
     const q = tele?.quick || {};
-    html += `<div class="card" style="justify-content:space-between"><div class="clbl"><span>Network Pulse</span><span>Live</span></div>
-      <div style="font-size:16px;font-weight:700">${q.netType==='offline'?'Offline':(q.wifiSsid||q.netType||'Connected')}</div>
-      <div class="sub" style="color:${q.netType==='offline'?'#f87171':'#4ade80'}">${q.netType==='offline'?'Disconnected':'Online & Active'}</div></div>`;
+    const offline = q.netType === 'offline';
+    html += `<div class="card"><div class="clbl"><span>Network pulse</span><span>Live</span></div>
+      <div style="font-size:16px;font-weight:500">${esc(offline ? 'Offline' : (q.wifiSsid || q.netType || 'Connected'))}</div>
+      <div class="sub" style="color:${offline ? 'var(--negative)' : 'var(--positive)'}">${offline ? 'Disconnected' : 'Online'}</div></div>`;
   }
   if (pls.includes('github-pulse')) {
-    html += `<div class="card" style="justify-content:space-between"><div class="clbl"><span>GitHub Pulse</span><span>AetherNotch</span></div>
-      <div id="pl-gh-v" style="font-size:13px;font-weight:700">v6.2.0 Local</div>
-      <button class="pbtn" id="pl-gh-chk">Check Latest Release</button></div>`;
+    html += `<div class="card"><div class="clbl"><span>Release pulse</span><span class="mono">v6.3.0</span></div>
+      <div id="pl-gh-v" style="font-size:13px;font-weight:500">v6.3.0 installed</div>
+      <button class="pbtn sm" style="align-self:flex-start" id="pl-gh-chk">Check release</button></div>`;
   }
   box.innerHTML = html;
   const addSn = document.getElementById('pl-add-sn');
   if (addSn) addSn.onclick = () => {
     const txt = prompt('New snippet text:');
     if (txt && txt.trim()) {
-      const arr = JSON.parse(localStorage.getItem('an_snippets') || '[]');
+      const arr = loadSnippets();
       arr.unshift(txt.trim());
       localStorage.setItem('an_snippets', JSON.stringify(arr.slice(0, 10)));
       renderPluginRuntime();
     }
   };
   box.querySelectorAll('[data-sn]').forEach(el => el.onclick = () => {
-    const arr = JSON.parse(localStorage.getItem('an_snippets') || '[]');
+    const arr = loadSnippets();
     const txt = arr[+el.dataset.sn];
     if (txt) { expanded = false; pinned = false; renderState(); invoke('paste_clipboard_text', { text: txt }); }
   });
   const hab = document.getElementById('pl-hab-go');
   if (hab) hab.onclick = () => {
     const today = new Date().toISOString().slice(0,10);
-    const st = JSON.parse(localStorage.getItem('an_habit') || '{"count":0,"last":""}');
-    if (st.last !== today) { st.count += 1; st.last = today; localStorage.setItem('an_habit', JSON.stringify(st)); renderPluginRuntime(); }
+    let st = { count: 0, last: '' };
+    try { st = JSON.parse(localStorage.getItem('an_habit') || '{"count":0,"last":""}'); } catch {}
+    if (st.last !== today) { st.count = (Number(st.count) || 0) + 1; st.last = today; localStorage.setItem('an_habit', JSON.stringify(st)); renderPluginRuntime(); }
   };
   const gh = document.getElementById('pl-gh-chk');
   if (gh) gh.onclick = async () => {
     const el = document.getElementById('pl-gh-v');
-    el.textContent = 'Checking...';
+    el.textContent = 'Checking';
     const info = await invoke('check_for_update').catch(() => null);
-    el.textContent = info ? (info.hasUpdate ? `Update v${info.latestVersion} ready!` : `Up to date (v${info.currentVersion})`) : 'Offline';
+    el.textContent = info ? (info.hasUpdate ? `Update v${info.latestVersion} ready` : `Up to date (v${info.currentVersion})`) : 'Offline';
   };
 }
 
@@ -594,7 +687,8 @@ function switchMod(id) {
 }
 
 // Hover & Click open/close
-shell.addEventListener('mouseenter', () => { tucked = false;
+shell.addEventListener('mouseenter', () => {
+  tucked = false;
   clearTimeout(closeTimer);
   if (!cfg || cfg.opensOn !== 'hover' || expanded) return;
   openTimer = setTimeout(() => { expanded = true; renderState(); }, cfg.hoverOpenDelayMs ?? 90);
@@ -617,7 +711,7 @@ window.addEventListener('wheel', e => {
   if (!cfg?.scrollSwitchesTabs) return;
   if (Date.now() - lastW < 170) return;
   lastW = Date.now();
-  const en = cfg.enabledModules?.length ? cfg.enabledModules : MODS.map(m => m.id);
+  const en = effectiveModules();
   const idx = en.indexOf(activeMod);
   switchMod(en[(idx + (e.deltaY > 0 ? 1 : -1) + en.length) % en.length]);
 });
@@ -640,7 +734,7 @@ document.getElementById('h-draw').onclick = () => { expanded = false; pinned = f
 document.getElementById('h-pick').onclick = async () => {
   const px = await invoke('sample_cursor_color');
   await invoke('copy_to_clipboard', { text: px.hex });
-  banner = { title: 'Color Picked ' + px.hex, sub: `RGB(${px.r}, ${px.g}, ${px.b}) copied to clipboard`, color: px.hex };
+  banner = { title: 'Color picked ' + px.hex, sub: `RGB(${px.r}, ${px.g}, ${px.b}) copied`, color: px.hex };
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => { banner = null; renderState(); }, 2600);
   renderState();
@@ -661,7 +755,7 @@ document.getElementById('h-memo').onclick = async () => {
       reader.onloadend = async () => {
         const b64 = String(reader.result).split(',')[1] || '';
         const saved = await invoke('save_voice_memo', { dataB64: b64 });
-        banner = { title: 'Voice Memo Saved', sub: saved || 'Saved to Documents', color: '#34d399' };
+        banner = { title: 'Voice memo saved', sub: saved || 'Saved to Documents', color: '#4cc38a' };
         clearTimeout(bannerTimer);
         bannerTimer = setTimeout(() => { banner = null; renderState(); }, 2500);
         renderState();
@@ -669,7 +763,7 @@ document.getElementById('h-memo').onclick = async () => {
       reader.readAsDataURL(blob);
     };
     rec.start();
-    btn.textContent = '⏹ Stop';
+    btn.textContent = 'Stop';
     btn.classList.add('acc');
   } catch {}
 };
@@ -683,30 +777,28 @@ document.getElementById('s-snd').onclick = () => invoke('open_ms_settings', { ur
 
 async function loadAudioMixer() {
   const el = document.getElementById('s-mixer');
-  el.innerHTML = '<div class="sub" style="padding:6px">Loading audio sessions...</div>';
+  el.innerHTML = '<div class="sub" style="padding:8px">Loading audio sessions</div>';
   try {
     const apps = await invoke('get_audio_sessions');
-    if (!apps || apps.length === 0) { el.innerHTML = '<div class="sub" style="padding:6px">No active audio apps right now</div>'; return; }
-    el.innerHTML = apps.map(a => `<div class="litem" style="cursor:default"><span style="width:88px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name}</span><input type="range" min="0" max="100" value="${a.volume}" data-apid="${a.pid}" style="flex:1;accent-color:var(--accent)" /><span class="sub" style="width:30px;text-align:right">${a.volume}%</span></div>`).join('');
+    if (!apps || apps.length === 0) { el.innerHTML = '<div class="sub" style="padding:8px">No active audio apps</div>'; return; }
+    el.innerHTML = apps.map(a => `<div class="litem" style="cursor:default"><span style="width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.name)}</span><input type="range" min="0" max="100" value="${Number(a.volume) || 0}" data-apid="${Number(a.pid) || 0}" style="flex:1;accent-color:var(--accent);padding:0;border:none;background:transparent" /><span class="sub mono" style="width:36px;text-align:right">${Number(a.volume) || 0}%</span></div>`).join('');
     el.querySelectorAll('[data-apid]').forEach(r => r.onchange = () => { r.nextElementSibling.textContent = r.value + '%'; invoke('set_app_volume', { pid: +r.dataset.apid, volume: +r.value }); });
-  } catch { el.innerHTML = '<div class="sub">Mixer unavailable</div>'; }
+  } catch { el.innerHTML = '<div class="sub" style="padding:8px">Mixer unavailable</div>'; }
 }
 document.getElementById('s-mix-ref').onclick = loadAudioMixer;
 
-async function doCoffee() {
+document.getElementById('h-cof').onclick = async () => {
   const on = await invoke('toggle_coffee');
   document.getElementById('h-cof').classList.toggle('acc', on);
-
-}
-document.getElementById('h-cof').onclick = doCoffee;
-
+};
 
 // Timers
 function syncTimer() {
   const s = `${String(Math.floor(timerSec/60)).padStart(2,'0')}:${String(timerSec%60).padStart(2,'0')}`;
   document.getElementById('h-tm').textContent = s;
   document.getElementById('t-big').textContent = s;
-  const tr = document.getElementById('t-ring'); if (tr) tr.style.strokeDashoffset = (364 * (1 - timerSec / Math.max(1, timerTot))).toFixed(1);
+  const tr = document.getElementById('t-ring');
+  if (tr) tr.style.strokeDashoffset = (364 * (1 - timerSec / Math.max(1, timerTot))).toFixed(1);
   document.getElementById('h-ts').textContent = timerRun ? 'Running' : 'Ready';
   document.getElementById('h-tb').textContent = timerRun ? 'Pause' : 'Start';
   document.getElementById('t-go').textContent = timerRun ? 'Pause' : 'Start';
@@ -720,11 +812,11 @@ setInterval(() => { if (timerRun && timerSec > 0) { timerSec--; syncTimer(); } }
 function renderClip() {
   const q = (document.getElementById('c-q').value || '').toLowerCase();
   const list = clipHist.filter(t => !q || t.toLowerCase().includes(q));
-  document.getElementById('h-cc').textContent = `${clipHist.length} items`;
-  document.getElementById('h-cl').textContent = clipHist[0] || 'Copy text anywhere to save here';
+  document.getElementById('h-cc').textContent = String(clipHist.length);
+  document.getElementById('h-cl').textContent = clipHist[0] || 'Copy text anywhere to store it';
   document.getElementById('c-list').innerHTML = list.length ? list.map((t, i) =>
-    `<div class="litem" data-pi="${i}" title="Click to paste directly into your active app"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${t.replace(/</g,'&lt;')}</span><button class="pbtn" data-ci="${i}" style="padding:2px 8px;font-size:10px">Copy</button><span class="sub" style="color:var(--accent);font-weight:700">Paste</span></div>`
-  ).join('') : '<div class="sub" style="padding:10px">Clipboard history empty</div>';
+    `<div class="litem" data-pi="${i}" title="Paste into active app"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(t)}</span><button class="pbtn sm" data-ci="${i}">Copy</button><span style="font-size:12px;color:var(--accent)">Paste</span></div>`
+  ).join('') : '<div class="sub" style="padding:8px">Clipboard history empty</div>';
   document.querySelectorAll('[data-ci]').forEach(b => b.onclick = e => { e.stopPropagation(); invoke('copy_to_clipboard', { text: list[+b.dataset.ci] }); });
   document.querySelectorAll('[data-pi]').forEach(el => el.onclick = () => { expanded = false; pinned = false; renderState(); invoke('paste_clipboard_text', { text: list[+el.dataset.pi] }); });
 }
@@ -733,8 +825,8 @@ document.getElementById('c-q').oninput = renderClip;
 // File shelf
 function renderFiles() {
   document.getElementById('f-list').innerHTML = shelf.length ? shelf.map((f, i) =>
-    `<div class="litem" data-fi="${i}"><span>📄 ${f.name}</span><span class="sub">Open</span></div>`
-  ).join('') : '<div class="sub" style="padding:14px;text-align:center">Drag &amp; drop files here to park them</div>';
+    `<div class="litem" data-fi="${i}"><span style="display:inline-flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span style="color:var(--muted);display:inline-flex">${icon('file', 14)}</span><span>${esc(f.name)}</span></span><span class="sub">Open</span></div>`
+  ).join('') : '<div class="sub" style="padding:16px;text-align:center">Drop files here to park them</div>';
   document.querySelectorAll('#f-list .litem').forEach(el => el.onclick = () => invoke('open_path', { path: shelf[+el.dataset.fi].path }));
 }
 document.getElementById('f-clr').onclick = () => { shelf = []; renderFiles(); };
@@ -759,9 +851,9 @@ const U = {
 };
 let uCat = 'Length';
 function initUnits() {
-  document.getElementById('u-cats').innerHTML = Object.keys(U).map(k => `<button class="pbtn ${k===uCat?'pri':''}" data-uc="${k}">${k}</button>`).join('');
+  document.getElementById('u-cats').innerHTML = Object.keys(U).map(k => `<button class="pbtn ${k===uCat?'pri':''}" data-uc="${esc(k)}">${esc(k)}</button>`).join('');
   document.querySelectorAll('[data-uc]').forEach(b => b.onclick = () => { uCat = b.dataset.uc; initUnits(); });
-  document.getElementById('u-f').innerHTML = Object.keys(U[uCat]).map(x => `<option value="${x}">${x}</option>`).join('');
+  document.getElementById('u-f').innerHTML = Object.keys(U[uCat]).map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
   renderUnits();
 }
 function renderUnits() {
@@ -769,35 +861,36 @@ function renderUnits() {
   const f = document.getElementById('u-f').value;
   const base = v * (U[uCat][f] || 1);
   document.getElementById('u-o').innerHTML = Object.entries(U[uCat]).map(([k, mult]) =>
-    `<div class="litem"><span>${k}</span><strong>${+(base / mult).toPrecision(6)}</strong></div>`
+    `<div class="litem"><span>${esc(k)}</span><span class="mono" style="font-weight:500">${+(base / mult).toPrecision(6)}</span></div>`
   ).join('');
 }
 document.getElementById('u-v').oninput = renderUnits;
 document.getElementById('u-f').onchange = renderUnits;
 
 function syncWallpaperCard() {
-  const hex = (wp && wp.accentHex) ? wp.accentHex : '#f27a2e';
+  const hex = (wp && wp.accentHex) ? wp.accentHex : '#e87a35';
   document.getElementById('h-wdot').style.background = hex;
   document.getElementById('h-whex').textContent = hex.toUpperCase();
 }
 
 function renderWeather() {
+  if (!weather.loaded) return;
   const f = cfg && cfg.tempUnit === 'f';
   const conv = c => f ? Math.round(c * 9 / 5 + 32) : c;
   const u = f ? '°F' : '°C';
   document.getElementById('h-wc').textContent = weather.city;
   document.getElementById('h-wt').textContent = conv(weather.tempC) + '°';
   document.getElementById('h-wd').textContent = weather.desc;
-  document.getElementById('h-whl').textContent = `H ${conv(weather.hiC)}° • L ${conv(weather.loC)}°`;
-  document.getElementById('w-c').textContent = weather.city + ' Weather';
+  document.getElementById('h-whl').textContent = `H ${conv(weather.hiC)}° · L ${conv(weather.loC)}°`;
+  document.getElementById('w-c').textContent = weather.city;
   document.getElementById('w-t').textContent = conv(weather.tempC) + u;
   document.getElementById('w-d').textContent = weather.desc;
-  document.getElementById('w-hl').textContent = `High ${conv(weather.hiC)}° • Low ${conv(weather.loC)}°`;
+  document.getElementById('w-hl').textContent = `H ${conv(weather.hiC)}° · L ${conv(weather.loC)}°`;
   document.getElementById('w-h').textContent = weather.hum + '%';
   document.getElementById('w-w').textContent = weather.wind + ' km/h';
 }
 
-const WMO = { 0:'Clear sky', 1:'Mostly clear', 2:'Partly cloudy', 3:'Overcast', 45:'Foggy', 51:'Light drizzle', 61:'Light rain', 63:'Rain', 65:'Heavy rain', 80:'Rain showers', 95:'Thunderstorm' };
+const WMO = { 0:'Clear sky', 1:'Mostly clear', 2:'Partly cloudy', 3:'Overcast', 45:'Foggy', 51:'Light drizzle', 61:'Light rain', 63:'Rain', 65:'Heavy rain', 80:'Showers', 95:'Thunderstorm' };
 async function fetchWeather() {
   try {
     let lat, lon, city;
@@ -808,13 +901,12 @@ async function fetchWeather() {
     if (lat === undefined && navigator.geolocation) {
       try {
         const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 6000, maximumAge: 300000 }));
-        lat = pos.coords.latitude;
-        lon = pos.coords.longitude;
+        lat = pos.coords.latitude; lon = pos.coords.longitude;
         try {
           const rev = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)).json();
           const a = rev.address || {};
-          city = a.city || a.town || a.village || a.suburb || a.state_district || 'GPS Location';
-        } catch { city = 'GPS Location'; }
+          city = a.city || a.town || a.village || a.suburb || a.state_district || 'Local';
+        } catch { city = 'Local'; }
       } catch {}
     }
     if (lat === undefined) {
@@ -822,13 +914,16 @@ async function fetchWeather() {
       lat = geo.latitude; lon = geo.longitude; city = geo.city || geo.region || 'Local';
     }
     const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto`)).json();
-    weather.city = city || 'Local';
-    weather.tempC = Math.round(w.current.temperature_2m);
-    weather.hum = Math.round(w.current.relative_humidity_2m);
-    weather.wind = Math.round(w.current.wind_speed_10m);
-    weather.desc = WMO[w.current.weather_code] || 'Partly cloudy';
-    weather.hiC = Math.round(w.daily.temperature_2m_max[0]);
-    weather.loC = Math.round(w.daily.temperature_2m_min[0]);
+    weather = {
+      city: city || 'Local',
+      tempC: Math.round(w.current.temperature_2m),
+      hum: Math.round(w.current.relative_humidity_2m),
+      wind: Math.round(w.current.wind_speed_10m),
+      desc: WMO[w.current.weather_code] || 'Partly cloudy',
+      hiC: Math.round(w.daily.temperature_2m_max[0]),
+      loC: Math.round(w.daily.temperature_2m_min[0]),
+      loaded: true
+    };
     renderWeather();
   } catch {}
 }
@@ -865,7 +960,7 @@ async function init() {
     document.getElementById('h-cpu').textContent = tele.cpu + '%';
     document.getElementById('h-ram').textContent = tele.ram + '%';
     document.getElementById('h-bat').textContent = tele.battery.percent + '%';
-    const setR = (id, v) => { const e = document.getElementById(id); if (e) e.style.strokeDashoffset = (126 * (1 - Math.min(100, v) / 100)).toFixed(1); };
+    const setR = (id, v) => { const el = document.getElementById(id); if (el) el.style.strokeDashoffset = (126 * (1 - Math.min(100, v) / 100)).toFixed(1); };
     setR('ring-cpu', tele.cpu); setR('ring-ram', tele.ram); setR('ring-bat', tele.battery.percent);
     document.getElementById('s-cpu').textContent = tele.cpu + '%';
     document.getElementById('s-ram').textContent = tele.ram + '%';
@@ -875,10 +970,13 @@ async function init() {
     if (tele.media) {
       const m = tele.media;
       document.getElementById('md-st').textContent = m.hasSession ? (m.isPlaying ? 'Playing' : 'Paused') : 'Idle';
-      document.getElementById('md-t').textContent = m.hasSession && m.title ? m.title : 'Nothing Playing';
+      document.getElementById('md-t').textContent = m.hasSession && m.title ? m.title : 'Nothing playing';
       document.getElementById('md-a').textContent = m.hasSession && m.artist ? m.artist : 'Play Spotify, YouTube, or any media app';
-      document.getElementById('md-play').textContent = m.isPlaying ? '⏸ Pause' : '▶ Play';
-      const ab = document.getElementById('md-art'); if (ab) ab.innerHTML = m.albumArt ? `<img src="${m.albumArt}" style="width:100%;height:100%;object-fit:cover"/>` : '♪';
+      document.getElementById('md-play').textContent = m.isPlaying ? 'Pause' : 'Play';
+      document.getElementById('md-eq').classList.toggle('playing', !!m.isPlaying);
+      const ab = document.getElementById('md-art');
+      const art = safeImg(m.albumArt);
+      if (ab) ab.innerHTML = art ? `<img src="${art}" />` : icon('music', 32);
       if (m.hasSession && m.title && window.__lastLyricTrack !== m.title) {
         window.__lastLyricTrack = m.title;
         fetch(`https://lrclib.net/api/get?artist_name=${encodeURIComponent(m.artist||'')}&track_name=${encodeURIComponent(m.title)}`)
@@ -889,12 +987,11 @@ async function init() {
     }
     renderState();
 
-    // Cursor tracking for Cat Eyes
     const ew = document.getElementById('eyes');
     if (ew && tele.desktop) {
       const nx = Math.max(-1, Math.min(1, (tele.desktop.cursorX - tele.desktop.screenW / 2) / 420));
       const ny = Math.max(-1, Math.min(1, tele.desktop.cursorY / 320));
-      ew.querySelectorAll('.pupil').forEach(p => { p.style.transform = `translate(${(nx*3.5).toFixed(1)}px, ${(ny*3.5).toFixed(1)}px)`; });
+      ew.querySelectorAll('.pupil').forEach(p => { p.style.transform = `translate(${(nx*3).toFixed(1)}px, ${(ny*3).toFixed(1)}px)`; });
     }
   });
 }

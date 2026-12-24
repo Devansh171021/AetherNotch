@@ -1,4 +1,4 @@
-# AetherNotch v5.0.0 (Tauri v2)
+# AetherNotch v6.3.0 (Tauri v2)
 
 A 100% free, local-first, zero-account, MIT open-source Windows 10/11 desktop suite built with **Tauri v2 (Rust + Native DirectComposition Transparent WebView2)**.
 
@@ -18,4 +18,4 @@ npm run dev
 ```powershell
 npm run build
 ```
-Output NSIS installer: `src-tauri/target/release/bundle/nsis/AetherNotch_5.0.0_x64-setup.exe`
+Output NSIS installer: `src-tauri/target/release/bundle/nsis/AetherNotch_6.3.0_x64-setup.exe`

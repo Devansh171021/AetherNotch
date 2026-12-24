@@ -10,305 +10,273 @@
   }
   .overlay {
     width: 100%; height: 100%;
-    background:
-      radial-gradient(circle at 22% 18%, rgba(56, 189, 248, 0.14), transparent 42%),
-      radial-gradient(circle at 78% 80%, rgba(139, 92, 246, 0.16), transparent 46%),
-      rgba(6, 9, 22, 0.84);
-    backdrop-filter: blur(44px) saturate(160%);
-    display: flex; flex-direction: column; padding: 18px 28px 20px; gap: 16px;
-    animation: lpIn 0.18s cubic-bezier(0.22, 1.12, 0.36, 1);
+    background: rgba(15, 15, 14, 0.94);
+    backdrop-filter: blur(var(--blur));
+    display: flex; flex-direction: column; padding: 20px 28px; gap: 16px;
+    animation: lpIn var(--t-med) var(--ease);
   }
-  .overlay.dm-vivid { filter: saturate(1.32) contrast(1.06); }
-  .overlay.dm-oled { background: rgba(2, 3, 8, 0.94); }
-  .overlay.dm-studio { filter: contrast(1.08) brightness(1.04) saturate(0.95); }
-  .overlay.dm-cinema { filter: contrast(1.12) sepia(0.08) saturate(1.1); }
-  .overlay.dm-night { filter: sepia(0.24) brightness(0.9); }
+  body.is-light .overlay { background: rgba(246, 243, 238, 0.96); }
+  body.is-midnight .overlay { background: rgba(7, 8, 13, 0.94); }
+  .overlay.dm-vivid { filter: saturate(1.22) contrast(1.04); }
+  .overlay.dm-oled { background: rgba(8, 8, 8, 0.97); }
+  .overlay.dm-studio { filter: contrast(1.06) brightness(1.02) saturate(0.95); }
+  .overlay.dm-cinema { filter: contrast(1.08) sepia(0.06); }
+  .overlay.dm-night { filter: sepia(0.2) brightness(0.92); }
 
-  @keyframes lpIn { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: scale(1); } }
+  @keyframes lpIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* Top Search & Category Pills */
-  .top-row {
-    display: grid; grid-template-columns: 220px 1fr 220px; align-items: center; gap: 16px;
-    flex-shrink: 0;
-  }
-  .top-center { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .top-row { display: grid; grid-template-columns: 220px 1fr 220px; align-items: center; gap: 16px; flex-shrink: 0; }
+  .top-center { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .search-pill {
     width: min(440px, 100%); display: flex; align-items: center; gap: 10px;
-    padding: 9px 16px; border-radius: 99px;
-    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(148, 163, 224, 0.24);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+    height: 36px; padding: 0 12px; border-radius: 8px;
+    background: var(--card); border: 1px solid var(--border);
   }
-  .search-pill:focus-within { border-color: rgba(56, 189, 248, 0.65); background: rgba(255,255,255,0.09); }
-  .search-pill input {
-    flex: 1; border: none; background: transparent; color: var(--text); outline: none;
-    font-size: 13px; user-select: text;
-  }
+  .search-pill:focus-within { border-color: var(--accent); }
+  .search-pill input { flex: 1; border: none; background: transparent; color: var(--text); outline: none; font-size: 13px; user-select: text; }
   .search-pill input::placeholder { color: var(--muted); }
 
-  .cat-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .cat-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
   .cat-pill {
-    border: 1px solid rgba(148,163,224,0.16); background: rgba(255,255,255,0.05);
-    color: var(--muted); border-radius: 99px; padding: 5px 13px; font-size: 11px;
-    font-weight: 600; cursor: pointer; transition: all 0.14s;
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
-  .cat-pill:hover { background: rgba(255,255,255,0.12); color: var(--text); }
-  .cat-pill.active {
-    background: rgba(255,255,255,0.92); color: #0b1020; border-color: #fff;
-    box-shadow: 0 4px 14px rgba(255,255,255,0.2);
-  }
+  .cat-pill:hover { background: var(--card); color: var(--text); }
+  .cat-pill.active { background: var(--card-hi); color: var(--text); border-color: var(--border-hi); }
 
   .top-right { display: flex; justify-content: flex-end; gap: 8px; position: relative; }
   .pwr-btn {
-    border: 1px solid rgba(248,113,113,0.3); background: rgba(239,68,68,0.14); color: #fca5a5;
-    border-radius: 99px; padding: 6px 13px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid var(--border); background: var(--card); color: var(--negative);
+    border-radius: 8px; height: 32px; padding: 0 12px; font-size: 12px; font-weight: 500; cursor: pointer;
     display: inline-flex; align-items: center; gap: 6px;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
-  .pwr-btn:hover { background: rgba(239,68,68,0.28); }
+  .pwr-btn:hover { background: var(--card-hi); border-color: rgba(229, 72, 77, 0.4); }
   .cls-btn {
-    border: 1px solid rgba(148,163,224,0.22); background: rgba(255,255,255,0.06); color: var(--text);
-    width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 12px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text-2);
+    width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
   }
-  .cls-btn:hover { background: rgba(255,255,255,0.15); }
+  .cls-btn:hover { background: var(--card-hi); color: var(--text); }
   .pwr-pop {
-    position: absolute; top: 38px; right: 0; background: rgba(12,17,38,0.95);
-    border: 1px solid rgba(148,163,224,0.26); border-radius: 14px; padding: 6px;
-    display: none; flex-direction: column; gap: 2px; min-width: 148px; z-index: 80;
-    box-shadow: 0 18px 42px rgba(0,0,0,0.75);
+    position: absolute; top: 40px; right: 0; background: var(--card);
+    border: 1px solid var(--border-hi); border-radius: 10px; padding: 4px;
+    display: none; flex-direction: column; gap: 2px; min-width: 152px; z-index: 80;
+    box-shadow: var(--shadow-panel);
   }
   .pwr-pop.open { display: flex; }
   .pwr-pop button {
-    border: none; background: transparent; color: var(--text); font-size: 12px; font-weight: 600;
-    padding: 8px 11px; border-radius: 8px; text-align: left; cursor: pointer;
+    border: none; background: transparent; color: var(--text); font-size: 12px; font-weight: 400;
+    padding: 8px 10px; border-radius: 6px; text-align: left; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    transition: background var(--t-fast) var(--ease);
   }
-  .pwr-pop button:hover { background: rgba(255,255,255,0.12); }
+  .pwr-pop button:hover { background: var(--card-hi); }
 
-  /* 3-Column Stage */
   .stage {
     flex: 1; min-height: 0; display: grid;
-    grid-template-columns: 248px 1fr 248px; gap: 26px; align-items: stretch;
+    grid-template-columns: 248px 1fr 248px; gap: 24px; align-items: stretch;
   }
-  .col-side { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-right: 2px; }
+  .col-side { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
   .col-side::-webkit-scrollbar { width: 0; }
 
   .gcard {
-    background: rgba(18, 24, 52, 0.56); border: 1px solid rgba(148, 163, 224, 0.16);
-    border-radius: 20px; padding: 14px;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.08);
+    background: var(--card); border: 1px solid var(--border); box-shadow: var(--glass-hi);
+    border-radius: 12px; padding: 16px;
   }
 
-  /* Left: Calendar Card */
-  .cal-top { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; font-weight: 700; }
-  .cal-dow { color: #fb7185; letter-spacing: 0.6px; }
-  .cal-nav { display: flex; align-items: center; gap: 5px; }
+  .cal-top { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 500; }
+  .cal-dow { color: var(--accent); font-family: var(--font-mono); }
+  .cal-nav { display: flex; align-items: center; gap: 4px; }
   .cal-nb {
-    border: none; background: rgba(255,255,255,0.08); color: var(--text); width: 20px; height: 20px;
-    border-radius: 50%; cursor: pointer; font-size: 11px;
+    border: 1px solid var(--border); background: var(--bg-deep); color: var(--text-2);
+    width: 24px; height: 24px; border-radius: 6px; cursor: pointer; font-size: 12px;
   }
-  .cal-nb:hover { background: rgba(255,255,255,0.18); }
-  .cal-tm-pill {
-    padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,0.08);
-    font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
-  }
-  .cal-big-day { font-size: 40px; font-weight: 800; line-height: 1; margin: 8px 0 10px; }
-  .wk-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 9.5px; }
-  .wk-row .hd { color: var(--muted); font-weight: 700; padding-bottom: 4px; }
-  .wk-row .dy { padding: 4px 0; border-radius: 99px; font-weight: 600; }
-  .wk-row .dy.td { background: #fb7185; color: #fff; font-weight: 800; box-shadow: 0 0 12px rgba(251,113,133,0.6); }
+  .cal-nb:hover { background: var(--card-hi); color: var(--text); }
+  .cal-tm-pill { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-left: 4px; }
+  .cal-big-day { font-family: var(--font-mono); font-size: 36px; font-weight: 500; line-height: 1.05; margin: 8px 0 12px; }
+  .wk-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .wk-row .hd { color: var(--muted); font-weight: 500; padding-bottom: 4px; }
+  .wk-row .dy { padding: 4px 0; border-radius: 6px; color: var(--text-2); }
+  .wk-row .dy.td { background: var(--accent); color: var(--accent-ink); font-weight: 500; }
 
-  /* Left: Quote Inspiration Card */
   .quote-card {
-    position: relative; height: 122px; border-radius: 18px; overflow: hidden; padding: 0;
-    background:
-      radial-gradient(circle at 72% 30%, rgba(251, 191, 36, 0.85), rgba(249, 115, 22, 0.45) 38%, transparent 65%),
-      linear-gradient(155deg, #2e1065 0%, #7c2d12 52%, #1e1b4b 100%);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    display: flex; align-items: flex-end; cursor: pointer;
+    position: relative; min-height: 108px; display: flex; flex-direction: column;
+    justify-content: space-between; gap: 8px; cursor: pointer;
+    border-left: 2px solid var(--accent);
   }
-  .quote-card::after {
-    content: ""; position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.68) 100%);
-  }
-  .quote-txt {
-    position: relative; z-index: 2; padding: 12px 14px; font-size: 12px;
-    font-family: Georgia, serif; font-style: italic; color: #fff; line-height: 1.35;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.7);
-  }
+  .quote-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .quote-txt { font-size: 13px; color: var(--text); line-height: 1.5; }
   .quote-edit {
-    position: absolute; top: 8px; right: 8px; z-index: 3; width: 24px; height: 24px;
-    border-radius: 50%; border: 1px solid rgba(255,255,255,0.28); background: rgba(0,0,0,0.45);
-    color: #fff; font-size: 11px; cursor: pointer;
+    width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg-deep); color: var(--muted); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
   }
+  .quote-edit:hover { color: var(--text); border-color: var(--border-hi); }
 
-  /* Left: Media Controls Card */
-  .lm-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .lm-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
   .lm-art {
-    width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; overflow: hidden;
-    background: linear-gradient(135deg, #ec4899, #8b5cf6);
-    display: flex; align-items: center; justify-content: center; font-size: 18px; color: #fff;
-    box-shadow: 0 6px 18px rgba(236, 72, 153, 0.4);
+    width: 40px; height: 40px; border-radius: 8px; flex-shrink: 0; overflow: hidden;
+    background: var(--bg-deep); border: 1px solid var(--border); color: var(--muted);
+    display: flex; align-items: center; justify-content: center;
   }
   .lm-art img { width: 100%; height: 100%; object-fit: cover; }
   .lm-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .lm-btn {
-    border: 1px solid rgba(148,163,224,0.16); background: rgba(255,255,255,0.06); color: var(--text);
-    border-radius: 10px; padding: 7px 0; cursor: pointer; font-size: 12px;
+    border: 1px solid var(--border); background: var(--bg-deep); color: var(--text-2);
+    border-radius: 6px; height: 30px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
   }
-  .lm-btn:hover { background: rgba(255,255,255,0.15); }
+  .lm-btn:hover { background: var(--card-hi); color: var(--text); }
 
-  /* Left: Display Modes Card */
-  .dm-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 10px; font-weight: 700; letter-spacing: 0.7px; color: var(--muted); margin-bottom: 10px; }
-  .dm-bdg { padding: 2px 8px; border-radius: 99px; background: rgba(139,92,246,0.28); color: #ddd6fe; font-size: 9.5px; font-weight: 800; }
-  .dm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .dm-hdr { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+  .dm-bdg { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+  .dm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
   .dm-btn {
-    border: 1px solid rgba(148,163,224,0.14); background: rgba(255,255,255,0.05); color: var(--text);
-    border-radius: 10px; padding: 8px 4px; font-size: 10.5px; font-weight: 600; cursor: pointer; transition: all 0.14s;
+    border: 1px solid var(--border); background: var(--bg-deep); color: var(--text-2);
+    border-radius: 6px; padding: 8px 4px; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
-  .dm-btn:hover { background: rgba(255,255,255,0.12); }
-  .dm-btn.active {
-    background: linear-gradient(135deg, #6366f1, #8b5cf6); border-color: #a78bfa; color: #fff;
-    box-shadow: 0 4px 16px rgba(139,92,246,0.45);
-  }
+  .dm-btn:hover { background: var(--card-hi); color: var(--text); }
+  .dm-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 
-  /* Center: Paginated App Icon Grid */
   .center-area { display: flex; flex-direction: column; min-height: 0; justify-content: space-between; }
   .app-grid {
     flex: 1; display: grid; grid-template-columns: repeat(5, 1fr);
-    grid-auto-rows: min-content; gap: 18px 14px; padding: 12px 10px;
-    align-content: start; overflow: hidden;
+    grid-auto-rows: min-content; gap: 16px 12px; padding: 8px; align-content: start; overflow: hidden;
   }
   .app-tile {
     border: 1px solid transparent; background: transparent; color: var(--text);
-    border-radius: 16px; padding: 10px 6px; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 9px;
-    transition: transform 0.16s cubic-bezier(0.22, 1.3, 0.36, 1), background 0.14s;
+    border-radius: 12px; padding: 12px 6px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
-  .app-tile:hover { background: rgba(255,255,255,0.07); transform: translateY(-4px) scale(1.04); }
+  .app-tile:hover { background: var(--card); border-color: var(--border); }
   .sq {
-    width: 56px; height: 56px; border-radius: 15px;
-    background: linear-gradient(155deg, rgba(255,255,255,0.14), rgba(255,255,255,0.04));
-    border: 1px solid rgba(255,255,255,0.14);
-    box-shadow: 0 10px 24px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.16);
-    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px;
-    overflow: hidden;
+    width: 52px; height: 52px; border-radius: 12px;
+    background: var(--card-hi); border: 1px solid var(--border); color: var(--text-2);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono); font-weight: 500; font-size: 14px; overflow: hidden;
   }
-  .sq img { width: 38px; height: 38px; object-fit: contain; }
+  .sq img { width: 32px; height: 32px; object-fit: contain; }
   .app-tile span {
-    font-size: 11px; font-weight: 500; text-align: center; max-width: 104px;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.92;
+    font-size: 12px; font-weight: 400; text-align: center; max-width: 104px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2);
   }
-  .pager { display: flex; justify-content: center; gap: 8px; padding-top: 8px; }
+  .app-tile:hover span { color: var(--text); }
+  .pager { display: flex; justify-content: center; gap: 6px; padding-top: 8px; }
   .pdot {
-    width: 7px; height: 7px; border-radius: 99px; border: none; padding: 0;
-    background: rgba(255,255,255,0.28); cursor: pointer; transition: all 0.16s;
+    width: 8px; height: 6px; border-radius: 3px; border: none; padding: 0;
+    background: var(--border-hi); cursor: pointer;
+    transition: width var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
   }
-  .pdot.active { width: 20px; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.5); }
+  .pdot.active { width: 20px; background: var(--accent); }
 
-  /* Right: Analog + Digital Clock */
   .r-clk { display: flex; align-items: center; gap: 12px; }
-  .r-lbl { font-size: 9.5px; font-weight: 800; letter-spacing: 0.8px; color: #fb923c; text-transform: uppercase; }
-  .r-time { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
-  .r-time small { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .r-lbl { font-size: 12px; font-weight: 500; color: var(--accent); }
+  .r-time { font-family: var(--font-mono); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .r-time small { font-size: 12px; color: var(--muted); }
 
-  /* Right: System Pulse Bars */
-  .pulse-row { display: flex; flex-direction: column; gap: 9px; margin-top: 8px; }
-  .p-line { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 600; margin-bottom: 4px; }
-  .p-track { height: 5px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
-  .p-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
-  .p-cpu { background: linear-gradient(90deg, #06b6d4, #3b82f6); }
-  .p-ram { background: linear-gradient(90deg, #6366f1, #a855f7); }
-  .p-disk { background: linear-gradient(90deg, #10b981, #34d399); }
+  .pulse-row { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  .p-line { display: flex; justify-content: space-between; font-size: 12px; font-weight: 400; margin-bottom: 4px; color: var(--text-2); }
+  .p-line span:last-child { font-family: var(--font-mono); color: var(--text); }
+  .p-track { height: 4px; border-radius: 2px; background: var(--border-hi); overflow: hidden; }
+  .p-fill { height: 100%; border-radius: 2px; background: var(--accent); transition: width var(--t-med) var(--ease); }
+  .p-fill.ram { background: var(--text-2); }
+  .p-fill.disk { background: var(--positive); }
 
-  /* Right: Quick Access */
   .qa-row { display: flex; gap: 8px; margin-top: 8px; }
   .qa-sq {
-    width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(148,163,224,0.18);
-    background: rgba(255,255,255,0.06); color: var(--text); cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; overflow: hidden; font-size: 13px;
+    width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg-deep); color: var(--text-2); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; overflow: hidden; font-size: 12px;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
   }
-  .qa-sq:hover { background: rgba(255,255,255,0.15); transform: translateY(-2px); }
-  .qa-sq img { width: 22px; height: 22px; object-fit: contain; }
+  .qa-sq:hover { background: var(--card-hi); color: var(--text); }
+  .qa-sq img { width: 20px; height: 20px; object-fit: contain; }
 
-  /* Right: 2x2 Power/System Tiles */
-  .sys-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .sys-2x2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .sys-btn {
-    border: 1px solid rgba(148,163,224,0.16); background: rgba(18, 24, 52, 0.56);
-    border-radius: 16px; padding: 13px 8px; color: var(--text); cursor: pointer;
+    border: 1px solid var(--border); background: var(--card); border-radius: 12px;
+    padding: 12px 8px; color: var(--text-2); cursor: pointer;
     display: flex; flex-direction: column; align-items: center; gap: 6px;
-    font-size: 11px; font-weight: 600; transition: all 0.14s;
+    font-size: 12px; font-weight: 500;
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
-  .sys-btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(203,213,255,0.3); }
+  .sys-btn:hover { background: var(--card-hi); color: var(--text); border-color: var(--border-hi); }
 </style>
 </head>
 <body>
   <div class="overlay" id="overlay">
-    <!-- Top Bar -->
     <div class="top-row">
-      <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-weight:600">
+      <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);font-weight:500">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--accent)"></span>
         <span id="u-name">Launchpad</span>
       </div>
       <div class="top-center">
         <div class="search-pill">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="q-inp" placeholder="Search apps..." />
+          <span id="lp-srch-ico" style="color:var(--muted);display:inline-flex"></span>
+          <input id="q-inp" placeholder="Search" />
         </div>
         <div class="cat-bar" id="cat-bar"></div>
       </div>
       <div class="top-right">
-        <button class="pwr-btn" id="btn-pwr">⏻ Power</button>
-        <button class="cls-btn" id="btn-cls" title="Close Launchpad (Esc)">✕</button>
+        <button class="pwr-btn" id="btn-pwr"><span data-ico="power"></span><span>Power</span></button>
+        <button class="cls-btn" id="btn-cls" title="Close"></button>
         <div class="pwr-pop" id="pwr-pop">
-          <button data-pa="lock">🔒 Lock</button>
-          <button data-pa="signout">↪ Sign out</button>
-          <button data-pa="sleep">🌙 Sleep</button>
-          <button data-pa="restart">↻ Restart</button>
-          <button data-pa="shutdown" style="color:#fca5a5">⏻ Shut down</button>
+          <button data-pa="lock"><span data-ico="lock"></span><span>Lock</span></button>
+          <button data-pa="signout"><span data-ico="logout"></span><span>Sign out</span></button>
+          <button data-pa="sleep"><span data-ico="moon"></span><span>Sleep</span></button>
+          <button data-pa="restart"><span data-ico="refresh"></span><span>Restart</span></button>
+          <button data-pa="shutdown" style="color:var(--negative)"><span data-ico="power"></span><span>Shut down</span></button>
         </div>
       </div>
     </div>
 
-    <!-- Main 3-Column Stage -->
     <div class="stage">
-      <!-- LEFT SIDEBAR -->
       <div class="col-side">
         <div class="gcard">
           <div class="cal-top">
-            <span class="cal-dow" id="cal-dow">WED DEC</span>
+            <span class="cal-dow" id="cal-dow">---</span>
             <div class="cal-nav">
               <button class="cal-nb" id="cal-prev">‹</button>
               <button class="cal-nb" id="cal-next">›</button>
-              <span class="cal-tm-pill" id="cal-tm">22:42</span>
+              <span class="cal-tm-pill" id="cal-tm">--:--</span>
             </div>
           </div>
-          <div class="cal-big-day" id="cal-big">9</div>
+          <div class="cal-big-day" id="cal-big">--</div>
           <div class="wk-row" id="cal-wk"></div>
         </div>
 
         <div class="gcard quote-card" id="quote-card" title="Click to shuffle quote">
-          <button class="quote-edit" id="btn-q-edit" title="Edit quote">✎</button>
-          <div class="quote-txt" id="quote-txt">"Stay hungry, stay foolish."</div>
+          <div class="quote-hdr"><span>Quote</span><button class="quote-edit" id="btn-q-edit" title="Edit quote"></button></div>
+          <div class="quote-txt" id="quote-txt">Stay hungry, stay foolish.</div>
         </div>
 
         <div class="gcard">
           <div class="lm-top">
-            <div class="lm-art" id="lm-art">♫</div>
+            <div class="lm-art" id="lm-art"></div>
             <div style="min-width:0;flex:1">
-              <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="lm-t">Not Playing</div>
-              <div style="font-size:10px;color:var(--muted)" id="lm-a">Media Controls</div>
+              <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="lm-t">Not playing</div>
+              <div style="font-size:12px;color:var(--muted)" id="lm-a">Media</div>
             </div>
           </div>
           <div class="lm-btns">
-            <button class="lm-btn" id="lm-prev">⏮</button>
-            <button class="lm-btn" id="lm-pp">▶</button>
-            <button class="lm-btn" id="lm-next">⏭</button>
+            <button class="lm-btn" id="lm-prev" title="Previous"></button>
+            <button class="lm-btn" id="lm-pp" title="Play or pause"></button>
+            <button class="lm-btn" id="lm-next" title="Next"></button>
           </div>
         </div>
 
         <div class="gcard">
-          <div class="dm-hdr"><span>◐ DISPLAY MODES</span><span class="dm-bdg" id="dm-bdg">OLED</span></div>
+          <div class="dm-hdr"><span>Display mode</span><span class="dm-bdg" id="dm-bdg">Standard</span></div>
           <div class="dm-grid" id="dm-grid">
             <button class="dm-btn" data-dm="standard">Standard</button>
             <button class="dm-btn" data-dm="vivid">Vivid</button>
-            <button class="dm-btn active" data-dm="oled">OLED</button>
+            <button class="dm-btn" data-dm="oled">OLED</button>
             <button class="dm-btn" data-dm="studio">Studio</button>
             <button class="dm-btn" data-dm="cinema">Cinema</button>
             <button class="dm-btn" data-dm="night">Night</button>
@@ -316,65 +284,72 @@
         </div>
       </div>
 
-      <!-- CENTER PAGINATED LAUNCHPAD GRID -->
       <div class="center-area" id="center-area">
         <div class="app-grid" id="app-grid"></div>
         <div class="pager" id="pager"></div>
       </div>
 
-      <!-- RIGHT SIDEBAR -->
       <div class="col-side">
         <div class="gcard r-clk">
-          <svg width="58" height="58" viewBox="0 0 100 100" id="r-analog">
-            <circle cx="50" cy="50" r="46" fill="rgba(0,0,0,0.3)" stroke="rgba(148,163,224,0.28)" stroke-width="2"/>
-            <line id="rh" x1="50" y1="50" x2="50" y2="26" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
-            <line id="rm" x1="50" y1="50" x2="50" y2="18" stroke="rgba(255,255,255,0.85)" stroke-width="3" stroke-linecap="round"/>
-            <line id="rs" x1="50" y1="56" x2="50" y2="14" stroke="#fb7185" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="50" cy="50" r="3.5" fill="#fb7185"/>
+          <svg width="56" height="56" viewBox="0 0 100 100" id="r-analog">
+            <circle cx="50" cy="50" r="46" fill="var(--bg-deep)" stroke="var(--border-hi)" stroke-width="2"/>
+            <line id="rh" x1="50" y1="50" x2="50" y2="26" stroke="var(--text)" stroke-width="4" stroke-linecap="round"/>
+            <line id="rm" x1="50" y1="50" x2="50" y2="18" stroke="var(--text-2)" stroke-width="3" stroke-linecap="round"/>
+            <line id="rs" x1="50" y1="56" x2="50" y2="14" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="50" cy="50" r="3" fill="var(--accent)"/>
           </svg>
           <div>
-            <div class="r-lbl" id="r-greet">EVENING</div>
-            <div class="r-time" id="r-time">22:42<small>:27</small></div>
-            <div style="font-size:10.5px;color:var(--muted)" id="r-day">Wednesday</div>
+            <div class="r-lbl" id="r-greet">Today</div>
+            <div class="r-time" id="r-time">--:--<small>:--</small></div>
+            <div style="font-size:12px;color:var(--muted)" id="r-day">---</div>
           </div>
         </div>
 
         <div class="gcard">
-          <div class="dm-hdr" style="margin-bottom:4px"><span>⊡ SYSTEM PULSE</span></div>
+          <div class="dm-hdr" style="margin-bottom:4px"><span>System pulse</span></div>
           <div class="pulse-row">
-            <div><div class="p-line"><span>CPU</span><span id="p-cpu-v">0%</span></div><div class="p-track"><div class="p-fill p-cpu" id="p-cpu-b" style="width:12%"></div></div></div>
-            <div><div class="p-line"><span>Memory</span><span id="p-ram-v">0%</span></div><div class="p-track"><div class="p-fill p-ram" id="p-ram-b" style="width:45%"></div></div></div>
-            <div><div class="p-line"><span>Storage</span><span id="p-dsk-v">0%</span></div><div class="p-track"><div class="p-fill p-disk" id="p-dsk-b" style="width:62%"></div></div></div>
+            <div><div class="p-line"><span>CPU</span><span id="p-cpu-v">--%</span></div><div class="p-track"><div class="p-fill" id="p-cpu-b" style="width:0%"></div></div></div>
+            <div><div class="p-line"><span>Memory</span><span id="p-ram-v">--%</span></div><div class="p-track"><div class="p-fill ram" id="p-ram-b" style="width:0%"></div></div></div>
+            <div><div class="p-line"><span>Storage</span><span id="p-dsk-v">--%</span></div><div class="p-track"><div class="p-fill disk" id="p-dsk-b" style="width:0%"></div></div></div>
           </div>
         </div>
 
         <div class="gcard">
-          <div class="p-line" style="margin-bottom:6px"><span>🔋 Battery</span><span id="p-bat-v">100%</span></div>
-          <div class="p-track"><div class="p-fill p-disk" id="p-bat-b" style="width:100%"></div></div>
+          <div class="p-line" style="margin-bottom:8px"><span>Battery</span><span id="p-bat-v">--%</span></div>
+          <div class="p-track"><div class="p-fill disk" id="p-bat-b" style="width:0%"></div></div>
         </div>
 
         <div class="gcard">
-          <div class="dm-hdr" style="margin-bottom:2px"><span>☆ QUICK ACCESS</span></div>
+          <div class="dm-hdr" style="margin-bottom:4px"><span>Quick access</span></div>
           <div class="qa-row" id="qa-row"></div>
         </div>
 
         <div class="sys-2x2">
-          <button class="sys-btn" id="sb-set"><span>⚙</span><span>Settings</span></button>
-          <button class="sys-btn" id="sb-files"><span>📁</span><span>Files</span></button>
-          <button class="sys-btn" data-pa="lock"><span>🔒</span><span>Lock</span></button>
-          <button class="sys-btn" data-pa="sleep"><span>🌙</span><span>Sleep</span></button>
+          <button class="sys-btn" id="sb-set"><span data-ico="settings"></span><span>Settings</span></button>
+          <button class="sys-btn" id="sb-files"><span data-ico="folder"></span><span>Files</span></button>
+          <button class="sys-btn" data-pa="lock"><span data-ico="lock"></span><span>Lock</span></button>
+          <button class="sys-btn" data-pa="sleep"><span data-ico="moon"></span><span>Sleep</span></button>
         </div>
       </div>
     </div>
   </div>
 
 <script type="module">
-import { invoke, listen, applyTheme } from './shared/bridge.js';
+import { invoke, listen, applyTheme, esc, safeImg, icon } from './shared/bridge.js';
 
-const CATS = ['All', 'Pinned', 'Browsers', 'Dev & AI', 'Social', 'Media', 'Tools', 'Library'];
+document.getElementById('lp-srch-ico').innerHTML = icon('search', 14);
+document.getElementById('btn-cls').innerHTML = icon('x', 14);
+document.getElementById('btn-q-edit').innerHTML = icon('edit', 12);
+document.getElementById('lm-art').innerHTML = icon('music', 16);
+document.getElementById('lm-prev').innerHTML = icon('prev', 14);
+document.getElementById('lm-pp').innerHTML = icon('play', 14);
+document.getElementById('lm-next').innerHTML = icon('next', 14);
+document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = icon(el.dataset.ico, 14); });
+
+const CATS = ['All', 'Pinned', 'Browsers', 'Dev', 'Social', 'Media', 'Tools', 'Library'];
 const CAT_RULES = {
   'Browsers': /chrome|edge|firefox|brave|opera|arc|browser|tor/i,
-  'Dev & AI': /code|studio|git|python|node|terminal|powershell|cmd|docker|wsl|rust|cursor|postman|chatgpt|claude|copilot|antigravity|deepseek|gemini/i,
+  'Dev': /code|studio|git|python|node|terminal|powershell|cmd|docker|wsl|rust|cursor|postman|chatgpt|claude|copilot|antigravity|deepseek|gemini/i,
   'Social': /whatsapp|discord|telegram|slack|teams|zoom|skype|mail|outlook|signal/i,
   'Media': /spotify|vlc|music|video|photo|obs|premiere|photoshop|blender|capcut|audacity|itunes|netflix|media|audiorelay/i,
   'Tools': /settings|control|task|registry|device|disk|monitor|explorer|snip|calc|notepad|zip|winrar|7-zip|everything|aethernotch|defender|cloudflare|command/i
@@ -386,20 +361,10 @@ const QUOTES = [
   'Focus is saying no to a hundred good ideas.',
   'Design is how it works.'
 ];
-const TINT_GRAD = [
-  'linear-gradient(145deg,#1e3a8a,#3b82f6)',
-  'linear-gradient(145deg,#4c1d95,#8b5cf6)',
-  'linear-gradient(145deg,#0f766e,#14b8a6)',
-  'linear-gradient(145deg,#9d174d,#ec4899)',
-  'linear-gradient(145deg,#1e293b,#475569)',
-  'linear-gradient(145deg,#7c2d12,#f97316)'
-];
 
 let cfg = null, wp = null, catalog = [], dockApps = [], pinnedSet = new Set();
 let activeCat = 'All', filterQ = '', page = 0, calDayOff = 0, qIdx = 0;
 const PER_PAGE = 20;
-
-const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
 function classify(item) {
   for (const [c, rx] of Object.entries(CAT_RULES)) {
@@ -435,7 +400,7 @@ function filteredItems() {
 
 function renderCatBar() {
   const bar = document.getElementById('cat-bar');
-  bar.innerHTML = CATS.map(c => `<button class="cat-pill ${activeCat===c?'active':''}" data-cat="${c}">${c}</button>`).join('');
+  bar.innerHTML = CATS.map(c => `<button class="cat-pill ${activeCat===c?'active':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
   bar.querySelectorAll('[data-cat]').forEach(b => {
     b.onclick = () => { activeCat = b.dataset.cat; page = 0; renderCatBar(); renderGrid(); };
   });
@@ -455,21 +420,16 @@ function renderGrid() {
   const grid = document.getElementById('app-grid');
 
   grid.innerHTML = slice.map((it, i) => {
-    const bg = TINT_GRAD[(i + page * 3) % TINT_GRAD.length];
-    const ico = it.icon
-      ? `<img src="${it.icon}" />`
-      : `<span style="color:#fff">${esc(it.name.slice(0, 2).toUpperCase())}</span>`;
-    return `<button class="app-tile" data-ai="${i}">
-      <div class="sq" style="${it.icon?'':`background:${bg}`}">${ico}</div>
-      <span>${esc(it.name)}</span>
-    </button>`;
-  }).join('') || `<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:48px;font-size:13px">No matching apps found</div>`;
+    const icoUrl = safeImg(it.icon);
+    const ico = icoUrl ? `<img src="${icoUrl}" />` : esc(it.name.slice(0, 2).toUpperCase());
+    return `<button class="app-tile" data-ai="${i}"><div class="sq">${ico}</div><span>${esc(it.name)}</span></button>`;
+  }).join('') || `<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:48px;font-size:13px">No matching apps</div>`;
 
   grid.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => launch(slice[+b.dataset.ai]));
 
   const pager = document.getElementById('pager');
   pager.innerHTML = totalPages > 1
-    ? Array.from({ length: totalPages }, (_, p) => `<button class="pdot ${p===page?'active':''}" data-pg="${p}"></button>`).join('')
+    ? Array.from({ length: totalPages }, (_, p) => `<button class="pdot ${p===page?'active':''}" data-pg="${p}" aria-label="Page ${p+1}"></button>`).join('')
     : '';
   pager.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { page = +b.dataset.pg; renderGrid(); });
 }
@@ -478,8 +438,11 @@ function renderQuickAccess() {
   const row = document.getElementById('qa-row');
   const pins = dockApps.slice(0, 4);
   row.innerHTML = pins.length
-    ? pins.map((a, i) => `<button class="qa-sq" data-qi="${i}" title="${esc(a.title)}">${a.icon?`<img src="${a.icon}"/>`:esc((a.title||'A').slice(0,1))}</button>`).join('')
-    : `<button class="qa-sq" id="qa-exp">📁</button><button class="qa-sq" id="qa-term">⌘</button>`;
+    ? pins.map((a, i) => {
+        const icoUrl = safeImg(a.icon);
+        return `<button class="qa-sq" data-qi="${i}" title="${esc(a.title)}">${icoUrl?`<img src="${icoUrl}"/>`:esc((a.title||'A').slice(0,1))}</button>`;
+      }).join('')
+    : `<button class="qa-sq" id="qa-exp" title="Files">${icon('folder', 14)}</button><button class="qa-sq" id="qa-term" title="Terminal">${icon('terminal', 14)}</button>`;
   row.querySelectorAll('[data-qi]').forEach(b => b.onclick = () => {
     const a = pins[+b.dataset.qi];
     invoke('hide_floating_panels');
@@ -495,7 +458,7 @@ function updateClocks() {
   const now = new Date();
   const h = now.getHours(), m = String(now.getMinutes()).padStart(2, '0'), s = String(now.getSeconds()).padStart(2, '0');
   const hh = String(h).padStart(2, '0');
-  document.getElementById('r-greet').textContent = h < 12 ? 'MORNING' : (h < 18 ? 'AFTERNOON' : 'EVENING');
+  document.getElementById('r-greet').textContent = h < 12 ? 'Morning' : (h < 18 ? 'Afternoon' : 'Evening');
   document.getElementById('r-time').innerHTML = `${hh}:${m}<small>:${s}</small>`;
   document.getElementById('r-day').textContent = now.toLocaleDateString([], { weekday: 'long' });
   document.getElementById('cal-tm').textContent = `${hh}:${m}`;
@@ -505,9 +468,8 @@ function updateClocks() {
   document.getElementById('rm').setAttribute('transform', `rotate(${min * 6} 50 50)`);
   document.getElementById('rs').setAttribute('transform', `rotate(${sec * 6} 50 50)`);
 
-  // Calendar week strip
   const ref = new Date(now.getFullYear(), now.getMonth(), now.getDate() + calDayOff * 7);
-  document.getElementById('cal-dow').textContent = ref.toLocaleDateString([], { weekday: 'short', month: 'short' }).replace(',', '').toUpperCase();
+  document.getElementById('cal-dow').textContent = ref.toLocaleDateString([], { weekday: 'short', month: 'short' }).replace(',', '');
   document.getElementById('cal-big').textContent = ref.getDate();
   const monShift = (ref.getDay() + 6) % 7;
   const mon = new Date(ref); mon.setDate(ref.getDate() - monShift);
@@ -522,13 +484,14 @@ function updateClocks() {
 }
 
 function applyDisplayMode(dm) {
+  const cur = dm || 'standard';
   const ov = document.getElementById('overlay');
-  ov.className = 'overlay' + (dm && dm !== 'standard' ? ' dm-' + dm : '');
-  document.getElementById('dm-bdg').textContent = (dm || 'standard').toUpperCase();
-  document.querySelectorAll('.dm-btn').forEach(b => b.classList.toggle('active', b.dataset.dm === dm));
+  ov.className = 'overlay' + (cur !== 'standard' ? ' dm-' + cur : '');
+  const labels = { standard: 'Standard', vivid: 'Vivid', oled: 'OLED', studio: 'Studio', cinema: 'Cinema', night: 'Night' };
+  document.getElementById('dm-bdg').textContent = labels[cur] || cur;
+  document.querySelectorAll('.dm-btn').forEach(b => b.classList.toggle('active', b.dataset.dm === cur));
 }
 
-// Display modes
 document.querySelectorAll('.dm-btn').forEach(btn => {
   btn.onclick = () => {
     const dm = btn.dataset.dm;
@@ -538,7 +501,6 @@ document.querySelectorAll('.dm-btn').forEach(btn => {
   };
 });
 
-// Events
 document.getElementById('btn-cls').onclick = () => invoke('hide_floating_panels');
 document.getElementById('sb-set').onclick = () => { invoke('hide_floating_panels'); invoke('open_settings'); };
 document.getElementById('sb-files').onclick = () => { invoke('hide_floating_panels'); invoke('run_system_tool', { tool: 'explorer' }); };
@@ -549,20 +511,19 @@ document.getElementById('lm-pp').onclick = () => invoke('media_action', { action
 document.getElementById('lm-next').onclick = () => invoke('media_action', { action: 'next' });
 
 document.getElementById('quote-card').onclick = e => {
-  if (e.target.id === 'btn-q-edit') return;
+  if (e.target.closest('#btn-q-edit')) return;
   qIdx = (qIdx + 1) % QUOTES.length;
-  document.getElementById('quote-txt').textContent = `"${QUOTES[qIdx]}"`;
+  document.getElementById('quote-txt').textContent = QUOTES[qIdx];
 };
 document.getElementById('btn-q-edit').onclick = e => {
   e.stopPropagation();
-  const next = prompt('Enter your desktop quote:', cfg?.quoteText || QUOTES[0]);
+  const next = prompt('Enter desktop quote:', cfg?.quoteText || QUOTES[0]);
   if (next && next.trim()) {
-    document.getElementById('quote-txt').textContent = `"${next.trim()}"`;
+    document.getElementById('quote-txt').textContent = next.trim();
     if (cfg) { cfg.quoteText = next.trim(); invoke('save_config', { cfg }); }
   }
 };
 
-// Wheel paging in center area
 document.getElementById('center-area').addEventListener('wheel', e => {
   const totalPages = Math.max(1, Math.ceil(filteredItems().length / PER_PAGE));
   if (e.deltaY > 0 && page < totalPages - 1) { page++; renderGrid(); }
@@ -605,17 +566,18 @@ async function refreshData() {
   } catch {}
 }
 
+updateClocks();
 async function init() {
   cfg = await invoke('get_config');
   wp = await invoke('get_wallpaper_info');
   applyTheme(cfg, wp);
-  if (cfg.quoteText) document.getElementById('quote-txt').textContent = `"${cfg.quoteText}"`;
-  applyDisplayMode(cfg.displayMode || 'oled');
+  if (cfg.quoteText) document.getElementById('quote-txt').textContent = cfg.quoteText;
+  applyDisplayMode(cfg.displayMode || 'standard');
   updateClocks();
   setInterval(updateClocks, 1000);
   refreshData();
 
-  listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); applyDisplayMode(cfg.displayMode || 'oled'); });
+  listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); applyDisplayMode(cfg.displayMode || 'standard'); });
   listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); });
   listen('telemetry', e => {
     const t = e.payload;
@@ -627,15 +589,16 @@ async function init() {
     document.getElementById('p-dsk-v').textContent = dsk + '%';
     document.getElementById('p-dsk-b').style.width = dsk + '%';
     if (t.battery) {
-      document.getElementById('p-bat-v').textContent = t.battery.percent + (t.battery.charging ? '% ⚡' : '%');
+      document.getElementById('p-bat-v').textContent = t.battery.percent + (t.battery.charging ? '% chg' : '%');
       document.getElementById('p-bat-b').style.width = t.battery.percent + '%';
     }
     const m = t.media;
     if (m && m.hasSession && m.title) {
       document.getElementById('lm-t').textContent = m.title;
       document.getElementById('lm-a').textContent = m.artist || 'Playing';
-      document.getElementById('lm-pp').textContent = m.isPlaying ? '⏸' : '▶';
-      document.getElementById('lm-art').innerHTML = m.albumArt ? `<img src="${m.albumArt}"/>` : '♫';
+      document.getElementById('lm-pp').innerHTML = icon(m.isPlaying ? 'pause' : 'play', 14);
+      const art = safeImg(m.albumArt);
+      document.getElementById('lm-art').innerHTML = art ? `<img src="${art}"/>` : icon('music', 16);
     }
   });
   listen('panel-opened', e => {
