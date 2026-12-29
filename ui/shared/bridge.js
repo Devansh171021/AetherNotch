@@ -3,6 +3,72 @@ export const invoke = (cmd, args = {}) => tauri.core.invoke(cmd, args);
 export const listen = (ev, cb) => tauri.event.listen(ev, cb);
 export const getWin = () => tauri.window.getCurrentWindow();
 
+export const SKINS = [
+  {
+    id: 'dark', label: 'Warm Graphite', desc: 'Charcoal, cream ink, ember',
+    isLight: false, accent: '#e87a35', surfRgb: [20, 19, 18], sceneId: 0,
+    swatchCss: 'radial-gradient(circle at 30% 25%, #e87a35 0%, #3a261c 42%, #141312 100%)',
+  },
+  {
+    id: 'obsidian', label: 'Obsidian', desc: 'Neutral pure dark hairline',
+    isLight: false, accent: '#f2f2f2', surfRgb: [14, 14, 15], sceneId: 0,
+    swatchCss: 'radial-gradient(circle at 32% 28%, #5a5a5e 0%, #1c1c1e 48%, #09090a 100%)',
+  },
+  {
+    id: 'midnight', label: 'Ink Midnight', desc: 'Deep slate-indigo calm',
+    isLight: false, accent: '#6c8cff', surfRgb: [11, 13, 20], sceneId: 0,
+    swatchCss: 'radial-gradient(circle at 32% 28%, #6c8cff 0%, #1a2138 48%, #07080d 100%)',
+  },
+  {
+    id: 'light', label: 'Paper Light', desc: 'Warm ivory and soft ink',
+    isLight: true, accent: '#d96b27', surfRgb: [246, 243, 238], sceneId: 0,
+    swatchCss: 'radial-gradient(circle at 30% 25%, #ffffff 0%, #f1e9dc 55%, #d96b27 100%)',
+  },
+  {
+    id: 'daylight', label: 'Daylight', desc: 'Fresh sky, emerald & gold',
+    isLight: true, accent: '#23803a', surfRgb: [244, 249, 241], sceneId: 1,
+    swatchCss: 'linear-gradient(180deg, #4da3ff 0%, #9cd4ff 48%, #52b034 52%, #23803a 100%)',
+  },
+  {
+    id: 'liquid', label: 'Liquid Pearl', desc: 'Iridescent frosted glass',
+    isLight: true, accent: '#5b6cf9', surfRgb: [243, 245, 252], sceneId: 2,
+    swatchCss: 'linear-gradient(135deg, #c7f0ff 0%, #e4d8ff 46%, #ffd6eb 78%, #5b6cf9 100%)',
+  },
+  {
+    id: 'synthwave', label: 'Synthwave', desc: 'Sunset plum, magenta & cyan',
+    isLight: false, accent: '#ff4fd8', surfRgb: [18, 10, 36], sceneId: 3,
+    swatchCss: 'linear-gradient(180deg, #1b0b3b 0%, #7a1f7a 42%, #ff9b42 60%, #120a24 62%, #38e8ff 100%)',
+  },
+  {
+    id: 'sakura', label: 'Sakura', desc: 'Soft blush and rose ink',
+    isLight: true, accent: '#d9487a', surfRgb: [255, 245, 247], sceneId: 4,
+    swatchCss: 'linear-gradient(180deg, #fff5f7 0%, #ffc7d8 56%, #d9487a 100%)',
+  },
+  {
+    id: 'brutalist', label: 'Brutalist', desc: 'Crisp paper & hard ink edge',
+    isLight: true, accent: '#ffd83a', surfRgb: [255, 253, 245], sceneId: 0,
+    swatchCss: 'conic-gradient(from 45deg, #ffd83a 0 40%, #fffdf5 40% 72%, #e5484d 72% 88%, #141312 88% 100%)',
+  },
+  {
+    id: 'terminal', label: 'Terminal', desc: 'Phosphor green CRT mono',
+    isLight: false, accent: '#39ff88', surfRgb: [8, 15, 10], sceneId: 5,
+    swatchCss: 'radial-gradient(circle at 38% 36%, #39ff88 0%, #0d331d 38%, #050a06 100%)',
+  },
+  {
+    id: 'deepspace', label: 'Deep Space', desc: 'Cosmic violet & aurora cyan',
+    isLight: false, accent: '#5ce1e6', surfRgb: [10, 9, 24], sceneId: 6,
+    swatchCss: 'radial-gradient(circle at 70% 30%, #5ce1e6 0%, #3d2c8d 42%, #06050f 100%)',
+  },
+];
+
+export const SKIN_MAP = Object.fromEntries(SKINS.map(s => [s.id, s]));
+
+export function getSkin(mode, wp) {
+  let id = mode || 'dark';
+  if (id === 'auto') id = (wp && wp.path && wp.isLight) ? 'light' : 'dark';
+  return SKIN_MAP[id] || SKIN_MAP.dark;
+}
+
 export function esc(s) {
   return String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -73,6 +139,7 @@ const ICONS = {
   video: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="m22 8-6 4 6 4V8z"/>',
   circle: '<circle cx="12" cy="12" r="9"/>',
   terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+  palette: '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"/>',
   chevLeft: '<polyline points="15 18 9 12 15 6"/>',
   chevRight: '<polyline points="9 18 15 12 9 6"/>',
 };
@@ -98,28 +165,63 @@ function relativeLuminance(r, g, b) {
   return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
 }
 
+export function transitionTheme(evt, applyFn) {
+  const root = document.documentElement;
+  let rx = '50%', ry = '50%';
+  if (evt && typeof evt.clientX === 'number' && typeof evt.clientY === 'number') {
+    rx = `${Math.round(evt.clientX)}px`;
+    ry = `${Math.round(evt.clientY)}px`;
+  } else if (evt && evt.currentTarget && evt.currentTarget.getBoundingClientRect) {
+    const b = evt.currentTarget.getBoundingClientRect();
+    rx = `${Math.round(b.left + b.width / 2)}px`;
+    ry = `${Math.round(b.top + b.height / 2)}px`;
+  }
+  root.style.setProperty('--rx', rx);
+  root.style.setProperty('--ry', ry);
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduced && typeof document.startViewTransition === 'function') {
+    document.startViewTransition(() => { applyFn(); });
+  } else {
+    applyFn();
+  }
+}
+
+export function applySkinSelection(cfg, skinId) {
+  if (!cfg) return cfg;
+  const skin = SKIN_MAP[skinId];
+  cfg.themeMode = skinId;
+  if (skin) {
+    cfg.accentSource = 'custom';
+    cfg.customAccentHex = skin.accent;
+    cfg.edgeLightColor = skin.accent;
+    cfg.tintHex = '';
+  }
+  return cfg;
+}
+
 export function applyTheme(cfg, wp) {
   if (!cfg) return;
 
-  const mode = cfg.themeMode || 'dark';
-  let resolved = mode;
-  if (mode === 'auto') resolved = (wp && wp.path && wp.isLight) ? 'light' : 'dark';
-  const isLight = resolved === 'light';
-  const isMidnight = resolved === 'midnight';
-  const isObsidian = resolved === 'obsidian';
+  const skin = getSkin(cfg.themeMode, wp);
+  const isLight = skin.isLight;
+  const isMidnight = skin.id === 'midnight';
+  const isObsidian = skin.id === 'obsidian';
+
+  document.body.dataset.skin = skin.id;
   document.body.classList.toggle('is-light', isLight);
   document.body.classList.toggle('is-midnight', isMidnight);
   document.body.classList.toggle('is-obsidian', isObsidian);
   document.body.classList.toggle('is-dark', !isLight && !isMidnight && !isObsidian);
 
-  let accent = cfg.customAccentHex || '#e87a35';
+  let accent = cfg.customAccentHex || skin.accent;
   if (cfg.accentSource === 'wallpaper' && wp && wp.accentHex) accent = wp.accentHex;
-  else if (cfg.accentSource === 'windows') accent = (wp && wp.winAccentHex) ? wp.winAccentHex : '#e87a35';
+  else if (cfg.accentSource === 'windows') accent = (wp && wp.winAccentHex) ? wp.winAccentHex : skin.accent;
 
   const [ar, ag, ab] = hexToRgb(accent);
   const lum = relativeLuminance(ar, ag, ab);
   const accentInk = lum > 0.35 ? '#141312' : '#fdfbf8';
   document.documentElement.style.setProperty('--accent', accent);
+  document.documentElement.style.setProperty('--accent-rgb', `${ar}, ${ag}, ${ab}`);
   document.documentElement.style.setProperty('--accent-ink', accentInk);
   document.documentElement.style.setProperty('--accent-soft', `rgba(${ar},${ag},${ab},0.14)`);
 
@@ -131,16 +233,18 @@ export function applyTheme(cfg, wp) {
   document.documentElement.style.setProperty('--edge-dur', edgeDur);
 
   const mat = cfg.materialMode || 'liquid';
+  const minFloor = isLight ? 0.86 : 0.84;
   const baseOp = mat === 'solid'
     ? 0.99
     : mat === 'liquid'
-      ? Math.max(0.84, Math.min(0.95, ((cfg.glassOpacity || 88) + 4) / 100))
-      : Math.max(0.86, Math.min(0.96, ((cfg.glassOpacity || 90) + 2) / 100));
-  let surfRgb = isLight ? [246, 243, 238] : (isMidnight ? [11, 13, 20] : (isObsidian ? [14, 14, 15] : [18, 17, 16]));
+      ? Math.max(minFloor, Math.min(0.96, ((cfg.glassOpacity || 88) + 4) / 100))
+      : Math.max(minFloor + 0.02, Math.min(0.97, ((cfg.glassOpacity || 90) + 2) / 100));
+  let surfRgb = skin.surfRgb.slice();
   if (cfg.tintHex) surfRgb = hexToRgb(cfg.tintHex);
   const surfVal = `rgba(${surfRgb[0]},${surfRgb[1]},${surfRgb[2]},${baseOp.toFixed(2)})`;
   document.documentElement.style.setProperty('--surface', surfVal);
   document.documentElement.style.setProperty('--glass-bg', surfVal);
+  document.documentElement.style.setProperty('--bg-rgb', `${surfRgb[0]}, ${surfRgb[1]}, ${surfRgb[2]}`);
 
   const blurVal = mat === 'solid' ? '0px' : (mat === 'liquid' ? '28px' : '18px');
   const satVal = mat === 'liquid' ? '155%' : (mat === 'solid' ? '100%' : '115%');
@@ -149,20 +253,30 @@ export function applyTheme(cfg, wp) {
   document.documentElement.style.setProperty('--glass-sat', satVal);
   document.documentElement.style.setProperty(
     '--glass-specular',
-    mat === 'solid'
+    skin.id === 'brutalist' || mat === 'solid'
       ? 'none'
       : isLight
-        ? 'inset 0 1px 0 rgba(255,255,255,0.88), inset 0 -1px 0 rgba(28,25,22,0.06)'
+        ? 'inset 0 1px 0 rgba(255,255,255,0.92), inset 0 -1px 0 rgba(28,25,22,0.06)'
         : (mat === 'liquid'
             ? 'inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(0,0,0,0.32)'
             : 'inset 0 1px 0 rgba(255,255,255,0.08)')
   );
   document.documentElement.style.setProperty('--grain-op', String((cfg.filmGrain || 0) / 100));
-  document.documentElement.style.setProperty('--outline-w', `${(cfg.borderOpacity ?? 50) > 0 ? 1 : 0}px`);
-  const bop = Math.max(0, Math.min(100, cfg.borderOpacity ?? 50));
-  const borderCol = isLight
-    ? `rgba(28,25,22,${(0.03 + bop / 700).toFixed(3)})`
-    : `rgba(238,235,229,${(0.02 + bop / 750).toFixed(3)})`;
-  document.documentElement.style.setProperty('--border', borderCol);
-  document.documentElement.style.setProperty('--glass-rim', borderCol);
+  if (skin.id === 'brutalist') {
+    document.documentElement.style.setProperty('--outline-w', '2px');
+    document.documentElement.style.setProperty('--border', '#141312');
+    document.documentElement.style.setProperty('--glass-rim', '#141312');
+  } else {
+    document.documentElement.style.setProperty('--outline-w', `${(cfg.borderOpacity ?? 50) > 0 ? 1 : 0}px`);
+    const bop = Math.max(0, Math.min(100, cfg.borderOpacity ?? 50));
+    const borderCol = skin.id === 'synthwave'
+      ? `rgba(56,232,255,${(0.12 + bop / 320).toFixed(3)})`
+      : skin.id === 'terminal'
+        ? `rgba(57,255,136,${(0.14 + bop / 280).toFixed(3)})`
+        : isLight
+          ? `rgba(28,25,22,${(0.03 + bop / 700).toFixed(3)})`
+          : `rgba(238,235,229,${(0.02 + bop / 750).toFixed(3)})`;
+    document.documentElement.style.setProperty('--border', borderCol);
+    document.documentElement.style.setProperty('--glass-rim', borderCol);
+  }
 }

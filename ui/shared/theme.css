@@ -3,8 +3,8 @@
   --bg-deep: #0f0f0e;
   --bg: #141312;
   --sidebar: #0f0f0e;
-  --surface: rgba(20, 19, 18, 0.78);
-  --glass-bg: rgba(20, 19, 18, 0.74);
+  --surface: rgba(20, 19, 18, 0.88);
+  --glass-bg: rgba(20, 19, 18, 0.88);
   --glass-specular: inset 0 1px 0 rgba(255, 250, 242, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.24);
   --glass-rim: rgba(238, 235, 229, 0.12);
   --glass-blur: 26px;
@@ -17,8 +17,11 @@
   --text-2: #a8a299;
   --muted: #8a847b;
   --accent: #e87a35;
+  --accent-rgb: 232, 122, 53;
   --accent-ink: #141312;
   --accent-soft: rgba(232, 122, 53, 0.14);
+  --bg-rgb: 20, 19, 18;
+  --cta: #e87a35;
   --positive: #4cc38a;
   --negative: #e5484d;
   --warning: #d9a036;
@@ -28,12 +31,22 @@
   --outline-w: 1px;
   --blur: 26px;
   --grain-op: 0;
+  --rad-pill: 999px;
+  --rad-panel: 20px;
+  --rad-card: 14px;
+  --rad-ctl: 10px;
   --glass-hi: inset 0 1px 0 rgba(238, 235, 229, 0.10);
   --shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-pill: 0 10px 28px rgba(0, 0, 0, 0.36), 0 1px 3px rgba(0, 0, 0, 0.24);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.3, 1.35, 0.55, 1);
   --t-fast: 140ms;
-  --t-med: 180ms;
-  --t-slow: 280ms;
+  --t-med: 190ms;
+  --t-slow: 300ms;
+  --t-spring: 360ms;
+  --rx: 50%;
+  --ry: 50%;
   --font-ui: 'Segoe UI Variable Text', 'Segoe UI Variable', 'Inter', 'Geist', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
 }
@@ -97,9 +110,37 @@ select:focus-visible {
   box-shadow: var(--shadow-panel), var(--glass-specular);
 }
 
-body.is-dark {
+/* Circular theme reveal transition */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: skinReveal 0.68s cubic-bezier(0.7, 0, 0.18, 1);
+  z-index: 9999;
+}
+@keyframes skinReveal {
+  from { clip-path: circle(0px at var(--rx, 50%) var(--ry, 50%)); }
+  to { clip-path: circle(150vmax at var(--rx, 50%) var(--ry, 50%)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --t-spring: 140ms;
+  }
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+
+/* 1. Warm Graphite (default) */
+body.is-dark,
+body[data-skin="dark"] {
   --bg-deep: #0f0f0e;
   --bg: #141312;
+  --bg-rgb: 20, 19, 18;
   --sidebar: #0f0f0e;
   --card: #1a1918;
   --card-hi: #242220;
@@ -112,11 +153,17 @@ body.is-dark {
   --positive: #4cc38a;
   --negative: #e5484d;
   --glass-hi: inset 0 1px 0 rgba(238, 235, 229, 0.10);
+  --rad-panel: 20px;
+  --rad-card: 14px;
+  --rad-ctl: 10px;
 }
 
-body.is-obsidian {
+/* 2. Obsidian */
+body.is-obsidian,
+body[data-skin="obsidian"] {
   --bg-deep: #0a0a0a;
   --bg: #0f0f0f;
+  --bg-rgb: 15, 15, 15;
   --sidebar: #0a0a0a;
   --card: #161616;
   --card-hi: #202020;
@@ -131,9 +178,12 @@ body.is-obsidian {
   --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-body.is-midnight {
+/* 3. Ink Midnight */
+body.is-midnight,
+body[data-skin="midnight"] {
   --bg-deep: #07080d;
   --bg: #0b0d14;
+  --bg-rgb: 11, 13, 20;
   --sidebar: #07080d;
   --card: #11141c;
   --card-hi: #1a1e28;
@@ -148,9 +198,12 @@ body.is-midnight {
   --glass-hi: inset 0 1px 0 rgba(238, 240, 245, 0.11);
 }
 
-body.is-light {
+/* 4. Paper Light */
+body.is-light,
+body[data-skin="light"] {
   --bg-deep: #efebe4;
   --bg: #f6f3ee;
+  --bg-rgb: 246, 243, 238;
   --sidebar: #efebe4;
   --card: #fdfbf8;
   --card-hi: #efe9df;
@@ -164,5 +217,182 @@ body.is-light {
   --negative: #dc2626;
   --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.72);
   --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(28, 25, 22, 0.06);
-  --shadow-panel: 0 10px 28px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.05);
+  --shadow-panel: 0 12px 32px rgba(15, 20, 15, 0.12), 0 2px 8px rgba(15, 20, 15, 0.06);
+  --shadow-pill: 0 8px 24px rgba(15, 20, 15, 0.12), 0 1px 3px rgba(15, 20, 15, 0.06);
+}
+
+/* 5. Daylight (sky, meadow emerald, warm gold) */
+body[data-skin="daylight"] {
+  --bg-deep: #e8f1e3;
+  --bg: #f4f9f1;
+  --bg-rgb: 244, 249, 241;
+  --sidebar: #ebf3e6;
+  --card: #ffffff;
+  --card-hi: #e2f3d8;
+  --border: rgba(13, 38, 20, 0.10);
+  --border-hi: rgba(13, 38, 20, 0.18);
+  --glass-rim: rgba(255, 255, 255, 0.92);
+  --text: #0c2014;
+  --text-2: #3b5344;
+  --muted: #566a5e;
+  --cta: #ffd83a;
+  --positive: #1f7a35;
+  --negative: #b83a24;
+  --rad-pill: 999px;
+  --rad-panel: 22px;
+  --rad-card: 16px;
+  --rad-ctl: 999px;
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(13, 38, 20, 0.06);
+  --shadow-panel: 0 16px 38px rgba(12, 32, 20, 0.14), 0 3px 10px rgba(12, 32, 20, 0.07);
+  --shadow-pill: 0 10px 26px rgba(12, 32, 20, 0.14), 0 2px 6px rgba(12, 32, 20, 0.07);
+}
+
+/* 6. Liquid Pearl (cool frosted iridescent light) */
+body[data-skin="liquid"] {
+  --bg-deep: #e8ecf8;
+  --bg: #f3f5fc;
+  --bg-rgb: 243, 245, 252;
+  --sidebar: #eceffc;
+  --card: #fafbff;
+  --card-hi: #e4e9fb;
+  --border: rgba(28, 38, 84, 0.10);
+  --border-hi: rgba(91, 108, 249, 0.24);
+  --glass-rim: rgba(255, 255, 255, 0.92);
+  --text: #151b33;
+  --text-2: #485073;
+  --muted: #656e91;
+  --positive: #159469;
+  --negative: #d43f57;
+  --rad-panel: 24px;
+  --rad-card: 16px;
+  --rad-ctl: 999px;
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(91, 108, 249, 0.10);
+  --shadow-panel: 0 18px 42px rgba(24, 34, 88, 0.14), 0 3px 10px rgba(91, 108, 249, 0.08);
+  --shadow-pill: 0 10px 28px rgba(24, 34, 88, 0.14), 0 2px 6px rgba(91, 108, 249, 0.10);
+}
+
+/* 7. Synthwave (deep plum, neon magenta, electric cyan rim) */
+body[data-skin="synthwave"] {
+  --bg-deep: #0b0618;
+  --bg: #120a24;
+  --bg-rgb: 18, 10, 36;
+  --sidebar: #0e071c;
+  --card: #1b1033;
+  --card-hi: #29184a;
+  --border: rgba(255, 79, 216, 0.18);
+  --border-hi: rgba(56, 232, 255, 0.34);
+  --glass-rim: rgba(56, 232, 255, 0.32);
+  --text: #fbeaff;
+  --text-2: #ccb2de;
+  --muted: #9e82b5;
+  --positive: #38e8ff;
+  --negative: #ff4f7b;
+  --rad-panel: 20px;
+  --rad-card: 14px;
+  --rad-ctl: 10px;
+  --glass-hi: inset 0 1px 0 rgba(255, 79, 216, 0.22);
+  --shadow-panel: 0 18px 44px rgba(8, 2, 22, 0.65), 0 0 24px rgba(255, 79, 216, 0.12);
+  --shadow-pill: 0 10px 28px rgba(8, 2, 22, 0.58), 0 0 18px rgba(56, 232, 255, 0.12);
+}
+
+/* 8. Sakura (soft blush blossom) */
+body[data-skin="sakura"] {
+  --bg-deep: #fcecef;
+  --bg: #fff5f7;
+  --bg-rgb: 255, 245, 247;
+  --sidebar: #fdeef2;
+  --card: #ffffff;
+  --card-hi: #fbe1e8;
+  --border: rgba(120, 42, 72, 0.10);
+  --border-hi: rgba(217, 72, 122, 0.26);
+  --glass-rim: rgba(255, 255, 255, 0.94);
+  --text: #3d1f2b;
+  --text-2: #6e4455;
+  --muted: #8a6272;
+  --positive: #258c64;
+  --negative: #c93450;
+  --rad-panel: 24px;
+  --rad-card: 18px;
+  --rad-ctl: 999px;
+  --shadow-panel: 0 14px 36px rgba(120, 42, 72, 0.13), 0 2px 8px rgba(217, 72, 122, 0.08);
+  --shadow-pill: 0 10px 24px rgba(120, 42, 72, 0.13), 0 2px 6px rgba(217, 72, 122, 0.08);
+}
+
+/* 9. Brutalist (crisp paper, solid 2px borders, hard offset shadow) */
+body[data-skin="brutalist"] {
+  --bg-deep: #f4efe0;
+  --bg: #fffdf5;
+  --bg-rgb: 255, 253, 245;
+  --sidebar: #f4efe0;
+  --card: #ffffff;
+  --card-hi: #ffef99;
+  --border: #141312;
+  --border-hi: #141312;
+  --glass-rim: #141312;
+  --outline-w: 2px;
+  --text: #141312;
+  --text-2: #3a3731;
+  --muted: #59554c;
+  --positive: #15803d;
+  --negative: #dc2626;
+  --rad-pill: 8px;
+  --rad-panel: 8px;
+  --rad-card: 6px;
+  --rad-ctl: 4px;
+  --glass-hi: none;
+  --glass-specular: none;
+  --shadow-panel: 4px 4px 0 #141312;
+  --shadow-pill: 3px 3px 0 #141312;
+}
+
+/* 10. Terminal (matte phosphor green CRT) */
+body[data-skin="terminal"] {
+  --bg-deep: #050a06;
+  --bg: #080f0a;
+  --bg-rgb: 8, 15, 10;
+  --sidebar: #050a06;
+  --card: #0c170f;
+  --card-hi: #142619;
+  --border: rgba(57, 255, 136, 0.22);
+  --border-hi: rgba(57, 255, 136, 0.42);
+  --glass-rim: rgba(57, 255, 136, 0.36);
+  --text: #d6ffe5;
+  --text-2: #86d4a4;
+  --muted: #589c74;
+  --positive: #39ff88;
+  --negative: #ff5f5f;
+  --rad-pill: 6px;
+  --rad-panel: 6px;
+  --rad-card: 4px;
+  --rad-ctl: 4px;
+  --glass-hi: inset 0 1px 0 rgba(57, 255, 136, 0.14);
+  --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.72), 0 0 18px rgba(57, 255, 136, 0.08);
+  --shadow-pill: 0 8px 20px rgba(0, 0, 0, 0.65), 0 0 12px rgba(57, 255, 136, 0.08);
+  --font-ui: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+}
+
+/* 11. Deep Space (cosmic violet & aurora cyan) */
+body[data-skin="deepspace"] {
+  --bg-deep: #06050f;
+  --bg: #0a0918;
+  --bg-rgb: 10, 9, 24;
+  --sidebar: #070612;
+  --card: #121029;
+  --card-hi: #1c193d;
+  --border: rgba(154, 148, 255, 0.15);
+  --border-hi: rgba(92, 225, 230, 0.30);
+  --glass-rim: rgba(154, 148, 255, 0.24);
+  --text: #e8e7ff;
+  --text-2: #b0aee0;
+  --muted: #7f7db0;
+  --positive: #5ce1e6;
+  --negative: #ff6b8b;
+  --rad-panel: 22px;
+  --rad-card: 16px;
+  --rad-ctl: 12px;
+  --glass-hi: inset 0 1px 0 rgba(180, 176, 255, 0.16);
+  --shadow-panel: 0 18px 46px rgba(3, 2, 12, 0.68), 0 0 26px rgba(92, 225, 230, 0.07);
+  --shadow-pill: 0 10px 30px rgba(3, 2, 12, 0.60), 0 0 16px rgba(154, 148, 255, 0.08);
 }

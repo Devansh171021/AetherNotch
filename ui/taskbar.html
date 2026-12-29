@@ -119,12 +119,32 @@
 
   .pill {
     display: inline-flex; align-items: center; gap: 4px;
-    background: var(--glass-bg); border: 1px solid var(--glass-rim);
+    background: var(--glass-bg); border: var(--outline-w) solid var(--glass-rim);
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
     border-radius: var(--tb-rad, 16px); padding: 4px 8px; height: calc(var(--tb-icon, 34px) + 18px);
-    box-shadow: var(--shadow-panel), var(--glass-specular);
-    transition: opacity var(--t-fast) var(--ease), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+    box-shadow: var(--shadow-pill), var(--glass-specular);
+    transition: opacity var(--t-fast) var(--ease), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), border-radius var(--t-med) var(--ease);
   }
+  body.style-islands .pill {
+    border-radius: var(--rad-pill);
+    padding: 4px 10px;
+  }
+  body.style-islands .app-btn,
+  body.style-islands .icon-btn,
+  body.style-islands .tray-btn {
+    border-radius: var(--rad-ctl);
+  }
+  .vol-hud {
+    position: fixed; bottom: 72px; right: 24px; z-index: 950;
+    padding: 6px 12px; border-radius: var(--rad-pill);
+    background: var(--glass-bg); border: var(--outline-w) solid var(--glass-rim);
+    box-shadow: var(--shadow-pill), var(--glass-specular);
+    color: var(--text); font-family: var(--font-mono); font-size: 12px; font-weight: 500;
+    pointer-events: none; opacity: 0; transform: translateY(6px);
+    transition: opacity var(--t-fast) var(--ease), transform var(--t-spring) var(--ease-spring);
+  }
+  .vol-hud.show { opacity: 1; transform: translateY(0); }
+  body.edge-top .vol-hud { bottom: auto; top: 72px; }
   .center-wrap { display: flex; justify-content: center; }
   body.align-left .center-wrap { justify-content: flex-start; }
 
@@ -154,9 +174,9 @@
 
   .app-btn {
     position: relative; width: calc(var(--tb-icon, 34px) + 10px); height: calc(var(--tb-icon, 34px) + 10px);
-    border: none; background: transparent; border-radius: 8px; cursor: pointer;
+    border: none; background: transparent; border-radius: var(--rad-ctl); cursor: pointer;
     display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-    transition: transform var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+    transition: transform var(--t-spring) var(--ease-spring), background var(--t-fast) var(--ease);
   }
   .app-btn.drag-over { outline: 2px solid var(--accent); background: var(--card-hi); }
   .app-btn img { width: var(--tb-icon, 34px); height: var(--tb-icon, 34px); object-fit: contain; pointer-events: none; }
@@ -202,10 +222,10 @@
   }
   .clk-badge .clock-t { font-size: 12px; font-weight: 500; }
   .clk-badge .clock-d { font-size: 11px; color: var(--muted); }
-  .app-btn:active { transform: scale(0.96); }
-  body.hov-magnify .app-btn:hover { transform: translateY(-2px); }
-  body.hov-subtle .app-btn:hover { transform: translateY(-1px); }
-  body.edge-top.hov-magnify .app-btn:hover { transform: translateY(2px); }
+  .app-btn:active { transform: scale(0.92); }
+  body.hov-magnify .app-btn:hover { transform: translateY(-3px) scale(1.08); }
+  body.hov-subtle .app-btn:hover { transform: translateY(-1px) scale(1.02); }
+  body.edge-top.hov-magnify .app-btn:hover { transform: translateY(3px) scale(1.08); }
 
   .ind-row { position: absolute; bottom: 2px; display: flex; gap: 2px; align-items: center; }
   .app-bdg {
@@ -698,9 +718,36 @@ document.getElementById('btn-qs').onclick = () => {
   closeFlyout(); hidePreview();
   cfg?.taskbarQsMode === 'windows' ? invoke('trigger_win_action_bar') : invoke('toggle_floating_panel', { kind: 'quicksettings' });
 };
-document.getElementById('btn-qs').addEventListener('wheel', e => {
+let volHudTimer = 0;
+let lastWheelVol = null;
+function showVolHud(txt) {
+  let el = document.getElementById('vol-hud');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'vol-hud';
+    el.className = 'vol-hud';
+    document.body.appendChild(el);
+  }
+  el.textContent = txt;
+  el.classList.add('show');
+  clearTimeout(volHudTimer);
+  volHudTimer = setTimeout(() => el.classList.remove('show'), 950);
+}
+document.getElementById('btn-qs').addEventListener('wheel', async e => {
   e.preventDefault();
-  invoke('media_action', { action: e.deltaY < 0 ? 'volup' : 'voldown' });
+  const dir = e.deltaY < 0 ? 1 : -1;
+  try {
+    if (lastWheelVol === null) {
+      const st = await invoke('get_quick_status');
+      lastWheelVol = typeof st?.masterVolume === 'number' ? st.masterVolume : 60;
+    }
+    lastWheelVol = Math.max(0, Math.min(100, lastWheelVol + dir * 4));
+    invoke('set_master_volume', { volume: lastWheelVol, mute: false });
+    showVolHud(`Vol ${lastWheelVol}%`);
+  } catch {
+    invoke('media_action', { action: dir > 0 ? 'volup' : 'voldown' });
+    showVolHud(dir > 0 ? 'Vol +' : 'Vol −');
+  }
 }, { passive: false });
 document.getElementById('btn-notif').onclick = () => cfg?.taskbarClockMode === 'windows' ? invoke('trigger_win_notifications') : toggleFlyout('notif', 'flex-end');
 document.getElementById('btn-tray').onclick = () => invoke('trigger_win_tray_overflow');

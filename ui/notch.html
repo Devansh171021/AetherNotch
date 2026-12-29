@@ -11,19 +11,19 @@
   }
 
   .wrap {
-    position: relative; border-radius: 14px;
-    transition: opacity var(--t-med) var(--ease), transform var(--t-med) var(--ease);
+    position: relative; border-radius: var(--rad-card);
+    transition: opacity var(--t-med) var(--ease-out), transform var(--t-spring) var(--ease-spring);
   }
-  .wrap.r-arrow { border-radius: 10px; }
-  .wrap.r-compact { border-radius: 12px; }
-  .wrap.r-resting { border-radius: 14px; }
-  .wrap.r-banner { border-radius: 14px; }
-  .wrap.r-expanded { border-radius: 16px; }
+  .wrap.r-arrow { border-radius: var(--rad-pill); }
+  .wrap.r-compact { border-radius: var(--rad-pill); }
+  .wrap.r-resting { border-radius: 0 0 18px 18px; }
+  .wrap.r-banner { border-radius: var(--rad-card); }
+  .wrap.r-expanded { border-radius: var(--rad-panel); }
   .wrap.island { margin-top: 4px; }
-  .wrap.island.r-resting { border-radius: 14px; }
-  .wrap.island.r-compact { border-radius: 12px; }
-  .wrap.island.r-banner { border-radius: 14px; }
-  .wrap.island.r-expanded { border-radius: 16px; }
+  .wrap.island.r-resting { border-radius: var(--rad-pill); }
+  .wrap.island.r-compact { border-radius: var(--rad-pill); }
+  .wrap.island.r-banner { border-radius: var(--rad-card); }
+  .wrap.island.r-expanded { border-radius: var(--rad-panel); }
 
   /* Subtle rim highlight when enabled */
   @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
@@ -54,8 +54,22 @@
     box-shadow: var(--shadow-panel), var(--glass-specular);
     overflow: hidden;
     will-change: transform, opacity;
-    transition: width var(--t-med) var(--ease), height var(--t-med) var(--ease), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+    transition: width var(--t-spring) var(--ease-spring), height var(--t-spring) var(--ease-spring), border-radius var(--t-med) var(--ease-out), background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
+  .mini-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; flex-shrink: 0; }
+  .mini-eq i { width: 2px; height: 4px; border-radius: 2px; background: var(--accent); display: block; opacity: 0.7; }
+  .mini-eq.playing i { opacity: 1; animation: miniEq 700ms var(--ease-out) infinite alternate; }
+  .mini-eq.playing i:nth-child(2) { animation-delay: 180ms; }
+  .mini-eq.playing i:nth-child(3) { animation-delay: 340ms; }
+  @keyframes miniEq { from { height: 3px; } to { height: 12px; } }
+  .q-orbs { display: inline-flex; align-items: center; gap: 5px; margin-right: 6px; padding-right: 8px; border-right: 1px solid var(--border); }
+  .q-orb {
+    width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--border-hi);
+    padding: 0; cursor: pointer;
+    transition: transform var(--t-spring) var(--ease-spring), border-color var(--t-fast) var(--ease);
+  }
+  .q-orb:hover { transform: scale(1.22); border-color: var(--text); }
+  .q-orb.active { border-color: var(--text); box-shadow: 0 0 0 2px var(--accent-soft); transform: scale(1.12); }
   body.is-light .shell {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 36%), var(--glass-bg);
   }
@@ -112,8 +126,8 @@
   .bento-2x3 { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 1fr; gap: 8px; height: 100%; }
   .bento-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 100%; }
   .card {
-    background: var(--card); border: 1px solid var(--border); box-shadow: var(--glass-hi);
-    border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column;
+    background: var(--card); border: var(--outline-w) solid var(--border); box-shadow: var(--glass-hi);
+    border-radius: var(--rad-card); padding: 12px 16px; display: flex; flex-direction: column;
     justify-content: space-between; overflow: hidden; min-height: 0; gap: 8px;
   }
   .clbl { font-size: 12px; font-weight: 500; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -205,6 +219,7 @@
             <span class="h-sub" id="m-s">Overview</span>
           </div>
           <div class="h-acts">
+            <div class="q-orbs" id="n-orbs" title="Switch theme"></div>
             <div class="bat" id="e-bat"></div>
             <button class="ibtn" id="btn-pin" title="Pin island"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg></button>
             <button class="ibtn" id="btn-set" title="Settings"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
@@ -402,7 +417,7 @@
   </div>
 
 <script type="module">
-import { invoke, listen, applyTheme, esc, safeImg, icon } from './shared/bridge.js';
+import { invoke, listen, applyTheme, applySkinSelection, transitionTheme, SKINS, esc, safeImg, icon } from './shared/bridge.js';
 
 const MODS = [
   { id:'home', t:'Home', s:'Overview', ico:'home' },
@@ -502,7 +517,9 @@ function renderState(forceBounds = false) {
     medium: '0 16px 40px rgba(0,0,0,0.56)',
     deep: '0 24px 60px rgba(0,0,0,0.78)'
   };
-  shell.style.boxShadow = (shadows[cfg.shadowDepth || 'medium'] || shadows.medium) + ', var(--glass-specular)';
+  shell.style.boxShadow = document.body.dataset.skin === 'brutalist'
+    ? 'var(--shadow-panel)'
+    : (shadows[cfg.shadowDepth || 'medium'] || shadows.medium) + ', var(--glass-specular)';
 
   const isPill = cfg.notchStyle === 'island';
   wrap.className = 'wrap r-' + mode + (isPill ? ' island' : '');
@@ -574,12 +591,14 @@ function renderState(forceBounds = false) {
         if (cs !== lastClosedSig) { lastClosedSig = cs; closedEl.innerHTML = renderEyesHtml(false); }
       } else {
         const hasMusic = cfg.musicInClosedNotch && tele?.media?.hasSession && tele?.media?.title;
+        const isPlay = !!(hasMusic && tele?.media?.playing);
         const art = hasMusic ? safeImg(tele.media.albumArt) : '';
-        const cs = `rest:${hasMusic ? tele.media.title + '|' + art : tStr + '|' + dStr + '|' + cfg.enableCatPet + '|' + cfg.showClosedTime + '|' + cfg.showClosedDate}|${bat}|${cfg.showClosedBattery}`;
+        const cs = `rest:${hasMusic ? tele.media.title + '|' + art + '|' + isPlay : tStr + '|' + dStr + '|' + cfg.enableCatPet + '|' + cfg.showClosedTime + '|' + cfg.showClosedDate}|${bat}|${cfg.showClosedBattery}`;
         if (cs !== lastClosedSig) {
           lastClosedSig = cs;
+          const eqHtml = hasMusic ? `<span class="mini-eq ${isPlay ? 'playing' : ''}" aria-hidden="true"><i></i><i></i><i></i></span>` : '';
           const left = hasMusic
-            ? `<span style="display:inline-flex;align-items:center;gap:8px;max-width:184px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${art ? `<img src="${art}" style="width:16px;height:16px;border-radius:4px;flex-shrink:0"/>` : `<span style="color:var(--accent);display:inline-flex">${icon('music', 13)}</span>`}<span>${esc(tele.media.title)}</span></span>`
+            ? `<span style="display:inline-flex;align-items:center;gap:8px;max-width:194px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${eqHtml}${art ? `<img src="${art}" style="width:16px;height:16px;border-radius:4px;flex-shrink:0"/>` : ''}<span>${esc(tele.media.title)}</span></span>`
             : `<span style="display:inline-flex;align-items:center;gap:8px;max-width:184px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${cfg.enableCatPet ? `<span class="dot" style="background:var(--accent)"></span>` : ''}<span class="mono">${esc((cfg.showClosedTime !== false ? tStr : '') + (cfg.showClosedDate ? (cfg.showClosedTime !== false ? ' · ' : '') + dStr : '') || 'AetherNotch')}</span></span>`;
           const right = cfg.showClosedBattery !== false
             ? `<span class="bat"><span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${Math.max(0, Math.min(100, bat))}%"></span></span></span>`
@@ -594,6 +613,30 @@ function renderState(forceBounds = false) {
   if (batSig !== lastBatSig) {
     lastBatSig = batSig;
     document.getElementById('e-bat').innerHTML = `<span>${bat}%</span><span class="bat-box"><span class="bat-fill" style="width:${Math.max(0, Math.min(100, bat))}%"></span></span>`;
+  }
+  const nOrbs = document.getElementById('n-orbs');
+  if (nOrbs) {
+    const quickIds = ['dark', 'daylight', 'liquid', 'synthwave', 'sakura', 'terminal'];
+    const orbSig = quickIds.map(id => id + (cfg.themeMode === id ? '*' : '')).join(',');
+    if (nOrbs.dataset.sig !== orbSig) {
+      nOrbs.dataset.sig = orbSig;
+      nOrbs.innerHTML = quickIds.map(id => {
+        const s = SKINS.find(x => x.id === id);
+        return s ? `<button class="q-orb ${cfg.themeMode === id ? 'active' : ''}" data-ns="${id}" title="${esc(s.label)}" aria-label="${esc(s.label)}" style="background:${s.swatchCss}"></button>` : '';
+      }).join('');
+      nOrbs.querySelectorAll('[data-ns]').forEach(b => {
+        b.onclick = e => {
+          e.stopPropagation();
+          const id = b.dataset.ns;
+          transitionTheme(e, () => {
+            applySkinSelection(cfg, id);
+            applyTheme(cfg, wp);
+            invoke('save_config', { cfg });
+            renderState(false);
+          });
+        };
+      });
+    }
   }
   document.getElementById('btn-pin').classList.toggle('active', pinned);
   syncOverviewCards();

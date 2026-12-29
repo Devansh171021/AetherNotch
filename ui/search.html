@@ -9,11 +9,11 @@
     display: flex; padding: 8px;
   }
   .modal {
-    width: 100%; height: 100%; background: var(--glass-bg); border: 1px solid var(--glass-rim);
-    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); border-radius: 16px; color: var(--text);
+    width: 100%; height: 100%; background: var(--glass-bg); border: var(--outline-w) solid var(--glass-rim);
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); border-radius: var(--rad-panel); color: var(--text);
     box-shadow: var(--shadow-panel), var(--glass-specular);
     display: flex; flex-direction: column; overflow: hidden;
-    animation: popIn var(--t-med) var(--ease);
+    animation: popIn var(--t-med) var(--ease-out);
   }
   @keyframes popIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
@@ -37,9 +37,18 @@
   .pills { display: flex; gap: 4px; flex-wrap: wrap; }
   .pill {
     border: 1px solid transparent; background: transparent; color: var(--muted);
-    border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; cursor: pointer;
+    border-radius: var(--rad-pill); padding: 4px 10px; font-size: 12px; font-weight: 500; cursor: pointer;
     transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
   }
+  .qchip-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; max-width: 380px; }
+  .qchip {
+    border: var(--outline-w) solid var(--border); background: var(--card); color: var(--text-2);
+    border-radius: var(--rad-pill); padding: 5px 11px; font-family: var(--font-mono); font-size: 11px; font-weight: 500;
+    cursor: pointer;
+    transition: transform var(--t-spring) var(--ease-spring), background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .qchip:hover { background: var(--card-hi); color: var(--text); border-color: var(--accent); transform: translateY(-1px) scale(1.03); }
+  .qchip:active { transform: scale(0.95); }
   .pill:hover { color: var(--text); background: var(--card); }
   .pill.active { background: var(--card-hi); color: var(--text); border-color: var(--border-hi); }
   .idx-wrap { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
@@ -153,7 +162,7 @@
   </div>
 
 <script type="module">
-import { invoke, listen, applyTheme, esc, safeImg, icon } from './shared/bridge.js';
+import { invoke, listen, applyTheme, applySkinSelection, SKINS, esc, safeImg, icon } from './shared/bridge.js';
 
 document.getElementById('srch-ico').innerHTML = icon('search', 18);
 document.getElementById('clr').innerHTML = icon('x', 14);
@@ -287,6 +296,29 @@ async function runSearch() {
     out.push({ group: 'Answer', kind: 'math', name: calc.name, sub: calc.sub, path: calc.val, badge: '=' });
   }
 
+  // Smart quick commands (theme switch, tools, media)
+  const themeMatch = ql.match(/^theme(?:\s+(.*))?$/);
+  if (themeMatch) {
+    const qSkin = (themeMatch[1] || '').trim();
+    SKINS.filter(s => !qSkin || s.id.includes(qSkin) || s.label.toLowerCase().includes(qSkin)).forEach(s => {
+      out.push({ group: 'Themes', kind: 'skin', name: `Switch theme to ${s.label}`, sub: s.desc, path: s.id, badge: 'UI' });
+    });
+  } else {
+    const QUICK_CMDS = [
+      { keys: ['ocr', 'grab text', 'extract text'], name: 'Capture screen text (OCR)', sub: 'Select a region to copy text', path: 'open_ocr_overlay', badge: 'OCR' },
+      { keys: ['draw', 'annotate', 'sketch'], name: 'Open screen drawing overlay', sub: 'Annotate directly over your desktop', path: 'open_draw_overlay', badge: 'DRW' },
+      { keys: ['play', 'pause', 'resume'], name: 'Play or pause media', sub: 'Toggle active media session', path: 'media:playpause', badge: 'MED' },
+      { keys: ['next', 'skip'], name: 'Next track', sub: 'Skip to next song or video', path: 'media:next', badge: 'MED' },
+      { keys: ['prev', 'previous'], name: 'Previous track', sub: 'Go back to previous song', path: 'media:prev', badge: 'MED' },
+      { keys: ['mute', 'unmute'], name: 'Toggle audio mute', sub: 'Mute or unmute system output', path: 'media:mute', badge: 'VOL' },
+      { keys: ['coffee', 'awake', 'keep awake'], name: 'Toggle Keep Awake', sub: 'Prevent display sleep', path: 'toggle_coffee', badge: 'PWR' },
+      { keys: ['settings', 'appearance', 'theme'], name: 'Open AetherNotch Settings', sub: 'Customize skins, notch, and taskbar', path: 'open_settings', badge: 'SET' },
+    ];
+    QUICK_CMDS.filter(c => c.keys.some(k => k.includes(ql) || ql.includes(k))).slice(0, 4).forEach(c => {
+      out.push({ group: 'Quick actions', kind: 'action', name: c.name, sub: c.sub, path: c.path, badge: c.badge });
+    });
+  }
+
   const rustApps = resp.hits.filter(h => h.kind === 'app');
   const rustFolders = resp.hits.filter(h => h.kind === 'folder');
   const rustFiles = resp.hits.filter(h => h.kind === 'file');
@@ -345,17 +377,21 @@ function updateIdxLabel(st) {
 }
 
 function renderEmpty() {
+  const chips = ['15% of 80', '5 km to mi', 'theme daylight', 'theme synthwave', 'ocr', 'draw', 'play', 'settings'];
   leftEl.innerHTML = `<div class="empty-guide">
     <h2>Search apps, files, and commands</h2>
-    <p>Installed apps, open windows, settings, and indexed files</p>
+    <p>Try a quick command or start typing to search everything</p>
+    <div class="qchip-row">${chips.map(c => `<button class="qchip" data-qc="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <div class="tips">
       <div><code>report pdf</code> Multi-word file search</div>
-      <div><code>C:\\Users\\</code> Browse a path</div>
-      <div><code>15% of 2400</code> Math and unit conversion</div>
+      <div><code>theme sakura</code> Switch skin instantly</div>
       <div><code>&gt; ping 1.1.1.1</code> Run a shell command</div>
       <div><code>? topic</code> Search the web</div>
     </div>
   </div>`;
+  leftEl.querySelectorAll('[data-qc]').forEach(b => {
+    b.onclick = () => { qEl.value = b.dataset.qc; selIdx = 0; runSearch(); qEl.focus(); };
+  });
   rightEl.innerHTML = `<div class="empty-guide" style="color:var(--muted)">
     ${icon('search', 24)}
     <p>Type to filter results</p>
@@ -392,7 +428,7 @@ function updateSelectionHighlight() {
 function renderInspector() {
   const r = results[selIdx];
   if (!r) { rightEl.innerHTML = ''; return; }
-  const kindLbl = { app:'Application', window:'Open window', file:'File', folder:'Folder', setting:'Windows settings', web:'Web search', math:'Answer', cmd:'Command' }[r.kind] || 'Item';
+  const kindLbl = { app:'Application', window:'Open window', file:'File', folder:'Folder', setting:'Windows settings', web:'Web search', math:'Answer', cmd:'Command', skin:'Theme skin', action:'Quick action' }[r.kind] || 'Item';
   const icoUrl = safeImg(r.icon);
   const ico = icoUrl ? `<img src="${icoUrl}"/>` : esc(r.badge || '•');
   let acts = `<button class="act-btn pri" id="a-open"><span>Open</span><span class="act-key">Enter</span></button>`;
@@ -436,6 +472,15 @@ function executePrimary(r) {
   if (!r) return;
   invoke('hide_floating_panels');
   if (r.kind === 'math') invoke('copy_to_clipboard', { text: r.path });
+  else if (r.kind === 'skin' && cfg) {
+    applySkinSelection(cfg, r.path);
+    applyTheme(cfg, wp);
+    invoke('save_config', { cfg });
+  }
+  else if (r.kind === 'action') {
+    if (r.path.startsWith('media:')) invoke('media_action', { action: r.path.slice(6) });
+    else invoke(r.path);
+  }
   else if (r.kind === 'cmd') invoke('run_shell_command', { cmd: r.path });
   else if (r.kind === 'web') invoke('search_web', { query: r.path });
   else if (r.kind === 'setting') invoke('open_ms_settings', { uri: r.path });

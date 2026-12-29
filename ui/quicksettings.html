@@ -11,13 +11,27 @@
   .panel {
     width: 100%; height: 100%;
     background: var(--glass-bg);
-    border: 1px solid var(--glass-rim);
+    border: var(--outline-w) solid var(--glass-rim);
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
-    border-radius: 16px; color: var(--text);
+    border-radius: var(--rad-panel); color: var(--text);
     box-shadow: var(--shadow-panel), var(--glass-specular);
     display: flex; flex-direction: column; overflow: hidden;
-    animation: ccIn var(--t-med) var(--ease);
+    animation: ccIn var(--t-med) var(--ease-out);
   }
+  .qs-orbs {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 10px; border-radius: var(--rad-pill);
+    background: var(--card); border: var(--outline-w) solid var(--border);
+  }
+  .qs-orbs span { font-size: 11px; font-weight: 500; color: var(--muted); }
+  .qs-orb-list { display: flex; align-items: center; gap: 6px; }
+  .qs-orb {
+    width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--border-hi);
+    padding: 0; cursor: pointer;
+    transition: transform var(--t-spring) var(--ease-spring), border-color var(--t-fast) var(--ease);
+  }
+  .qs-orb:hover { transform: scale(1.2); border-color: var(--text); }
+  .qs-orb.active { border-color: var(--text); box-shadow: 0 0 0 2px var(--accent-soft); transform: scale(1.1); }
   @keyframes ccIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 
   .main-view { flex: 1; display: flex; flex-direction: column; padding: 12px; gap: 8px; overflow: hidden; }
@@ -38,9 +52,9 @@
   .circ-btn:hover { background: var(--card-hi); color: var(--text); border-color: var(--border-hi); }
 
   .cc-card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 12px; color: var(--text); box-shadow: var(--glass-hi);
-    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+    background: var(--card); border: var(--outline-w) solid var(--border);
+    border-radius: var(--rad-card); color: var(--text); box-shadow: var(--glass-hi);
+    transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-spring) var(--ease-spring);
   }
   button.cc-card { cursor: pointer; text-align: left; }
   button.cc-card:hover { background: var(--card-hi); border-color: var(--border-hi); }
@@ -171,6 +185,11 @@
           <button class="circ-btn" id="h-set" title="Settings"></button>
           <button class="circ-btn" id="h-cls" title="Close"></button>
         </div>
+      </div>
+
+      <div class="qs-orbs">
+        <span>Theme</span>
+        <div class="qs-orb-list" id="qs-orbs"></div>
       </div>
 
       <div class="top-grid">
@@ -306,7 +325,7 @@
   </div>
 
 <script type="module">
-import { invoke, listen, applyTheme, esc, safeImg, icon } from './shared/bridge.js';
+import { invoke, listen, applyTheme, applySkinSelection, transitionTheme, SKINS, esc, safeImg, icon } from './shared/bridge.js';
 
 document.getElementById('h-night').innerHTML = icon('moon', 14);
 document.getElementById('h-set').innerHTML = icon('settings', 14);
@@ -481,12 +500,34 @@ async function refreshQs() {
   try { qs = await invoke('get_quick_status'); renderSliders(); } catch {}
 }
 
+function renderQsOrbs() {
+  const host = document.getElementById('qs-orbs');
+  if (!host || !cfg) return;
+  const ids = ['dark', 'daylight', 'liquid', 'synthwave', 'sakura', 'brutalist', 'terminal', 'deepspace'];
+  host.innerHTML = ids.map(id => {
+    const s = SKINS.find(x => x.id === id);
+    return s ? `<button class="qs-orb ${cfg.themeMode === id ? 'active' : ''}" data-qskin="${id}" title="${esc(s.label)}" aria-label="${esc(s.label)}" style="background:${s.swatchCss}"></button>` : '';
+  }).join('');
+  host.querySelectorAll('[data-qskin]').forEach(b => {
+    b.onclick = e => {
+      const id = b.dataset.qskin;
+      transitionTheme(e, () => {
+        applySkinSelection(cfg, id);
+        applyTheme(cfg, wp);
+        renderQsOrbs();
+        invoke('save_config', { cfg });
+      });
+    };
+  });
+}
+
 async function init() {
   cfg = await invoke('get_config');
   wp = await invoke('get_wallpaper_info');
   applyTheme(cfg, wp);
+  renderQsOrbs();
   refreshQs();
-  listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); });
+  listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); renderQsOrbs(); });
   listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); });
   listen('telemetry', e => {
     const t = e.payload;

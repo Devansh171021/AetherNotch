@@ -76,8 +76,8 @@
   .slbl { font-size: 13px; font-weight: 500; color: var(--text-2); margin: 24px 0 8px 0; }
 
   .group {
-    background: var(--card); border: 1px solid var(--border);
-    box-shadow: var(--glass-hi); border-radius: 12px; overflow: hidden;
+    background: var(--card); border: var(--outline-w) solid var(--border);
+    box-shadow: var(--glass-hi); border-radius: var(--rad-card); overflow: hidden;
   }
   .row {
     display: flex; align-items: center; justify-content: space-between;
@@ -186,8 +186,44 @@
     height: 48px; border-radius: 8px; background: var(--bg-deep); border: 1px solid var(--border);
     display: flex; justify-content: center; overflow: hidden; margin-bottom: 4px;
   }
+  .skin-picker {
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .skin-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .skin-cap { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .skin-cap strong { font-size: 14px; font-weight: 600; color: var(--text); }
+  .skin-cap span { font-size: 12px; color: var(--muted); }
+  .skin-auto {
+    border: var(--outline-w) solid var(--border-hi); background: var(--bg-deep); color: var(--text-2);
+    border-radius: var(--rad-pill); height: 28px; padding: 0 12px; font-size: 12px; font-weight: 500;
+    cursor: pointer; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+  }
+  .skin-auto:hover { color: var(--text); background: var(--card-hi); }
+  .skin-auto.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .skin-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .skin-orb {
+    position: relative; width: 36px; height: 36px; border-radius: 50%;
+    border: 2px solid var(--border-hi); padding: 0; cursor: pointer;
+    box-shadow: inset 0 2px 4px rgba(255,255,255,0.45), inset 0 -3px 6px rgba(0,0,0,0.22), 0 3px 10px rgba(0,0,0,0.2);
+    transition: transform var(--t-spring) var(--ease-spring), border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+  }
+  .skin-orb::after {
+    content: ""; position: absolute; top: 4px; left: 7px; width: 14px; height: 6px;
+    border-radius: 50%; background: rgba(255,255,255,0.42); transform: rotate(-18deg); pointer-events: none;
+  }
+  .skin-orb:hover { transform: translateY(-2px) scale(1.1); border-color: var(--text); }
+  .skin-orb:active { transform: scale(0.94); }
+  .skin-orb.active {
+    border-color: var(--text);
+    box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 2px var(--accent), inset 0 2px 4px rgba(255,255,255,0.45);
+    transform: scale(1.06);
+  }
+
   .stage {
-    height: 152px; border-radius: 12px; background: var(--bg-deep); border: 1px solid var(--border);
+    height: 156px; border-radius: var(--rad-card);
+    background: radial-gradient(circle at 22% 24%, rgba(var(--accent-rgb), 0.22), transparent 52%), var(--bg-deep);
+    border: var(--outline-w) solid var(--border);
     position: relative; display: flex; flex-direction: column; justify-content: flex-start; align-items: center;
     overflow: hidden; margin-bottom: 16px;
   }
@@ -374,9 +410,15 @@
 
         <div class="slbl">Theme and accent</div>
         <div class="group">
-          <div class="row"><div class="r-left"><div><div class="rt">Theme</div><div class="rd">Warm graphite, clear obsidian, ink, paper light, or wallpaper auto</div></div></div><div class="seg" data-k="themeMode"><button data-v="dark">Dark</button><button data-v="obsidian">Obsidian</button><button data-v="midnight">Ink</button><button data-v="light">Light</button><button data-v="auto">Auto</button></div></div>
-          <div class="row"><div class="r-left"><div><div class="rt">Accent source</div><div class="rd">Custom ember, wallpaper sample, or Windows DWM accent</div></div></div><div class="seg" data-k="accentSource"><button data-v="custom">Custom</button><button data-v="wallpaper">Wallpaper</button><button data-v="windows">Windows</button></div></div>
-          <div class="row"><div class="r-left"><div><div class="rt">Custom accent</div><div class="rd">Choosing a swatch switches accent source to custom</div></div></div><div class="dots" id="acc-dots"></div></div>
+          <div class="skin-picker">
+            <div class="skin-head">
+              <div class="skin-cap"><strong id="skin-lbl">Warm Graphite</strong><span id="skin-desc">Charcoal, cream ink, ember</span></div>
+              <button class="skin-auto" id="btn-skin-auto" title="Match wallpaper brightness">Auto</button>
+            </div>
+            <div class="skin-bar" id="skin-orbs"></div>
+          </div>
+          <div class="row"><div class="r-left"><div><div class="rt">Accent source</div><div class="rd">Skin accent, wallpaper sample, or Windows DWM accent</div></div></div><div class="seg" data-k="accentSource"><button data-v="custom">Custom</button><button data-v="wallpaper">Wallpaper</button><button data-v="windows">Windows</button></div></div>
+          <div class="row"><div class="r-left"><div><div class="rt">Custom accent</div><div class="rd">Picking a skin adopts its accent; override it here anytime</div></div></div><div class="dots" id="acc-dots"></div></div>
         </div>
 
         <div class="slbl">Material and surface</div>
@@ -532,7 +574,7 @@
   </div>
 
 <script type="module">
-import { invoke, listen, getWin, applyTheme, esc } from './shared/bridge.js';
+import { invoke, listen, getWin, applyTheme, applySkinSelection, transitionTheme, SKINS, getSkin, esc } from './shared/bridge.js';
 
 const ACC_COLS = ['#e87a35','#3b82f6','#14b8a6','#22c55e','#d9a036','#ec4899','#e5484d'];
 const TINT_COLS = ['','#1c1a18','#1a1e28','#19221d','#241f18','#261b20','#1e1a26'];
@@ -705,6 +747,36 @@ function hydrate() {
     ed.innerHTML = ACC_COLS.map(c => `<span class="cd ${cfg.edgeLightColor===c?'active':''}" style="background:${c}" data-ec="${c}"></span>`).join('') + `<input type="color" id="ec-pick" value="${esc(cfg.edgeLightColor||'#e87a35')}">`;
     ed.querySelectorAll('[data-ec]').forEach(d => d.onclick = () => { cfg.edgeLightColor = d.dataset.ec; save(); hydrate(); });
     document.getElementById('ec-pick').onchange = e => { cfg.edgeLightColor = e.target.value; save(); hydrate(); };
+  }
+
+  const skinOrbs = document.getElementById('skin-orbs');
+  if (skinOrbs) {
+    const activeSkin = getSkin(cfg.themeMode, wp);
+    const isAuto = cfg.themeMode === 'auto';
+    document.getElementById('skin-lbl').textContent = isAuto ? `Auto (${activeSkin.label})` : activeSkin.label;
+    document.getElementById('skin-desc').textContent = isAuto ? 'Follows wallpaper brightness' : activeSkin.desc;
+    const autoBtn = document.getElementById('btn-skin-auto');
+    autoBtn.classList.toggle('active', isAuto);
+    autoBtn.onclick = e => {
+      transitionTheme(e, () => {
+        cfg.themeMode = 'auto';
+        save();
+        hydrate();
+      });
+    };
+    skinOrbs.innerHTML = SKINS.map(s =>
+      `<button class="skin-orb ${!isAuto && cfg.themeMode === s.id ? 'active' : ''}" data-skin-id="${s.id}" title="${esc(s.label)} — ${esc(s.desc)}" aria-label="${esc(s.label)}" style="background:${s.swatchCss}"></button>`
+    ).join('');
+    skinOrbs.querySelectorAll('[data-skin-id]').forEach(b => {
+      b.onclick = e => {
+        const id = b.dataset.skinId;
+        transitionTheme(e, () => {
+          applySkinSelection(cfg, id);
+          save();
+          hydrate();
+        });
+      };
+    });
   }
 
   document.getElementById('acc-dots').innerHTML = ACC_COLS.map(c =>

@@ -179,12 +179,6 @@ fn save_config(app: AppHandle, state: State<AppState>, cfg: AppConfig) {
     if let Some(notch) = app.get_webview_window("notch") {
         let _ = notch.set_always_on_top(cfg.always_on_top);
         if cfg.enable_notch {
-            let sz = notch.outer_size().ok();
-            let mon = pick_notch_monitor(&app, &cfg.monitor_mode);
-            let scale = mon.as_ref().map(|m| m.scale_factor()).unwrap_or(1.0);
-            let w = sz.map(|s| s.width as f64 / scale).unwrap_or(332.0);
-            let h = sz.map(|s| s.height as f64 / scale).unwrap_or(56.0);
-            set_notch_bounds(app.clone(), state, w, h, 0.0);
             let _ = notch.show();
         } else {
             let _ = notch.hide();
@@ -251,8 +245,9 @@ fn set_notch_bounds(app: AppHandle, state: State<AppState>, width: f64, height: 
             let center_x = (sw - width) / 2.0;
             let max_shift = (sw - width) * 0.42;
             let x = mx + (center_x + (pos_pct / 100.0) * max_shift).clamp(8.0, (sw - width - 8.0).max(8.0)).round();
+            let drop_gap = if inset > 0.0 { 6.0 } else { 0.0 };
             let _ = notch.set_size(LogicalSize::new(width, height));
-            let _ = notch.set_position(LogicalPosition::new(x, my + inset + top_offset));
+            let _ = notch.set_position(LogicalPosition::new(x, my + inset + drop_gap + top_offset));
         }
     }
 }
