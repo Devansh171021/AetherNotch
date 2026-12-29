@@ -9,11 +9,36 @@
     color: var(--text);
   }
   .overlay {
-    width: 100%; height: 100%;
+    position: relative; width: 100%; height: 100%; overflow: hidden;
     background: var(--glass-bg);
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
     display: flex; flex-direction: column; padding: 20px 28px; gap: 16px;
     animation: lpIn var(--t-med) var(--ease);
+  }
+  #gl-hero {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; opacity: 0.72;
+    transition: opacity 400ms var(--ease);
+  }
+  body.is-light #gl-hero { opacity: 0.5; }
+  .top-row, .stage { position: relative; z-index: 1; }
+  @keyframes revealUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .overlay.reveal .top-row,
+  .overlay.reveal .col-side > *,
+  .overlay.reveal .app-tile {
+    opacity: 0;
+    animation: revealUp 360ms var(--ease) forwards;
+    animation-delay: var(--d, 0ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .overlay.reveal .top-row,
+    .overlay.reveal .col-side > *,
+    .overlay.reveal .app-tile {
+      opacity: 1; animation: none; transform: none;
+    }
   }
   body.is-light .overlay { background: rgba(246, 243, 238, 0.92); }
   body.is-obsidian .overlay { background: rgba(12, 12, 12, 0.88); }
@@ -212,6 +237,7 @@
 </head>
 <body>
   <div class="overlay" id="overlay">
+    <canvas id="gl-hero" aria-hidden="true"></canvas>
     <div class="top-row">
       <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text-2);font-weight:500">
         <span style="width:6px;height:6px;border-radius:50%;background:var(--accent)"></span>
@@ -423,10 +449,12 @@ function renderGrid() {
   grid.innerHTML = slice.map((it, i) => {
     const icoUrl = safeImg(it.icon);
     const ico = icoUrl ? `<img src="${icoUrl}" />` : esc(it.name.slice(0, 2).toUpperCase());
-    return `<button class="app-tile" data-ai="${i}"><div class="sq">${ico}</div><span>${esc(it.name)}</span></button>`;
+    const d = Math.min(320, i * 18);
+    return `<button class="app-tile" style="--d:${d}ms" data-ai="${i}"><div class="sq">${ico}</div><span>${esc(it.name)}</span></button>`;
   }).join('') || `<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:48px;font-size:13px">No matching apps</div>`;
 
   grid.querySelectorAll('[data-ai]').forEach(b => b.onclick = () => launch(slice[+b.dataset.ai]));
+  triggerGridReveal();
 
   const pager = document.getElementById('pager');
   pager.innerHTML = totalPages > 1
@@ -567,19 +595,189 @@ async function refreshData() {
   } catch {}
 }
 
+const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const overlayEl = document.getElementById('overlay');
+
+function assignSideDelays() {
+  document.querySelectorAll('.col-side').forEach(col => {
+    Array.from(col.children).forEach((el, idx) => {
+      el.style.setProperty('--d', `${Math.min(220, 40 + idx * 35)}ms`);
+    });
+  });
+}
+
+function triggerReveal() {
+  assignSideDelays();
+  if (reducedMotion) return;
+  overlayEl.classList.remove('reveal');
+  void overlayEl.offsetWidth;
+  overlayEl.classList.add('reveal');
+}
+
+function triggerGridReveal() {
+  if (reducedMotion || !overlayEl.classList.contains('reveal')) return;
+  overlayEl.querySelectorAll('.app-tile').forEach(el => {
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+  });
+}
+
+function readAccentRgb() {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e87a35';
+  const h = raw.replace('#', '');
+  const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return [0.91, 0.48, 0.21];
+  const n = parseInt(full, 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+function readBgRgb() {
+  if (document.body.classList.contains('is-light')) return [0.965, 0.953, 0.933];
+  if (document.body.classList.contains('is-midnight')) return [0.027, 0.031, 0.051];
+  if (document.body.classList.contains('is-obsidian')) return [0.047, 0.047, 0.047];
+  return [0.059, 0.059, 0.055];
+}
+
+// Raw WebGL1 subtle lamp-light / smoked-glass caustic backdrop (zero dependencies)
+const glCanvas = document.getElementById('gl-hero');
+let gl = glCanvas ? (glCanvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }) || glCanvas.getContext('experimental-webgl')) : null;
+let glState = null;
+
+function initWebGLHero() {
+  if (!gl) { if (glCanvas) glCanvas.style.display = 'none'; return; }
+  const vsSrc = 'attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }';
+  const fsSrc = `
+    precision mediump float;
+    uniform vec2 u_res;
+    uniform float u_time;
+    uniform vec2 u_mouse;
+    uniform vec3 u_bg;
+    uniform vec3 u_accent;
+    uniform float u_light;
+
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p){
+      vec2 i = floor(p), f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+
+    void main(){
+      vec2 uv = gl_FragCoord.xy / max(u_res, vec2(1.0));
+      vec2 aspect = vec2(u_res.x / max(u_res.y, 1.0), 1.0);
+      vec2 p = (uv - 0.5) * aspect;
+      vec2 m = (u_mouse - 0.5) * aspect;
+
+      float t = u_time * 0.14;
+      float n1 = noise(p * 2.2 + vec2(t, -t * 0.6));
+      float n2 = noise(p * 3.8 - vec2(t * 0.7, t * 0.5) + n1 * 0.65);
+
+      float dMouse = length(p - m * 0.45);
+      float dTop = length(p - vec2(sin(t) * 0.25, 0.38));
+      float glowA = smoothstep(0.95, 0.0, dMouse) * (0.20 + 0.08 * n2);
+      float glowB = smoothstep(1.15, 0.0, dTop) * (0.14 + 0.08 * n1);
+      float sheen = smoothstep(0.65, 1.0, uv.y) * (u_light > 0.5 ? 0.08 : 0.05);
+      float grain = (hash(gl_FragCoord.xy + fract(u_time) * 10.0) - 0.5) * 0.018;
+
+      vec3 col = mix(u_bg, u_accent, clamp(glowA * (u_light > 0.5 ? 0.35 : 0.55) + glowB * 0.28, 0.0, 0.38));
+      col += mix(vec3(1.0), u_accent, 0.25) * sheen * (0.7 + 0.3 * n1);
+      col += grain;
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  const compile = (type, src) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { gl.deleteShader(s); return null; }
+    return s;
+  };
+  const vs = compile(gl.VERTEX_SHADER, vsSrc);
+  const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+  if (!vs || !fs) { glCanvas.style.display = 'none'; gl = null; return; }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { glCanvas.style.display = 'none'; gl = null; return; }
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const locP = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(locP);
+  gl.vertexAttribPointer(locP, 2, gl.FLOAT, false, 0, 0);
+
+  glState = {
+    uRes: gl.getUniformLocation(prog, 'u_res'),
+    uTime: gl.getUniformLocation(prog, 'u_time'),
+    uMouse: gl.getUniformLocation(prog, 'u_mouse'),
+    uBg: gl.getUniformLocation(prog, 'u_bg'),
+    uAccent: gl.getUniformLocation(prog, 'u_accent'),
+    uLight: gl.getUniformLocation(prog, 'u_light'),
+    mx: 0.5, my: 0.62, tx: 0.5, ty: 0.62,
+    t0: performance.now(),
+    raf: 0
+  };
+
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    glCanvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+    glCanvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+    gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  };
+  resize();
+  window.addEventListener('resize', resize);
+  window.addEventListener('pointermove', e => {
+    glState.tx = e.clientX / Math.max(1, window.innerWidth);
+    glState.ty = 1.0 - e.clientY / Math.max(1, window.innerHeight);
+  }, { passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !reducedMotion && !glState.raf) glState.raf = requestAnimationFrame(draw);
+  });
+
+  const draw = now => {
+    if (!gl || !glState) return;
+    glState.raf = 0;
+    glState.mx += (glState.tx - glState.mx) * 0.05;
+    glState.my += (glState.ty - glState.my) * 0.05;
+    const bg = readBgRgb();
+    const acc = readAccentRgb();
+    const isLight = document.body.classList.contains('is-light') ? 1.0 : 0.0;
+    gl.uniform2f(glState.uRes, glCanvas.width, glCanvas.height);
+    gl.uniform1f(glState.uTime, (now - glState.t0) * 0.001);
+    gl.uniform2f(glState.uMouse, glState.mx, glState.my);
+    gl.uniform3f(glState.uBg, bg[0], bg[1], bg[2]);
+    gl.uniform3f(glState.uAccent, acc[0], acc[1], acc[2]);
+    gl.uniform1f(glState.uLight, isLight);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!reducedMotion && !document.hidden) glState.raf = requestAnimationFrame(draw);
+  };
+  draw(performance.now());
+  glState.redraw = () => { if (!glState.raf) draw(performance.now()); };
+}
+
 updateClocks();
+initWebGLHero();
 async function init() {
   cfg = await invoke('get_config');
   wp = await invoke('get_wallpaper_info');
   applyTheme(cfg, wp);
+  if (glState && glState.redraw) glState.redraw();
   if (cfg.quoteText) document.getElementById('quote-txt').textContent = cfg.quoteText;
   applyDisplayMode(cfg.displayMode || 'standard');
   updateClocks();
   setInterval(updateClocks, 1000);
-  refreshData();
+  await refreshData();
+  triggerReveal();
 
-  listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); applyDisplayMode(cfg.displayMode || 'standard'); });
-  listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); });
+  listen('config-changed', e => { cfg = e.payload; applyTheme(cfg, wp); applyDisplayMode(cfg.displayMode || 'standard'); if (glState && glState.redraw) glState.redraw(); });
+  listen('wallpaper-changed', e => { wp = e.payload; applyTheme(cfg, wp); if (glState && glState.redraw) glState.redraw(); });
   listen('telemetry', e => {
     const t = e.payload;
     document.getElementById('p-cpu-v').textContent = t.cpu + '%';
@@ -605,7 +803,8 @@ async function init() {
   listen('panel-opened', e => {
     if (e.payload === 'start') {
       qInp.value = ''; filterQ = ''; page = 0;
-      refreshData();
+      refreshData().then(() => triggerReveal());
+      if (glState && !glState.raf && !reducedMotion) glState.redraw();
       setTimeout(() => qInp.focus(), 40);
     }
   });
